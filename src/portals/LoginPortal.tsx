@@ -90,7 +90,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
       }`}
       style={{
         backgroundImage: `
-          linear-gradient(to bottom, rgba(4, 26, 18, 0.82), rgba(3, 20, 14, 0.92)),
+          linear-gradient(to bottom, rgba(4, 26, 18, 0.45), rgba(3, 20, 14, 0.55)),
           url('/assets/aistudio/Gemini_Generated_Image_z7r9d2z7r9d2z7r9_0093f03a.jpeg')
         `,
       }}
@@ -117,7 +117,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
             Masuk sebagai Administrator untuk memperbarui profil madrasah, berita, agenda, prestasi, galeri, fasilitas, karya siswa, program MI, PPDB, dan dokumen unduhan secara langsung—atau masuk sebagai GTK, Wali Santri, dan Siswa CBT.
           </p>
 
-          <div className="bg-[#06271D]/85 border border-emerald-500/25 rounded-2xl p-5 sm:p-6 shadow-xl backdrop-blur-xs grid grid-cols-1 sm:grid-cols-12 gap-5 items-center max-w-xl mb-7">
+          <div className="bg-[#06271D]/55 border border-emerald-500/25 rounded-2xl p-5 sm:p-6 shadow-xl backdrop-blur-sm grid grid-cols-1 sm:grid-cols-12 gap-5 items-center max-w-xl mb-7">
             <div className="sm:col-span-7 space-y-3.5">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-black/40 border border-amber-500/30 flex items-center justify-center shrink-0 text-amber-400 shadow-2xs">
@@ -180,7 +180,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
 
         {/* KOLOM KANAN: FORM LOGIN */}
         <div className="lg:col-span-5">
-          <div className="rounded-3xl bg-[#07241A]/95 border border-emerald-500/40 p-6 sm:p-8 shadow-2xl backdrop-blur-md relative overflow-hidden">
+          <div className="rounded-3xl bg-[#07241A]/55 border border-emerald-500/40 p-6 sm:p-8 shadow-2xl backdrop-blur-md relative overflow-hidden">
             <div className="flex items-center gap-3.5 mb-5 pb-4 border-b border-emerald-500/20">
               <div className="w-12 h-12 rounded-2xl bg-white p-1 flex items-center justify-center shadow-md border border-emerald-400/30 shrink-0">
                 <img
@@ -262,7 +262,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
                   <User className="w-3.5 h-3.5 text-amber-400" />
                   <span>Username / NISN / NIP</span>
                 </label>
-                <div className="relative rounded-xl border border-emerald-500/40 bg-[#02140D] flex items-center focus-within:ring-2 focus-within:ring-emerald-400 transition-all">
+                <div className="relative rounded-xl border border-emerald-500/40 bg-[#02140D]/50 flex items-center focus-within:ring-2 focus-within:ring-emerald-400 transition-all">
                   <div className="pl-3.5 pr-1 text-slate-400">
                     <User className="w-4 h-4 text-emerald-400" />
                   </div>
@@ -285,7 +285,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
                   <KeyRound className="w-3.5 h-3.5 text-amber-400" />
                   <span>Kata Sandi (Password)</span>
                 </label>
-                <div className="relative rounded-xl border border-emerald-500/40 bg-[#02140D] flex items-center focus-within:ring-2 focus-within:ring-emerald-400 transition-all">
+                <div className="relative rounded-xl border border-emerald-500/40 bg-[#02140D]/50 flex items-center focus-within:ring-2 focus-within:ring-emerald-400 transition-all">
                   <div className="pl-3.5 pr-1 text-slate-400">
                     <Lock className="w-4 h-4 text-emerald-400" />
                   </div>
@@ -311,7 +311,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
                 </div>
               </div>
 
-              <div className="rounded-xl border border-emerald-500/30 bg-[#02140D]/70 p-3 flex items-start gap-3">
+              <div className="rounded-xl border border-emerald-500/30 bg-[#02140D]/40 p-3 flex items-start gap-3">
                 <input
                   type="checkbox"
                   id="mode-cbt"
