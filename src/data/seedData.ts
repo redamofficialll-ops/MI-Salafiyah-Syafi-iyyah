@@ -1052,42 +1052,6 @@ export const INITIAL_ACCOUNTS: AppUserAccount[] = [
     role: 'wali_kelas',
     aktif: true,
   },
-  {
-    id: 'acc-guru',
-    username: 'guru',
-    password: 'guru123',
-    nama: 'Budi Santoso, M.Pd.',
-    jabatan: 'Guru Matematika & Pembina KSM',
-    role: 'guru_mapel',
-    aktif: true,
-  },
-  {
-    id: 'acc-piket',
-    username: 'piket',
-    password: 'piket123',
-    nama: 'Ustadz Muhammad Ridwan, S.Pd.I.',
-    jabatan: 'Koordinator Guru Piket & UKS',
-    role: 'guru_piket',
-    aktif: true,
-  },
-  {
-    id: 'acc-ortu',
-    username: 'ortu',
-    password: 'ortu123',
-    nama: 'Bpk. Hendra Kusuma (Wali Santri)',
-    jabatan: 'Orang Tua / Wali Murid',
-    role: 'orang_tua',
-    aktif: true,
-  },
-  {
-    id: 'acc-siswa',
-    username: '0081234567',
-    password: 'siswa123',
-    nama: 'Aisyah Putri Azzahra (Kelas 4A)',
-    jabatan: 'Siswa / Peserta Syafi’iyahCBT',
-    role: 'siswa',
-    aktif: true,
-  },
 ];
 
 export const INITIAL_KARYA: KaryaSiswaItem[] = [

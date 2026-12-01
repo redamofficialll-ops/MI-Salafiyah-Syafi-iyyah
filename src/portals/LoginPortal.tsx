@@ -34,10 +34,6 @@ const DEMO_SHORTCUTS: {
   { role: 'tata_usaha', label: 'Admin Update / TU', user: 'admin', pass: 'admin123' },
   { role: 'kepala_sekolah', label: 'Kepala Madrasah', user: 'kepala', pass: 'kepala123' },
   { role: 'wali_kelas', label: 'Wali Kelas', user: 'walikelas', pass: 'guru123' },
-  { role: 'guru_mapel', label: 'Guru Mapel', user: 'guru', pass: 'guru123' },
-  { role: 'guru_piket', label: 'Guru Piket', user: 'piket', pass: 'piket123' },
-  { role: 'orang_tua', label: 'Orang Tua', user: 'ortu', pass: 'ortu123' },
-  { role: 'siswa', label: 'Siswa (CBT)', user: '0081234567', pass: 'siswa123' },
 ];
 
 export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = false }) => {
@@ -52,7 +48,6 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('admin123');
   const [showPassword, setShowPassword] = useState(false);
-  const [cbtOnlyMode, setCbtOnlyMode] = useState(false);
   const [selectedRole, setSelectedRole] = useState<RoleId>('tata_usaha');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -312,19 +307,11 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
               </div>
 
               <div className="rounded-xl border border-sky-500/30 bg-[#060F1E]/40 p-3 flex items-start gap-3">
-                <input
-                  type="checkbox"
-                  id="mode-cbt"
-                  checked={cbtOnlyMode}
-                  onChange={(e) => setCbtOnlyMode(e.target.checked)}
-                  className="rounded border-sky-500/40 text-amber-500 focus:ring-amber-400 mt-0.5 cursor-pointer"
-                />
-                <label htmlFor="mode-cbt" className="cursor-pointer select-none">
-                  <strong className="block text-xs font-bold text-white">Mode Khusus CBT</strong>
-                  <span className="block text-[11px] text-slate-400">
-                    Gunakan akun Siswa (0081234567 / siswa123) untuk ujian CBT
-                  </span>
-                </label>
+                <Lock className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Akses aplikasi ini terbatas untuk 3 akun resmi madrasah saja. Silakan hubungi
+                  Tata Usaha apabila Anda memerlukan akses.
+                </p>
               </div>
 
               <button
@@ -359,8 +346,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
                 ))}
               </div>
               <p className="text-[11px] text-sky-300/90 mt-2.5">
-                Akun Admin Update: username <strong className="text-white">admin</strong> · password{' '}
-                <strong className="text-white">admin123</strong>
+                Hanya 3 akun resmi yang terdaftar: Admin, Kepala Madrasah, dan Wali Kelas.
               </p>
             </div>
 

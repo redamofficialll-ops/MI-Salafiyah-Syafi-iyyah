@@ -65,7 +65,7 @@ import {
 } from '../types/simm';
 import { buatDeskripsiCapaian, hitungNilaiAkhir, hitungPredikat } from '../utils/helpers';
 
-const STORAGE_KEY = 'simm_syafiiyah_v2';
+const STORAGE_KEY = 'simm_syafiiyah_v3';
 const AUTH_STORAGE_KEY = 'simm_auth_session_v2';
 
 interface PersistedState {
@@ -180,7 +180,6 @@ interface SimmContextValue extends PersistedState {
     oldPassword: string,
     newPassword: string
   ) => { ok: boolean; message: string };
-  tambahAkunPengelola: (akun: Omit<AppUserAccount, 'id'>) => { ok: boolean; message: string };
   toggleStatusAkun: (userId: string) => void;
   supabaseReady: boolean;
   toastMessage: string | null;
@@ -376,24 +375,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }));
     showToast('Kata sandi akun berhasil diperbarui.');
     return { ok: true, message: 'Kata sandi akun berhasil diperbarui.' };
-  };
-
-  const tambahAkunPengelola: SimmContextValue['tambahAkunPengelola'] = (akun) => {
-    const cleanUser = akun.username.trim().toLowerCase();
-    if (!cleanUser || !akun.password.trim() || !akun.nama.trim()) {
-      return { ok: false, message: 'Username, password, dan nama wajib diisi.' };
-    }
-    if (state.accounts.some((a) => a.username.trim().toLowerCase() === cleanUser)) {
-      return { ok: false, message: 'Username sudah terdaftar. Gunakan username lain.' };
-    }
-    const newAkun: AppUserAccount = {
-      ...akun,
-      id: `acc-${Date.now()}`,
-      username: akun.username.trim(),
-    };
-    setState((prev) => ({ ...prev, accounts: [...prev.accounts, newAkun] }));
-    showToast(`Akun baru "${newAkun.username}" berhasil ditambahkan.`);
-    return { ok: true, message: `Akun baru "${newAkun.username}" berhasil ditambahkan.` };
   };
 
   const toggleStatusAkun = (userId: string) => {
@@ -989,7 +970,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loginWithCredentials,
         logoutAccount,
         ubahPasswordAkun,
-        tambahAkunPengelola,
         toggleStatusAkun,
         supabaseReady,
         toastMessage,

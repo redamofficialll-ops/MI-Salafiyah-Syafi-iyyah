@@ -13,12 +13,10 @@ import {
   Landmark,
   Newspaper,
   Palette,
-  Plus,
   Save,
   ShieldCheck,
   Trash2,
   Upload,
-  UserPlus,
   X,
 } from 'lucide-react';
 import { useSimm } from '../context/SimmContext';
@@ -31,7 +29,6 @@ import {
   GaleriItem,
   KaryaSiswaItem,
   PrestasiItem,
-  RoleId,
 } from '../types/simm';
 import { formatTanggalId } from '../utils/helpers';
 
@@ -97,7 +94,6 @@ export const CmsUpdateCenter: React.FC = () => {
     accounts,
     currentUser,
     ubahPasswordAkun,
-    tambahAkunPengelola,
     toggleStatusAkun,
     setActiveRole,
     showToast,
@@ -227,19 +223,6 @@ export const CmsUpdateCenter: React.FC = () => {
   // 11. Akun & Password State
   const [oldPass, setOldPass] = useState('');
   const [newPass, setNewPass] = useState('');
-  const [newAcc, setNewAcc] = useState<{
-    username: string;
-    password: string;
-    nama: string;
-    jabatan: string;
-    role: RoleId;
-  }>({
-    username: '',
-    password: '',
-    nama: '',
-    jabatan: '',
-    role: 'tata_usaha',
-  });
 
   const navItems: {
     id: CmsSection;
@@ -438,25 +421,6 @@ export const CmsUpdateCenter: React.FC = () => {
     }
     setOldPass('');
     setNewPass('');
-  };
-
-  const handleAddAccount = (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = tambahAkunPengelola({
-      ...newAcc,
-      aktif: true,
-    });
-    if (res.ok) {
-      setNewAcc({
-        username: '',
-        password: '',
-        nama: '',
-        jabatan: '',
-        role: 'tata_usaha',
-      });
-    } else {
-      showToast(res.message);
-    }
   };
 
   return (
@@ -2005,70 +1969,6 @@ export const CmsUpdateCenter: React.FC = () => {
                 </button>
               </form>
             )}
-
-            <form
-              onSubmit={handleAddAccount}
-              className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-6 space-y-3"
-            >
-              <div className="flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-sky-700" />
-                <h3 className="text-base font-bold text-[#0F172A]">Tambah Akun Pengelola Baru</h3>
-              </div>
-              <input
-                type="text"
-                required
-                value={newAcc.nama}
-                onChange={(e) => setNewAcc({ ...newAcc, nama: e.target.value })}
-                placeholder="Nama lengkap..."
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <input
-                type="text"
-                required
-                value={newAcc.jabatan}
-                onChange={(e) => setNewAcc({ ...newAcc, jabatan: e.target.value })}
-                placeholder="Jabatan (mis: Staf Humas & Update Web)"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <input
-                  type="text"
-                  required
-                  value={newAcc.username}
-                  onChange={(e) => setNewAcc({ ...newAcc, username: e.target.value })}
-                  placeholder="Username login"
-                  className="px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                />
-                <input
-                  type="password"
-                  required
-                  value={newAcc.password}
-                  onChange={(e) => setNewAcc({ ...newAcc, password: e.target.value })}
-                  placeholder="Password"
-                  className="px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                />
-              </div>
-              <select
-                value={newAcc.role}
-                onChange={(e) => setNewAcc({ ...newAcc, role: e.target.value as RoleId })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
-              >
-                <option value="tata_usaha">Admin Update / Tata Usaha</option>
-                <option value="kepala_sekolah">Kepala Madrasah</option>
-                <option value="wali_kelas">Wali Kelas</option>
-                <option value="guru_mapel">Guru Mapel</option>
-                <option value="guru_piket">Guru Piket</option>
-                <option value="orang_tua">Orang Tua / Wali Murid</option>
-                <option value="siswa">Siswa CBT</option>
-              </select>
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Buat Akun Baru</span>
-              </button>
-            </form>
           </div>
 
           <div className="lg:col-span-7 bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-6 space-y-3">
