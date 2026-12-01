@@ -64,7 +64,7 @@ export const RaporPrintModal: React.FC<RaporPrintModalProps> = ({ siswaId, onClo
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-sm font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold transition-colors cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>Cetak / Unduh PDF</span>

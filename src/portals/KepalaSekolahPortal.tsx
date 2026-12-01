@@ -44,7 +44,7 @@ export const KepalaSekolahPortal: React.FC = () => {
       {/* Header Ringkas */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-emerald-700">
+          <p className="text-xs font-semibold text-sky-700">
             Dasbor Pimpinan · {formatTanggalId(TODAY_ISO)}
           </p>
           <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">
@@ -62,7 +62,7 @@ export const KepalaSekolahPortal: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveRole('wali_kelas')}
-            className="px-4 py-2 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-sm font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer"
           >
             Pantau E-Rapor Kelas
           </button>
@@ -74,7 +74,7 @@ export const KepalaSekolahPortal: React.FC = () => {
         <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-5">
           <div className="flex items-center justify-between text-slate-500 text-sm mb-2">
             <span>Kehadiran Siswa Hari Ini</span>
-            <Users className="w-4 h-4 text-emerald-700" />
+            <Users className="w-4 h-4 text-sky-700" />
           </div>
           <p className="text-3xl font-bold text-[#0F172A] tabular-nums">{studentPresencePct}%</p>
           <p className="text-xs text-slate-500 mt-1 tabular-nums">
@@ -85,7 +85,7 @@ export const KepalaSekolahPortal: React.FC = () => {
         <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-5">
           <div className="flex items-center justify-between text-slate-500 text-sm mb-2">
             <span>Kehadiran Guru & Tendik</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+            <CheckCircle2 className="w-4 h-4 text-sky-700" />
           </div>
           <p className="text-3xl font-bold text-[#0F172A] tabular-nums">{gtkPct}%</p>
           <p className="text-xs text-slate-500 mt-1 tabular-nums">
@@ -96,7 +96,7 @@ export const KepalaSekolahPortal: React.FC = () => {
         <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-5">
           <div className="flex items-center justify-between text-slate-500 text-sm mb-2">
             <span>Pendaftar PPDB Masuk</span>
-            <ClipboardList className="w-4 h-4 text-emerald-700" />
+            <ClipboardList className="w-4 h-4 text-sky-700" />
           </div>
           <p className="text-3xl font-bold text-[#0F172A] tabular-nums">
             {ppdbPendaftar.length} Calon
@@ -116,7 +116,7 @@ export const KepalaSekolahPortal: React.FC = () => {
         <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-5">
           <div className="flex items-center justify-between text-slate-500 text-sm mb-2">
             <span>Saldo Kas Administrasi</span>
-            <BarChart3 className="w-4 h-4 text-emerald-700" />
+            <BarChart3 className="w-4 h-4 text-sky-700" />
           </div>
           <p className="text-2xl font-bold text-[#0F172A] tabular-nums">
             {formatRupiah(totalPemasukan - totalPengeluaran)}
@@ -161,7 +161,7 @@ export const KepalaSekolahPortal: React.FC = () => {
                     <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all ${
-                          pct >= 80 ? 'bg-[#10B981]' : pct > 0 ? 'bg-amber-500' : 'bg-slate-300'
+                          pct >= 80 ? 'bg-[#0EA5E9]' : pct > 0 ? 'bg-amber-500' : 'bg-slate-300'
                         }`}
                         style={{ width: `${pct}%` }}
                       />
@@ -195,7 +195,7 @@ export const KepalaSekolahPortal: React.FC = () => {
                         Kuota {g.kuota_total} kursi · Status: {g.status}
                       </p>
                     </div>
-                    <span className="text-base font-bold text-emerald-700 tabular-nums">
+                    <span className="text-base font-bold text-sky-700 tabular-nums">
                       {count} pendaftar
                     </span>
                   </div>

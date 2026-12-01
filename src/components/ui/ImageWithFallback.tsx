@@ -23,9 +23,9 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   if (hasError || !src) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-emerald-50 text-slate-600 p-6 text-center ${className}`}
+        className={`flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-sky-50 text-slate-600 p-6 text-center ${className}`}
       >
-        <BookOpen className="w-8 h-8 text-emerald-700 mb-2" />
+        <BookOpen className="w-8 h-8 text-sky-700 mb-2" />
         <span className="text-sm font-medium text-slate-700">
           {fallbackTitle || alt}
         </span>

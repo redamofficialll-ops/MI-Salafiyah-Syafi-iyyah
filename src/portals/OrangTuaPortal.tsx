@@ -49,7 +49,7 @@ export const OrangTuaPortal: React.FC = () => {
         {/* Header & Pemilih Anak (untuk pengujian koneksi Guru Piket) */}
         <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-emerald-700">
+            <p className="text-xs font-semibold text-sky-700">
               Portal Wali Murid · Kelas {kelasAnak?.nama_kelas ?? '-'}
             </p>
             <h1 className="text-lg font-bold text-[#0F172A]">{anak?.nama_lengkap}</h1>
@@ -196,7 +196,7 @@ export const OrangTuaPortal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowPrintModal(true)}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-sm font-semibold cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer whitespace-nowrap"
               >
                 <FileDown className="w-4 h-4" />
                 <span>Unduh E-Rapor PDF</span>
@@ -205,7 +205,7 @@ export const OrangTuaPortal: React.FC = () => {
 
             {catatan && (
               <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-5">
-                <p className="text-xs font-semibold text-emerald-700 mb-1">
+                <p className="text-xs font-semibold text-sky-700 mb-1">
                   Catatan Apresiasi Wali Kelas
                 </p>
                 <p className="text-sm text-slate-700 leading-relaxed">
@@ -236,7 +236,7 @@ export const OrangTuaPortal: React.FC = () => {
                       <StatusBadge
                         label={row.nilai?.predikat ?? '-'}
                         tone={
-                          (row.nilai?.nilai_akhir ?? 0) >= row.mapel.kkm ? 'emerald' : 'amber'
+                          (row.nilai?.nilai_akhir ?? 0) >= row.mapel.kkm ? 'sky' : 'amber'
                         }
                       />
                     </div>
@@ -255,7 +255,7 @@ export const OrangTuaPortal: React.FC = () => {
             type="button"
             onClick={() => setActiveTab('beranda')}
             className={`flex flex-col items-center justify-center py-2.5 gap-1 text-xs font-semibold cursor-pointer ${
-              activeTab === 'beranda' ? 'text-emerald-700' : 'text-slate-500 hover:text-[#0F172A]'
+              activeTab === 'beranda' ? 'text-sky-700' : 'text-slate-500 hover:text-[#0F172A]'
             }`}
           >
             <Home className="w-5 h-5" />
@@ -265,7 +265,7 @@ export const OrangTuaPortal: React.FC = () => {
             type="button"
             onClick={() => setActiveTab('absensi')}
             className={`flex flex-col items-center justify-center py-2.5 gap-1 text-xs font-semibold cursor-pointer ${
-              activeTab === 'absensi' ? 'text-emerald-700' : 'text-slate-500 hover:text-[#0F172A]'
+              activeTab === 'absensi' ? 'text-sky-700' : 'text-slate-500 hover:text-[#0F172A]'
             }`}
           >
             <CalendarCheck2 className="w-5 h-5" />
@@ -275,7 +275,7 @@ export const OrangTuaPortal: React.FC = () => {
             type="button"
             onClick={() => setActiveTab('rapor')}
             className={`flex flex-col items-center justify-center py-2.5 gap-1 text-xs font-semibold cursor-pointer ${
-              activeTab === 'rapor' ? 'text-emerald-700' : 'text-slate-500 hover:text-[#0F172A]'
+              activeTab === 'rapor' ? 'text-sky-700' : 'text-slate-500 hover:text-[#0F172A]'
             }`}
           >
             <BookOpen className="w-5 h-5" />

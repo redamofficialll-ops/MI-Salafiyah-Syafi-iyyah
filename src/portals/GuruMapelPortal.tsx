@@ -155,7 +155,7 @@ export const GuruMapelPortal: React.FC = () => {
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-emerald-700">
+          <p className="text-xs font-semibold text-sky-700">
             Ruang Mengajar · {selectedGuru?.nama}
           </p>
           <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">
@@ -187,7 +187,7 @@ export const GuruMapelPortal: React.FC = () => {
           onClick={() => setTab('nilai')}
           className={`px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer ${
             tab === 'nilai'
-              ? 'bg-[#10B981] text-white'
+              ? 'bg-[#0EA5E9] text-white'
               : 'bg-white border border-[#E2E8F0] text-slate-700 hover:bg-slate-50'
           }`}
         >
@@ -198,7 +198,7 @@ export const GuruMapelPortal: React.FC = () => {
           onClick={() => setTab('jadwal')}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer ${
             tab === 'jadwal'
-              ? 'bg-[#10B981] text-white'
+              ? 'bg-[#0EA5E9] text-white'
               : 'bg-white border border-[#E2E8F0] text-slate-700 hover:bg-slate-50'
           }`}
         >
@@ -210,7 +210,7 @@ export const GuruMapelPortal: React.FC = () => {
           onClick={() => setTab('jurnal')}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer ${
             tab === 'jurnal'
-              ? 'bg-[#10B981] text-white'
+              ? 'bg-[#0EA5E9] text-white'
               : 'bg-white border border-[#E2E8F0] text-slate-700 hover:bg-slate-50'
           }`}
         >
@@ -265,7 +265,7 @@ export const GuruMapelPortal: React.FC = () => {
               <button
                 type="button"
                 onClick={handleKirimWaliKelas}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-sm font-semibold cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer"
               >
                 <Send className="w-4 h-4" />
                 <span>Kirim ke Wali Kelas</span>
@@ -349,14 +349,14 @@ export const GuruMapelPortal: React.FC = () => {
                       <td className="py-3 px-3 text-center">
                         <StatusBadge
                           label={pred}
-                          tone={akhir >= selectedMapel.kkm ? 'emerald' : 'rose'}
+                          tone={akhir >= selectedMapel.kkm ? 'sky' : 'rose'}
                         />
                       </td>
                       <td className="py-3 px-4 text-xs text-slate-600 max-w-xs">{desc}</td>
                       <td className="py-3 px-4 text-right">
                         <StatusBadge
                           label={terkirim ? 'Terkirim' : 'Draf'}
-                          tone={terkirim ? 'emerald' : 'amber'}
+                          tone={terkirim ? 'sky' : 'amber'}
                         />
                       </td>
                     </tr>
@@ -385,7 +385,7 @@ export const GuruMapelPortal: React.FC = () => {
                     key={j.id}
                     className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"
                   >
-                    <p className="text-xs font-semibold text-emerald-700 tabular-nums">
+                    <p className="text-xs font-semibold text-sky-700 tabular-nums">
                       {j.hari} · Jam ke-{j.jam_ke} ({j.waktu})
                     </p>
                     <p className="text-base font-bold text-[#0F172A] mt-1">
@@ -436,7 +436,7 @@ export const GuruMapelPortal: React.FC = () => {
               </div>
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-sm font-semibold cursor-pointer"
+                className="w-full py-2.5 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer"
               >
                 Simpan Jurnal Mengajar
               </button>
@@ -464,7 +464,7 @@ export const GuruMapelPortal: React.FC = () => {
                       {jr.materi_pokok}
                     </h3>
                     <p className="text-sm text-slate-600 mt-1">{jr.catatan_kegiatan}</p>
-                    <p className="text-xs text-emerald-700 font-semibold mt-2 tabular-nums">
+                    <p className="text-xs text-sky-700 font-semibold mt-2 tabular-nums">
                       Siswa hadir di kelas: {jr.siswa_hadir} anak
                     </p>
                   </div>

@@ -110,11 +110,11 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
                   }}
                   className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-left ${
                     isSelected
-                      ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
+                      ? 'bg-sky-50 text-sky-900 border border-sky-200'
                       : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-transparent'
                   }`}
                 >
-                  <IconComp className={`w-4 h-4 shrink-0 ${isSelected ? 'text-emerald-700' : 'text-slate-500'}`} />
+                  <IconComp className={`w-4 h-4 shrink-0 ${isSelected ? 'text-sky-700' : 'text-slate-500'}`} />
                   <span className="flex-1">{m.label}</span>
                   {!PUBLIC_ROLES.includes(m.id) && !currentUser && (
                     <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -127,7 +127,7 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
           <div className="pt-4 border-t border-slate-200 space-y-2">
             <div className="flex items-center justify-between text-xs text-slate-500 px-1">
               <span>Status Sistem:</span>
-              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-sky-700">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 {supabaseReady ? 'Supabase' : 'Lokal Aktif'}
               </span>
@@ -172,14 +172,14 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
             onClick={() => setInternalSidebarMobile(!internalSidebarMobile)}
             className="p-1.5 rounded-lg bg-slate-800 text-slate-200 cursor-pointer"
           >
-            <Menu className="w-5 h-5 text-emerald-400" />
+            <Menu className="w-5 h-5 text-sky-400" />
           </button>
           <span className="font-bold text-sm tracking-tight">{sekolahInfo.nama_madrasah}</span>
         </div>
         <button
           type="button"
           onClick={() => setActiveRole('publik')}
-          className="text-xs font-semibold px-2.5 py-1 rounded bg-emerald-600 text-white cursor-pointer"
+          className="text-xs font-semibold px-2.5 py-1 rounded bg-sky-600 text-white cursor-pointer"
         >
           Ke Web Publik
         </button>
@@ -204,7 +204,7 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
               <h1 className="text-sm font-bold text-white leading-tight">
                 {sekolahInfo.nama_madrasah}
               </h1>
-              <p className="text-xs text-emerald-400 mt-0.5">Portal Manajemen SIMM</p>
+              <p className="text-xs text-sky-400 mt-0.5">Portal Manajemen SIMM</p>
             </div>
           </div>
           <button
@@ -217,8 +217,8 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
         </div>
 
         {currentUser && (
-          <div className="mx-4 mt-4 p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/30">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+          <div className="mx-4 mt-4 p-3 rounded-xl bg-sky-950/60 border border-sky-500/30">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-sky-400">
               Sesi Login Aktif
             </p>
             <p className="text-xs font-bold text-white truncate mt-0.5">{currentUser.nama}</p>
@@ -230,7 +230,7 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
           <button
             type="button"
             onClick={() => setActiveRole('publik')}
-            className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors cursor-pointer shadow-sm"
+            className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition-colors cursor-pointer shadow-sm"
           >
             <Home className="w-4 h-4 shrink-0" />
             <span>← Ke Website Profil</span>
@@ -240,7 +240,7 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
             onClick={() => setActiveRole('ppdb')}
             className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white transition-colors cursor-pointer border border-slate-700"
           >
-            <FileCheck2 className="w-4 h-4 shrink-0 text-emerald-400" />
+            <FileCheck2 className="w-4 h-4 shrink-0 text-sky-400" />
             <span>Ke Portal PPDB Online</span>
           </button>
         </div>
@@ -263,11 +263,11 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
                 }}
                 className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-medium transition-colors cursor-pointer text-left ${
                   isActive
-                    ? 'bg-slate-800 text-white shadow-sm font-semibold border-l-4 border-emerald-500'
+                    ? 'bg-slate-800 text-white shadow-sm font-semibold border-l-4 border-sky-500'
                     : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
                 }`}
               >
-                <IconComp className={`w-4 h-4 shrink-0 ${isActive ? 'text-emerald-400' : 'text-slate-400'}`} />
+                <IconComp className={`w-4 h-4 shrink-0 ${isActive ? 'text-sky-400' : 'text-slate-400'}`} />
                 <span className="truncate">{role.label}</span>
               </button>
             );
@@ -277,7 +277,7 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
         <div className="p-4 border-t border-slate-800 bg-slate-900/50 space-y-2.5">
           <div className="flex items-center justify-between text-xs text-slate-400 px-1">
             <span>Status Sistem:</span>
-            <span className="inline-flex items-center gap-1.5 font-medium text-emerald-400">
+            <span className="inline-flex items-center gap-1.5 font-medium text-sky-400">
               <CheckCircle2 className="w-3.5 h-3.5" />
               {supabaseReady ? 'Supabase' : 'Lokal Aktif'}
             </span>

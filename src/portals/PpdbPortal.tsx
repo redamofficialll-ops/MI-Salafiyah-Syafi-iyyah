@@ -110,7 +110,7 @@ export const PpdbPortal: React.FC = () => {
               aria-label="Buka Semua Menu"
               title="Buka Seluruh Menu SIMM"
             >
-              <Menu className="w-5 h-5 text-emerald-600" />
+              <Menu className="w-5 h-5 text-sky-600" />
             </button>
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0 shadow-2xs">
               <img
@@ -124,7 +124,7 @@ export const PpdbPortal: React.FC = () => {
                 <span className="font-bold text-sm sm:text-lg text-[#0F172A] leading-tight truncate">
                   {sekolahInfo.nama_madrasah}
                 </span>
-                <span className="hidden sm:inline-block shrink-0 text-[11px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">
+                <span className="hidden sm:inline-block shrink-0 text-[11px] font-bold uppercase tracking-wider bg-sky-100 text-sky-800 px-2 py-0.5 rounded">
                   PPDB Online 2027/2028
                 </span>
               </div>
@@ -153,8 +153,8 @@ export const PpdbPortal: React.FC = () => {
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold mb-3 border border-emerald-500/30">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 text-xs font-semibold mb-3 border border-sky-500/30">
+                <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
                 <span>Pendaftaran Gelombang 1 Resmi Dibuka</span>
               </div>
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-2">
@@ -176,7 +176,7 @@ export const PpdbPortal: React.FC = () => {
               </div>
               <div className="pl-1">
                 <p className="text-xs text-slate-400">Kuota Gelombang 1</p>
-                <p className="text-2xl font-bold text-emerald-400 tabular-nums mt-0.5">
+                <p className="text-2xl font-bold text-sky-400 tabular-nums mt-0.5">
                   {ppdbGelombang[0]?.kuota_total ?? 28} Kursi
                 </p>
               </div>
@@ -228,17 +228,17 @@ export const PpdbPortal: React.FC = () => {
             </div>
 
             {submittedReg && (
-              <div className="mb-6 p-5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in">
+              <div className="mb-6 p-5 rounded-xl bg-sky-50 border border-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in">
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-6 h-6 text-sky-700 shrink-0 mt-0.5" />
                   <div>
-                    <h3 className="text-base font-bold text-emerald-950">
+                    <h3 className="text-base font-bold text-sky-950">
                       Pendaftaran Online Berhasil Dikirim!
                     </h3>
-                    <p className="text-sm text-emerald-800 mt-0.5">
+                    <p className="text-sm text-sky-800 mt-0.5">
                       Calon Siswa: <strong>{submittedReg.nama_lengkap}</strong>. Harap simpan Nomor Registrasi Anda:
                     </p>
-                    <p className="text-xl font-bold font-mono text-emerald-950 mt-1">
+                    <p className="text-xl font-bold font-mono text-sky-950 mt-1">
                       {submittedReg.no_registrasi}
                     </p>
                   </div>
@@ -246,7 +246,7 @@ export const PpdbPortal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveTab('cek')}
-                  className="px-4 py-2 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Lihat Status & Cetak Bukti
                 </button>
@@ -268,7 +268,7 @@ export const PpdbPortal: React.FC = () => {
                   <select
                     value={gelombangId}
                     onChange={(e) => setGelombangId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                   >
                     {ppdbGelombang.map((g) => (
                       <option key={g.id} value={g.id}>
@@ -284,7 +284,7 @@ export const PpdbPortal: React.FC = () => {
                   <select
                     value={jalurPilihan}
                     onChange={(e) => setJalurPilihan(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                   >
                     <option value="Tahfidz & Prestasi">Jalur Tahfidz & Prestasi</option>
                     <option value="Reguler">Jalur Reguler</option>
@@ -303,7 +303,7 @@ export const PpdbPortal: React.FC = () => {
                     value={namaLengkap}
                     onChange={(e) => setNamaLengkap(e.target.value)}
                     placeholder="Contoh: Muhammad Fatih"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
                 <div>
@@ -315,7 +315,7 @@ export const PpdbPortal: React.FC = () => {
                     value={nik}
                     onChange={(e) => setNik(e.target.value)}
                     placeholder="340409xxxxxxxxxx"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] font-mono focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
                 <div>
@@ -325,7 +325,7 @@ export const PpdbPortal: React.FC = () => {
                   <select
                     value={jenisKelamin}
                     onChange={(e) => setJenisKelamin(e.target.value as 'L' | 'P')}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                   >
                     <option value="L">Laki-laki</option>
                     <option value="P">Perempuan</option>
@@ -343,7 +343,7 @@ export const PpdbPortal: React.FC = () => {
                     value={tempatLahir}
                     onChange={(e) => setTempatLahir(e.target.value)}
                     placeholder="Sleman"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
                 <div>
@@ -354,7 +354,7 @@ export const PpdbPortal: React.FC = () => {
                     type="date"
                     value={tanggalLahir}
                     onChange={(e) => setTanggalLahir(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
                 <div>
@@ -366,7 +366,7 @@ export const PpdbPortal: React.FC = () => {
                     value={asalTkRa}
                     onChange={(e) => setAsalTkRa(e.target.value)}
                     placeholder="Contoh: RA Sunan Pandanaran"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
               </div>
@@ -381,7 +381,7 @@ export const PpdbPortal: React.FC = () => {
                     value={namaAyah}
                     onChange={(e) => setNamaAyah(e.target.value)}
                     placeholder="Nama lengkap ayah"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
                 <div>
@@ -393,7 +393,7 @@ export const PpdbPortal: React.FC = () => {
                     value={namaIbu}
                     onChange={(e) => setNamaIbu(e.target.value)}
                     placeholder="Nama lengkap ibu"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
                 <div>
@@ -405,7 +405,7 @@ export const PpdbPortal: React.FC = () => {
                     value={noHpOrtu}
                     onChange={(e) => setNoHpOrtu(e.target.value)}
                     placeholder="0812-xxxx-xxxx"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
               </div>
@@ -419,7 +419,7 @@ export const PpdbPortal: React.FC = () => {
                   value={alamat}
                   onChange={(e) => setAlamat(e.target.value)}
                   placeholder="Jalan, Dusun, RT/RW, Kecamatan, Kabupaten"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>
 
@@ -429,9 +429,9 @@ export const PpdbPortal: React.FC = () => {
                   Unggah Berkas Persyaratan (PDF / JPG)
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <label className="flex items-center justify-between gap-2 p-3.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 hover:border-emerald-500 cursor-pointer">
+                  <label className="flex items-center justify-between gap-2 p-3.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 hover:border-sky-500 cursor-pointer">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <Upload className="w-4 h-4 text-emerald-700 shrink-0" />
+                      <Upload className="w-4 h-4 text-sky-700 shrink-0" />
                       <span className="text-sm text-slate-700 truncate">
                         {berkasAkta || 'Pilih Akta Kelahiran'}
                       </span>
@@ -444,9 +444,9 @@ export const PpdbPortal: React.FC = () => {
                       }
                     />
                   </label>
-                  <label className="flex items-center justify-between gap-2 p-3.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 hover:border-emerald-500 cursor-pointer">
+                  <label className="flex items-center justify-between gap-2 p-3.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 hover:border-sky-500 cursor-pointer">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <Upload className="w-4 h-4 text-emerald-700 shrink-0" />
+                      <Upload className="w-4 h-4 text-sky-700 shrink-0" />
                       <span className="text-sm text-slate-700 truncate">
                         {berkasKk || 'Pilih Kartu Keluarga'}
                       </span>
@@ -459,9 +459,9 @@ export const PpdbPortal: React.FC = () => {
                       }
                     />
                   </label>
-                  <label className="flex items-center justify-between gap-2 p-3.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 hover:border-emerald-500 cursor-pointer">
+                  <label className="flex items-center justify-between gap-2 p-3.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 hover:border-sky-500 cursor-pointer">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <Upload className="w-4 h-4 text-emerald-700 shrink-0" />
+                      <Upload className="w-4 h-4 text-sky-700 shrink-0" />
                       <span className="text-sm text-slate-700 truncate">
                         {berkasFoto || 'Pilih Pas Foto 3x4'}
                       </span>
@@ -480,7 +480,7 @@ export const PpdbPortal: React.FC = () => {
               <div className="flex justify-end pt-3">
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white font-semibold text-[15px] transition-colors cursor-pointer shadow-sm"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white font-semibold text-[15px] transition-colors cursor-pointer shadow-sm"
                 >
                   <FileCheck2 className="w-5 h-5" />
                   <span>Kirim Formulir Pendaftaran PPDB</span>
@@ -514,7 +514,7 @@ export const PpdbPortal: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Masukkan Nomor Registrasi atau NIK..."
-                  className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>
               <button
@@ -637,7 +637,7 @@ export const PpdbPortal: React.FC = () => {
                       key={gel.id}
                       className={`rounded-xl border p-6 flex flex-col justify-between ${
                         isOpen
-                          ? 'bg-emerald-50/50 border-emerald-300'
+                          ? 'bg-sky-50/50 border-sky-300'
                           : 'bg-[#F8FAFC] border-[#E2E8F0]'
                       }`}
                     >
@@ -648,7 +648,7 @@ export const PpdbPortal: React.FC = () => {
                           </span>
                           <StatusBadge
                             label={gel.status}
-                            tone={isOpen ? 'emerald' : gel.status === 'Akan Datang' ? 'amber' : 'slate'}
+                            tone={isOpen ? 'sky' : gel.status === 'Akan Datang' ? 'amber' : 'slate'}
                           />
                         </div>
                         <h3 className="text-lg font-bold text-[#0F172A] mb-1">{gel.nama}</h3>
@@ -671,7 +671,7 @@ export const PpdbPortal: React.FC = () => {
                         <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all ${
-                              isOpen ? 'bg-emerald-600' : 'bg-slate-400'
+                              isOpen ? 'bg-sky-600' : 'bg-slate-400'
                             }`}
                             style={{ width: `${Math.min(100, (terpakai / gel.kuota_total) * 100)}%` }}
                           />
@@ -715,7 +715,7 @@ export const PpdbPortal: React.FC = () => {
                   },
                 ].map((s) => (
                   <li key={s.step} className="flex items-start gap-4">
-                    <span className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-800 font-bold flex items-center justify-center shrink-0 border border-emerald-200 text-sm">
+                    <span className="w-10 h-10 rounded-xl bg-sky-50 text-sky-800 font-bold flex items-center justify-center shrink-0 border border-sky-200 text-sm">
                       {s.step}
                     </span>
                     <div>
@@ -734,7 +734,7 @@ export const PpdbPortal: React.FC = () => {
 
               <div className="space-y-4 text-sm">
                 <div className="flex items-start gap-3">
-                  <Phone className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                  <Phone className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-semibold text-slate-800">Telepon & WhatsApp</p>
                     <p className="text-slate-600 mt-0.5">{sekolahInfo.telepon}</p>
@@ -743,7 +743,7 @@ export const PpdbPortal: React.FC = () => {
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <Clock className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                  <Clock className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-semibold text-slate-800">Jam Layanan Konsultasi</p>
                     <p className="text-slate-600 mt-0.5">Senin – Sabtu: 08.00 – 14.00 WIB</p>

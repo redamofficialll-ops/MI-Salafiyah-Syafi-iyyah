@@ -233,7 +233,7 @@ export const TataUsahaPortal: React.FC = () => {
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-emerald-700">
+          <p className="text-xs font-semibold text-sky-700">
             Pusat Administrasi · Operator & Tata Usaha
           </p>
           <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">
@@ -266,7 +266,7 @@ export const TataUsahaPortal: React.FC = () => {
             onClick={() => setTab(item.id)}
             className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
               tab === item.id
-                ? 'bg-[#10B981] text-white'
+                ? 'bg-[#0EA5E9] text-white'
                 : 'bg-white border border-[#E2E8F0] text-slate-700 hover:bg-slate-50'
             }`}
           >
@@ -372,7 +372,7 @@ export const TataUsahaPortal: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => terimaDanMasukKelas1(p.id, targetKelas1)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5" />
                                 <span>Terima & Masukkan ke Kelas 1</span>
@@ -405,7 +405,7 @@ export const TataUsahaPortal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowFormSiswa((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-sm font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>Tambah Siswa Baru</span>
@@ -541,7 +541,7 @@ export const TataUsahaPortal: React.FC = () => {
                         {s.nama_ayah} ({s.no_hp_ortu})
                       </td>
                       <td className="py-2.5 px-3">
-                        <StatusBadge label={s.status_aktif} tone="emerald" />
+                        <StatusBadge label={s.status_aktif} tone="sky" />
                       </td>
                     </tr>
                   ))}
@@ -752,7 +752,7 @@ export const TataUsahaPortal: React.FC = () => {
               </div>
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-sm font-semibold cursor-pointer"
+                className="w-full py-2.5 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer"
               >
                 Simpan Jadwal Pelajaran
               </button>
@@ -783,7 +783,7 @@ export const TataUsahaPortal: React.FC = () => {
                         className="flex items-center justify-between gap-4 p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]"
                       >
                         <div>
-                          <p className="text-xs font-semibold text-emerald-700 tabular-nums">
+                          <p className="text-xs font-semibold text-sky-700 tabular-nums">
                             {j.hari} · Jam ke-{j.jam_ke} ({j.waktu})
                           </p>
                           <p className="text-sm font-bold text-[#0F172A]">
@@ -860,7 +860,7 @@ export const TataUsahaPortal: React.FC = () => {
                   </div>
                   <span
                     className={`font-semibold tabular-nums whitespace-nowrap ${
-                      k.kategori === 'Pemasukan' ? 'text-emerald-700' : 'text-rose-700'
+                      k.kategori === 'Pemasukan' ? 'text-sky-700' : 'text-rose-700'
                     }`}
                   >
                     {k.kategori === 'Pemasukan' ? '+' : '-'} {formatRupiah(k.nominal)}
@@ -925,7 +925,7 @@ export const TataUsahaPortal: React.FC = () => {
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-sm font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer"
                 >
                   Terbitkan ke Website Publik
                 </button>
@@ -937,7 +937,7 @@ export const TataUsahaPortal: React.FC = () => {
                 <div key={b.id} className="py-3 flex items-center justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2 text-xs text-slate-500">
-                      <span className="font-semibold text-emerald-700">{b.kategori}</span>
+                      <span className="font-semibold text-sky-700">{b.kategori}</span>
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums">{formatTanggalId(b.tanggal)}</span>
                     </div>
@@ -949,7 +949,7 @@ export const TataUsahaPortal: React.FC = () => {
                       onClick={() => togglePublikasiBerita(b.id)}
                       className={`px-3 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
                         b.dipublikasikan
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          ? 'bg-sky-50 text-sky-800 border-sky-200'
                           : 'bg-slate-100 text-slate-700 border-slate-200'
                       }`}
                     >
@@ -1004,7 +1004,7 @@ export const TataUsahaPortal: React.FC = () => {
               </p>
               <div className="pt-2">
                 <p className="font-semibold text-slate-700 mb-1">Berkas Terunggah:</p>
-                <ul className="text-xs space-y-1 text-emerald-800 font-mono-num">
+                <ul className="text-xs space-y-1 text-sky-800 font-mono-num">
                   <li>Akta Kelahiran: {selectedBerkas.berkas_akta}</li>
                   <li>Kartu Keluarga: {selectedBerkas.berkas_kk}</li>
                   <li>Pas Foto 3x4: {selectedBerkas.berkas_foto}</li>

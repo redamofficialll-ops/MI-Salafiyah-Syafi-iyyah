@@ -34,7 +34,7 @@ export const RoleSwitcherBar: React.FC = () => {
                   onClick={() => setActiveRole(role.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#10B981] text-white shadow-sm'
+                      ? 'bg-[#0EA5E9] text-white shadow-sm'
                       : 'bg-slate-800/80 text-slate-200 hover:bg-slate-700 hover:text-white'
                   }`}
                 >

@@ -114,7 +114,7 @@ export const WaliKelasPortal: React.FC = () => {
       {/* Header Wali Kelas */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-emerald-700">
+          <p className="text-xs font-semibold text-sky-700">
             Ruang Wali Kelas · {wali?.nama ?? 'Wali Kelas'}
           </p>
           <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">
@@ -145,7 +145,7 @@ export const WaliKelasPortal: React.FC = () => {
           onClick={() => setTab('absensi')}
           className={`px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer ${
             tab === 'absensi'
-              ? 'bg-[#10B981] text-white'
+              ? 'bg-[#0EA5E9] text-white'
               : 'bg-white border border-[#E2E8F0] text-slate-700 hover:bg-slate-50'
           }`}
         >
@@ -156,7 +156,7 @@ export const WaliKelasPortal: React.FC = () => {
           onClick={() => setTab('rapor')}
           className={`px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer ${
             tab === 'rapor'
-              ? 'bg-[#10B981] text-white'
+              ? 'bg-[#0EA5E9] text-white'
               : 'bg-white border border-[#E2E8F0] text-slate-700 hover:bg-slate-50'
           }`}
         >
@@ -180,7 +180,7 @@ export const WaliKelasPortal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => tandaiSemuaHadir(selectedKelasId, TODAY_ISO)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-sm font-semibold cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer"
               >
                 <CheckCheck className="w-4 h-4" />
                 <span>Tandai Semua Hadir</span>
@@ -310,7 +310,7 @@ export const WaliKelasPortal: React.FC = () => {
                     <div>
                       <StatusBadge
                         label={sudahKirim ? 'Sudah Dikirim' : 'Menunggu Guru'}
-                        tone={sudahKirim ? 'emerald' : 'amber'}
+                        tone={sudahKirim ? 'sky' : 'amber'}
                       />
                     </div>
                   </div>
@@ -369,7 +369,7 @@ export const WaliKelasPortal: React.FC = () => {
                           key={idx}
                           type="button"
                           onClick={() => setCatatanText(tpl)}
-                          className="px-3 py-1 rounded-lg border border-slate-300 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 text-xs font-medium text-slate-700 cursor-pointer"
+                          className="px-3 py-1 rounded-lg border border-slate-300 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 text-xs font-medium text-slate-700 cursor-pointer"
                         >
                           Templat {idx + 1}
                         </button>
@@ -437,7 +437,7 @@ export const WaliKelasPortal: React.FC = () => {
                   <div className="flex justify-end">
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-sm font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer"
                     >
                       <Save className="w-4 h-4" />
                       <span>Simpan Perubahan</span>

@@ -103,7 +103,7 @@ export const GuruPiketPortal: React.FC = () => {
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div>
-        <p className="text-xs font-semibold text-emerald-700">
+        <p className="text-xs font-semibold text-sky-700">
           Kontrol Harian Sekolah · {formatTanggalId(TODAY_ISO)}
         </p>
         <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">
@@ -122,7 +122,7 @@ export const GuruPiketPortal: React.FC = () => {
           onClick={() => setTab('siswa')}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer ${
             tab === 'siswa'
-              ? 'bg-[#10B981] text-white'
+              ? 'bg-[#0EA5E9] text-white'
               : 'bg-white border border-[#E2E8F0] text-slate-700 hover:bg-slate-50'
           }`}
         >
@@ -134,7 +134,7 @@ export const GuruPiketPortal: React.FC = () => {
           onClick={() => setTab('tamu')}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer ${
             tab === 'tamu'
-              ? 'bg-[#10B981] text-white'
+              ? 'bg-[#0EA5E9] text-white'
               : 'bg-white border border-[#E2E8F0] text-slate-700 hover:bg-slate-50'
           }`}
         >
@@ -146,7 +146,7 @@ export const GuruPiketPortal: React.FC = () => {
           onClick={() => setTab('pengganti')}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer ${
             tab === 'pengganti'
-              ? 'bg-[#10B981] text-white'
+              ? 'bg-[#0EA5E9] text-white'
               : 'bg-white border border-[#E2E8F0] text-slate-700 hover:bg-slate-50'
           }`}
         >
@@ -246,7 +246,7 @@ export const GuruPiketPortal: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-sm font-semibold cursor-pointer"
+                className="w-full py-2.5 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer"
               >
                 Simpan & Teruskan ke Wali Kelas + Orang Tua
               </button>
@@ -324,7 +324,7 @@ export const GuruPiketPortal: React.FC = () => {
               />
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-sm font-semibold cursor-pointer"
+                className="w-full py-2.5 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer"
               >
                 Simpan ke Buku Tamu
               </button>

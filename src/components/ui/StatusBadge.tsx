@@ -1,6 +1,6 @@
 import React from 'react';
 
-type BadgeTone = 'emerald' | 'amber' | 'rose' | 'slate' | 'navy';
+type BadgeTone = 'sky' | 'amber' | 'rose' | 'slate' | 'navy';
 
 interface StatusBadgeProps {
   label: string;
@@ -8,7 +8,7 @@ interface StatusBadgeProps {
 }
 
 const TONE_MAP: Record<BadgeTone, string> = {
-  emerald: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  sky: 'bg-sky-50 text-sky-800 border-sky-200',
   amber: 'bg-amber-50 text-amber-800 border-amber-200',
   rose: 'bg-rose-50 text-rose-800 border-rose-200',
   slate: 'bg-slate-100 text-slate-700 border-slate-200',
@@ -28,7 +28,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ label, tone = 'slate' 
 export function getToneForAbsensi(status: string): BadgeTone {
   switch (status) {
     case 'Hadir':
-      return 'emerald';
+      return 'sky';
     case 'Terlambat':
     case 'Izin':
     case 'Sakit':
@@ -44,7 +44,7 @@ export function getToneForPpdb(status: string): BadgeTone {
   switch (status) {
     case 'Diterima':
     case 'Sudah Masuk Kelas':
-      return 'emerald';
+      return 'sky';
     case 'Menunggu Verifikasi':
     case 'Berkas Lengkap':
       return 'amber';

@@ -40,7 +40,7 @@ export const SiswaPortal: React.FC = () => {
       {/* Header Profil Siswa */}
       <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-emerald-700">
+          <p className="text-xs font-semibold text-sky-700">
             Portal Belajar Siswa · {formatTanggalId(TODAY_ISO)}
           </p>
           <h1 className="text-2xl font-bold text-[#0F172A] mt-0.5">
@@ -68,7 +68,7 @@ export const SiswaPortal: React.FC = () => {
                 cx="50"
                 cy="50"
                 r={radius}
-                stroke="#10B981"
+                stroke="#0EA5E9"
                 strokeWidth="8"
                 strokeLinecap="round"
                 fill="none"
@@ -94,7 +94,7 @@ export const SiswaPortal: React.FC = () => {
         <div className="lg:col-span-5 space-y-6">
           <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6">
             <div className="flex items-center gap-2 mb-4">
-              <Clock className="w-5 h-5 text-emerald-700" />
+              <Clock className="w-5 h-5 text-sky-700" />
               <h2 className="text-lg font-bold text-[#0F172A]">Jadwal Pelajaran Hari Ini (Senin)</h2>
             </div>
 
@@ -107,11 +107,11 @@ export const SiswaPortal: React.FC = () => {
                     key={j.id}
                     className="flex items-start gap-3.5 pb-4 border-b border-slate-100 last:border-0 last:pb-0"
                   >
-                    <div className="w-7 h-7 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center text-xs font-bold tabular-nums shrink-0 mt-0.5">
+                    <div className="w-7 h-7 rounded-full bg-sky-50 text-sky-800 border border-sky-200 flex items-center justify-center text-xs font-bold tabular-nums shrink-0 mt-0.5">
                       {index + 1}
                     </div>
                     <div className="flex-1">
-                      <p className="text-xs font-mono-num font-semibold text-emerald-700">
+                      <p className="text-xs font-mono-num font-semibold text-sky-700">
                         {j.waktu}
                       </p>
                       <h3 className="text-base font-bold text-[#0F172A]">
@@ -128,7 +128,7 @@ export const SiswaPortal: React.FC = () => {
           {/* Catatan Apresiasi Wali Kelas */}
           <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6">
             <div className="flex items-center gap-2 mb-3">
-              <Award className="w-5 h-5 text-emerald-700" />
+              <Award className="w-5 h-5 text-sky-700" />
               <h2 className="text-lg font-bold text-[#0F172A]">Pesan Apresiasi Wali Kelas</h2>
             </div>
             <p className="text-[15px] text-slate-700 leading-relaxed">
@@ -141,7 +141,7 @@ export const SiswaPortal: React.FC = () => {
                 {catatan!.ekstrakurikuler.map((eks, i) => (
                   <div key={i} className="flex items-center justify-between text-sm">
                     <span className="font-medium text-[#0F172A]">{eks.nama}</span>
-                    <StatusBadge label={eks.predikat} tone="emerald" />
+                    <StatusBadge label={eks.predikat} tone="sky" />
                   </div>
                 ))}
               </div>
@@ -190,7 +190,7 @@ export const SiswaPortal: React.FC = () => {
                       <StatusBadge
                         label={row.nilai?.predikat ?? '-'}
                         tone={
-                          (row.nilai?.nilai_akhir ?? 0) >= row.mapel.kkm ? 'emerald' : 'amber'
+                          (row.nilai?.nilai_akhir ?? 0) >= row.mapel.kkm ? 'sky' : 'amber'
                         }
                       />
                     </td>

@@ -85,7 +85,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
 
   return (
     <div
-      className={`min-h-screen bg-[#041A12] text-white flex items-center justify-center relative overflow-hidden font-sans bg-cover bg-center ${
+      className={`min-h-screen bg-[#0A1A2F] text-white flex items-center justify-center relative overflow-hidden font-sans bg-cover bg-center ${
         isModal ? 'p-3 sm:p-6' : 'p-4 sm:p-8 lg:p-12'
       }`}
       style={{
@@ -95,14 +95,14 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
         `,
       }}
     >
-      <div className="absolute top-1/4 -left-48 w-96 h-96 bg-emerald-500/10 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-10 -right-48 w-96 h-96 bg-teal-500/10 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute top-1/4 -left-48 w-96 h-96 bg-sky-500/10 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute bottom-10 -right-48 w-96 h-96 bg-cyan-500/10 rounded-full blur-[140px] pointer-events-none" />
 
       <div className="max-w-[1240px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center relative z-10">
         {/* KOLOM KIRI */}
         <div className="lg:col-span-7 flex flex-col justify-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#082E20] border border-emerald-500/30 text-emerald-300 text-xs font-semibold w-fit mb-5 shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0F2A4A] border border-sky-500/30 text-sky-300 text-xs font-semibold w-fit mb-5 shadow-xs">
+            <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
             <span>PUSAT LOGIN ADMIN UPDATE APLIKASI &amp; PORTAL AKADEMIK</span>
           </div>
 
@@ -117,7 +117,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
             Masuk sebagai Administrator untuk memperbarui profil madrasah, berita, agenda, prestasi, galeri, fasilitas, karya siswa, program MI, PPDB, dan dokumen unduhan secara langsung—atau masuk sebagai GTK, Wali Santri, dan Siswa CBT.
           </p>
 
-          <div className="bg-[#06271D]/55 border border-emerald-500/25 rounded-2xl p-5 sm:p-6 shadow-xl backdrop-blur-sm grid grid-cols-1 sm:grid-cols-12 gap-5 items-center max-w-xl mb-7">
+          <div className="bg-[#0C2340]/55 border border-sky-500/25 rounded-2xl p-5 sm:p-6 shadow-xl backdrop-blur-sm grid grid-cols-1 sm:grid-cols-12 gap-5 items-center max-w-xl mb-7">
             <div className="sm:col-span-7 space-y-3.5">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-black/40 border border-amber-500/30 flex items-center justify-center shrink-0 text-amber-400 shadow-2xs">
@@ -129,7 +129,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
               </div>
 
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-black/40 border border-emerald-500/30 flex items-center justify-center shrink-0 text-emerald-400 shadow-2xs">
+                <div className="w-8 h-8 rounded-lg bg-black/40 border border-sky-500/30 flex items-center justify-center shrink-0 text-sky-400 shadow-2xs">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <span className="text-xs sm:text-[13px] font-semibold text-slate-100">
@@ -148,7 +148,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
             </div>
 
             <div className="sm:col-span-5 flex justify-center sm:justify-end">
-              <div className="w-full max-w-[190px] h-36 rounded-xl overflow-hidden border border-emerald-500/30 shadow-md bg-[#082E20]/60 relative">
+              <div className="w-full max-w-[190px] h-36 rounded-xl overflow-hidden border border-sky-500/30 shadow-md bg-[#0F2A4A]/60 relative">
                 <ImageWithFallback
                   src="/src/assets/images/student_pair_avatar_1796115523829.jpg"
                   alt="Siswa & Siswi MI Salafiyah Syafi'iyyah"
@@ -171,8 +171,8 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
               <span>Kembali ke Website Resmi Madrasah</span>
             </button>
 
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-400">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-sky-400">
+              <CheckCircle2 className="w-4 h-4 text-sky-400" />
               <span>Sistem Autentikasi Aktif</span>
             </div>
           </div>
@@ -180,9 +180,9 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
 
         {/* KOLOM KANAN: FORM LOGIN */}
         <div className="lg:col-span-5">
-          <div className="rounded-3xl bg-[#07241A]/55 border border-emerald-500/40 p-6 sm:p-8 shadow-2xl backdrop-blur-md relative overflow-hidden">
-            <div className="flex items-center gap-3.5 mb-5 pb-4 border-b border-emerald-500/20">
-              <div className="w-12 h-12 rounded-2xl bg-white p-1 flex items-center justify-center shadow-md border border-emerald-400/30 shrink-0">
+          <div className="rounded-3xl bg-[#0D2138]/55 border border-sky-500/40 p-6 sm:p-8 shadow-2xl backdrop-blur-md relative overflow-hidden">
+            <div className="flex items-center gap-3.5 mb-5 pb-4 border-b border-sky-500/20">
+              <div className="w-12 h-12 rounded-2xl bg-white p-1 flex items-center justify-center shadow-md border border-sky-400/30 shrink-0">
                 <img
                   src={logoSrc}
                   alt={`Logo ${sekolahInfo.nama_madrasah}`}
@@ -200,10 +200,10 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
             </div>
 
             {currentUser && (
-              <div className="mb-5 rounded-2xl bg-emerald-950/70 border border-emerald-400/40 p-4 space-y-3">
+              <div className="mb-5 rounded-2xl bg-sky-950/70 border border-sky-400/40 p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
                       Sesi Login Aktif
                     </p>
                     <p className="text-sm font-bold text-white mt-0.5">{currentUser.nama}</p>
@@ -219,7 +219,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
                       if (onClose) onClose();
                       setActiveRole(currentUser.role);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold cursor-pointer"
                   >
                     <LayoutDashboard className="w-3.5 h-3.5" />
                     <span>Masuk ke Dasbor &amp; Update Aplikasi</span>
@@ -262,9 +262,9 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
                   <User className="w-3.5 h-3.5 text-amber-400" />
                   <span>Username / NISN / NIP</span>
                 </label>
-                <div className="relative rounded-xl border border-emerald-500/40 bg-[#02140D]/50 flex items-center focus-within:ring-2 focus-within:ring-emerald-400 transition-all">
+                <div className="relative rounded-xl border border-sky-500/40 bg-[#060F1E]/50 flex items-center focus-within:ring-2 focus-within:ring-sky-400 transition-all">
                   <div className="pl-3.5 pr-1 text-slate-400">
-                    <User className="w-4 h-4 text-emerald-400" />
+                    <User className="w-4 h-4 text-sky-400" />
                   </div>
                   <input
                     type="text"
@@ -285,9 +285,9 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
                   <KeyRound className="w-3.5 h-3.5 text-amber-400" />
                   <span>Kata Sandi (Password)</span>
                 </label>
-                <div className="relative rounded-xl border border-emerald-500/40 bg-[#02140D]/50 flex items-center focus-within:ring-2 focus-within:ring-emerald-400 transition-all">
+                <div className="relative rounded-xl border border-sky-500/40 bg-[#060F1E]/50 flex items-center focus-within:ring-2 focus-within:ring-sky-400 transition-all">
                   <div className="pl-3.5 pr-1 text-slate-400">
-                    <Lock className="w-4 h-4 text-emerald-400" />
+                    <Lock className="w-4 h-4 text-sky-400" />
                   </div>
                   <input
                     type={showPassword ? 'text' : 'password'}
@@ -311,13 +311,13 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
                 </div>
               </div>
 
-              <div className="rounded-xl border border-emerald-500/30 bg-[#02140D]/40 p-3 flex items-start gap-3">
+              <div className="rounded-xl border border-sky-500/30 bg-[#060F1E]/40 p-3 flex items-start gap-3">
                 <input
                   type="checkbox"
                   id="mode-cbt"
                   checked={cbtOnlyMode}
                   onChange={(e) => setCbtOnlyMode(e.target.checked)}
-                  className="rounded border-emerald-500/40 text-amber-500 focus:ring-amber-400 mt-0.5 cursor-pointer"
+                  className="rounded border-sky-500/40 text-amber-500 focus:ring-amber-400 mt-0.5 cursor-pointer"
                 />
                 <label htmlFor="mode-cbt" className="cursor-pointer select-none">
                   <strong className="block text-xs font-bold text-white">Mode Khusus CBT</strong>
@@ -338,7 +338,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
             </form>
 
             {/* Quick Fill Demo Accounts */}
-            <div className="mt-5 pt-4 border-t border-emerald-500/20">
+            <div className="mt-5 pt-4 border-t border-sky-500/20">
               <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
                 Isi Cepat Akun Demo (Klik untuk isi username &amp; password):
               </p>
@@ -351,21 +351,21 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer border ${
                       selectedRole === item.role
                         ? 'bg-amber-400/20 text-amber-300 border-amber-400/40'
-                        : 'bg-black/30 text-slate-300 hover:bg-black/50 border-emerald-500/20'
+                        : 'bg-black/30 text-slate-300 hover:bg-black/50 border-sky-500/20'
                     }`}
                   >
                     {item.label}
                   </button>
                 ))}
               </div>
-              <p className="text-[11px] text-emerald-300/90 mt-2.5">
+              <p className="text-[11px] text-sky-300/90 mt-2.5">
                 Akun Admin Update: username <strong className="text-white">admin</strong> · password{' '}
                 <strong className="text-white">admin123</strong>
               </p>
             </div>
 
-            <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 mt-4 pt-3 border-t border-emerald-500/20 text-center">
-              <Lock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 mt-4 pt-3 border-t border-sky-500/20 text-center">
+              <Lock className="w-3.5 h-3.5 text-sky-400 shrink-0" />
               <span>
                 Sesi Terenkripsi · Server Mandiri {sekolahInfo.nama_madrasah}
               </span>
