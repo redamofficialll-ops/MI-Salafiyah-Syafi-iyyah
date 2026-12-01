@@ -1,0 +1,769 @@
+import React, { useState } from 'react';
+import {
+  ArrowLeft,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  FileCheck2,
+  HelpCircle,
+  Menu,
+  Phone,
+  Printer,
+  Search,
+  Upload,
+} from 'lucide-react';
+import { getToneForPpdb, StatusBadge } from '../components/ui/StatusBadge';
+import { useSimm } from '../context/SimmContext';
+import { PpdbPendaftar } from '../types/simm';
+import { formatTanggalId } from '../utils/helpers';
+
+export const PpdbPortal: React.FC = () => {
+  const {
+    sekolahInfo,
+    ppdbGelombang,
+    ppdbPendaftar,
+    daftarPpdbOnline,
+    setActiveRole,
+    setMenuDrawerOpen,
+  } = useSimm();
+
+  const [activeTab, setActiveTab] = useState<'daftar' | 'cek' | 'gelombang' | 'panduan'>('daftar');
+
+  // Form PPDB state
+  const [gelombangId, setGelombangId] = useState<string>(ppdbGelombang[0]?.id ?? 'gel-1');
+  const [namaLengkap, setNamaLengkap] = useState('');
+  const [nik, setNik] = useState('');
+  const [jenisKelamin, setJenisKelamin] = useState<'L' | 'P'>('L');
+  const [tempatLahir, setTempatLahir] = useState('');
+  const [tanggalLahir, setTanggalLahir] = useState('2020-04-10');
+  const [asalTkRa, setAsalTkRa] = useState('');
+  const [namaAyah, setNamaAyah] = useState('');
+  const [namaIbu, setNamaIbu] = useState('');
+  const [noHpOrtu, setNoHpOrtu] = useState('');
+  const [alamat, setAlamat] = useState('');
+  const [jalurPilihan, setJalurPilihan] = useState('Tahfidz & Prestasi');
+  const [berkasAkta, setBerkasAkta] = useState('');
+  const [berkasKk, setBerkasKk] = useState('');
+  const [berkasFoto, setBerkasFoto] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submittedReg, setSubmittedReg] = useState<PpdbPendaftar | null>(null);
+
+  // Cek Status PPDB
+  const [searchQuery, setSearchQuery] = useState('PPDB-2027-0041');
+  const [hasSearched, setHasSearched] = useState(true);
+
+  const handleSubmitPpdb = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!namaLengkap.trim() || !nik.trim() || !asalTkRa.trim() || !namaAyah.trim() || !noHpOrtu.trim()) {
+      setFormError('Mohon lengkapi nama calon siswa, NIK, asal TK/RA, nama ayah, dan nomor WhatsApp orang tua.');
+      return;
+    }
+    setFormError(null);
+    const created = daftarPpdbOnline({
+      gelombang_id: gelombangId,
+      nama_lengkap: namaLengkap.trim(),
+      nik: nik.trim(),
+      jenis_kelamin: jenisKelamin,
+      tempat_lahir: tempatLahir.trim() || 'Sleman',
+      tanggal_lahir: tanggalLahir,
+      asal_tk_ra: asalTkRa.trim(),
+      nama_ayah: namaAyah.trim(),
+      nama_ibu: namaIbu.trim() || '-',
+      no_hp_ortu: noHpOrtu.trim(),
+      alamat: alamat.trim() || 'Sleman, D.I. Yogyakarta',
+      berkas_akta: berkasAkta || 'akta_kelahiran_calon.pdf',
+      berkas_kk: berkasKk || 'kartu_keluarga.pdf',
+      berkas_foto: berkasFoto || 'pas_foto_3x4.jpg',
+      jalur_pilihan: jalurPilihan,
+    });
+    setSubmittedReg(created);
+    setSearchQuery(created.no_registrasi);
+    setNamaLengkap('');
+    setNik('');
+    setTempatLahir('');
+    setAsalTkRa('');
+    setNamaAyah('');
+    setNamaIbu('');
+    setNoHpOrtu('');
+    setAlamat('');
+    setBerkasAkta('');
+    setBerkasKk('');
+    setBerkasFoto('');
+  };
+
+  const hasilCek = ppdbPendaftar.find(
+    (p) =>
+      p.no_registrasi.toLowerCase() === searchQuery.trim().toLowerCase() ||
+      p.nik.trim() === searchQuery.trim()
+  );
+
+  return (
+    <div className="min-h-screen w-full overflow-x-clip bg-[#F8FAFC] text-[#0F172A] flex flex-col">
+      {/* Header Khusus Portal PPDB Online */}
+      <header className="bg-white border-b border-[#E2E8F0] sticky top-0 z-30 shadow-xs w-full">
+        <div className="max-w-[1200px] mx-auto px-3 sm:px-6 py-3.5 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMenuDrawerOpen(true)}
+              className="p-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 hover:text-[#0F172A] transition-colors cursor-pointer flex items-center justify-center shadow-xs shrink-0"
+              aria-label="Buka Semua Menu"
+              title="Buka Seluruh Menu SIMM"
+            >
+              <Menu className="w-5 h-5 text-emerald-600" />
+            </button>
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0 shadow-2xs">
+              <img
+                src="/assets/aistudio/Dokumen_dari_Gilang_langgi07__ce34cc8e"
+                alt={`Logo ${sekolahInfo.nama_madrasah}`}
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-sm sm:text-lg text-[#0F172A] leading-tight truncate">
+                  {sekolahInfo.nama_madrasah}
+                </span>
+                <span className="hidden sm:inline-block shrink-0 text-[11px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">
+                  PPDB Online 2027/2028
+                </span>
+              </div>
+              <p className="text-[11px] sm:text-xs text-slate-500 truncate">
+                Penerimaan Peserta Didik Baru Terpadu
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveRole('publik')}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">Ke Website Profil</span>
+              <span className="sm:hidden">Profil</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero Banner Khusus Portal PPDB */}
+      <section className="bg-gradient-to-br from-[#0F172A] to-slate-800 text-white py-8 sm:py-10 border-b border-slate-800">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="max-w-2xl">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold mb-3 border border-emerald-500/30">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>Pendaftaran Gelombang 1 Resmi Dibuka</span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-2">
+                Portal Penerimaan Peserta Didik Baru (PPDB)
+              </h1>
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                Tahun Ajaran 2027/2028 · Bergabunglah bersama keluarga besar {sekolahInfo.nama_madrasah}.
+                Pendaftaran online mudah, cepat, dan transparan dari rumah.
+              </p>
+            </div>
+
+            {/* Quick KPI Box */}
+            <div className="grid grid-cols-2 gap-3 bg-slate-900/60 p-4 rounded-xl border border-slate-700/80 shrink-0">
+              <div className="border-r border-slate-700/60 pr-3">
+                <p className="text-xs text-slate-400">Total Pendaftar</p>
+                <p className="text-2xl font-bold text-white tabular-nums mt-0.5">
+                  {ppdbPendaftar.length} Anak
+                </p>
+              </div>
+              <div className="pl-1">
+                <p className="text-xs text-slate-400">Kuota Gelombang 1</p>
+                <p className="text-2xl font-bold text-emerald-400 tabular-nums mt-0.5">
+                  {ppdbGelombang[0]?.kuota_total ?? 28} Kursi
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Navigasi Tab Internal PPDB */}
+      <div className="bg-white border-b border-[#E2E8F0] sticky top-[65px] z-20 shadow-xs w-full">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 flex items-center gap-2 overflow-x-auto scrollbar-none scroll-smooth py-2">
+          {[
+            { id: 'daftar' as const, label: 'Formulir Pendaftaran', icon: FileCheck2 },
+            { id: 'cek' as const, label: 'Cek Status & Bukti Daftar', icon: Search },
+            { id: 'gelombang' as const, label: 'Gelombang & Sisa Kuota', icon: Calendar },
+            { id: 'panduan' as const, label: 'Alur & Kontak Panitia', icon: HelpCircle },
+          ].map((tab) => {
+            const IconComp = tab.icon;
+            const isSelected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-[#0F172A] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-[#0F172A] hover:bg-slate-100'
+                }`}
+              >
+                <IconComp className="w-4 h-4" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Konten Utama Berdasarkan Tab */}
+      <main className="max-w-[1200px] mx-auto px-4 sm:px-6 py-8 flex-1 w-full">
+        {/* TAB 1: FORMULIR PENDAFTARAN */}
+        {activeTab === 'daftar' && (
+          <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6 sm:p-8">
+            <div className="border-b border-slate-100 pb-4 mb-6">
+              <h2 className="text-xl font-bold text-[#0F172A]">Formulir Pendaftaran Calon Siswa Baru</h2>
+              <p className="text-sm text-slate-500 mt-1">
+                Isi data calon siswa secara lengkap dan benar untuk mendapatkan Nomor Registrasi resmi.
+              </p>
+            </div>
+
+            {submittedReg && (
+              <div className="mb-6 p-5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in">
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5" />
+                  <div>
+                    <h3 className="text-base font-bold text-emerald-950">
+                      Pendaftaran Online Berhasil Dikirim!
+                    </h3>
+                    <p className="text-sm text-emerald-800 mt-0.5">
+                      Calon Siswa: <strong>{submittedReg.nama_lengkap}</strong>. Harap simpan Nomor Registrasi Anda:
+                    </p>
+                    <p className="text-xl font-bold font-mono text-emerald-950 mt-1">
+                      {submittedReg.no_registrasi}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('cek')}
+                  className="px-4 py-2 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Lihat Status & Cetak Bukti
+                </button>
+              </div>
+            )}
+
+            {formError && (
+              <div className="mb-5 p-4 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-800">
+                {formError}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmitPpdb} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                    Pilihan Gelombang PPDB
+                  </label>
+                  <select
+                    value={gelombangId}
+                    onChange={(e) => setGelombangId(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    {ppdbGelombang.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.nama} ({g.status})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                    Jalur Pilihan
+                  </label>
+                  <select
+                    value={jalurPilihan}
+                    onChange={(e) => setJalurPilihan(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    <option value="Tahfidz & Prestasi">Jalur Tahfidz & Prestasi</option>
+                    <option value="Reguler">Jalur Reguler</option>
+                    <option value="Afirmasi / KIP">Jalur Afirmasi / Beasiswa</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                    Nama Lengkap Calon Siswa *
+                  </label>
+                  <input
+                    type="text"
+                    value={namaLengkap}
+                    onChange={(e) => setNamaLengkap(e.target.value)}
+                    placeholder="Contoh: Muhammad Fatih"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                    NIK Anak (16 Digit) *
+                  </label>
+                  <input
+                    type="text"
+                    value={nik}
+                    onChange={(e) => setNik(e.target.value)}
+                    placeholder="340409xxxxxxxxxx"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                    Jenis Kelamin
+                  </label>
+                  <select
+                    value={jenisKelamin}
+                    onChange={(e) => setJenisKelamin(e.target.value as 'L' | 'P')}
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    <option value="L">Laki-laki</option>
+                    <option value="P">Perempuan</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                    Tempat Lahir
+                  </label>
+                  <input
+                    type="text"
+                    value={tempatLahir}
+                    onChange={(e) => setTempatLahir(e.target.value)}
+                    placeholder="Sleman"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                    Tanggal Lahir
+                  </label>
+                  <input
+                    type="date"
+                    value={tanggalLahir}
+                    onChange={(e) => setTanggalLahir(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                    Asal TK / RA *
+                  </label>
+                  <input
+                    type="text"
+                    value={asalTkRa}
+                    onChange={(e) => setAsalTkRa(e.target.value)}
+                    placeholder="Contoh: RA Sunan Pandanaran"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                    Nama Ayah Kandung *
+                  </label>
+                  <input
+                    type="text"
+                    value={namaAyah}
+                    onChange={(e) => setNamaAyah(e.target.value)}
+                    placeholder="Nama lengkap ayah"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                    Nama Ibu Kandung
+                  </label>
+                  <input
+                    type="text"
+                    value={namaIbu}
+                    onChange={(e) => setNamaIbu(e.target.value)}
+                    placeholder="Nama lengkap ibu"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                    Nomor WhatsApp Orang Tua *
+                  </label>
+                  <input
+                    type="text"
+                    value={noHpOrtu}
+                    onChange={(e) => setNoHpOrtu(e.target.value)}
+                    placeholder="0812-xxxx-xxxx"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                  Alamat Tempat Tinggal
+                </label>
+                <input
+                  type="text"
+                  value={alamat}
+                  onChange={(e) => setAlamat(e.target.value)}
+                  placeholder="Jalan, Dusun, RT/RW, Kecamatan, Kabupaten"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              {/* Unggah Berkas */}
+              <div className="pt-2">
+                <p className="text-sm font-semibold text-slate-800 mb-3">
+                  Unggah Berkas Persyaratan (PDF / JPG)
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <label className="flex items-center justify-between gap-2 p-3.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 hover:border-emerald-500 cursor-pointer">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Upload className="w-4 h-4 text-emerald-700 shrink-0" />
+                      <span className="text-sm text-slate-700 truncate">
+                        {berkasAkta || 'Pilih Akta Kelahiran'}
+                      </span>
+                    </div>
+                    <input
+                      type="file"
+                      className="hidden"
+                      onChange={(e) =>
+                        setBerkasAkta(e.target.files?.[0]?.name || 'akta_kelahiran.pdf')
+                      }
+                    />
+                  </label>
+                  <label className="flex items-center justify-between gap-2 p-3.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 hover:border-emerald-500 cursor-pointer">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Upload className="w-4 h-4 text-emerald-700 shrink-0" />
+                      <span className="text-sm text-slate-700 truncate">
+                        {berkasKk || 'Pilih Kartu Keluarga'}
+                      </span>
+                    </div>
+                    <input
+                      type="file"
+                      className="hidden"
+                      onChange={(e) =>
+                        setBerkasKk(e.target.files?.[0]?.name || 'kartu_keluarga.pdf')
+                      }
+                    />
+                  </label>
+                  <label className="flex items-center justify-between gap-2 p-3.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 hover:border-emerald-500 cursor-pointer">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Upload className="w-4 h-4 text-emerald-700 shrink-0" />
+                      <span className="text-sm text-slate-700 truncate">
+                        {berkasFoto || 'Pilih Pas Foto 3x4'}
+                      </span>
+                    </div>
+                    <input
+                      type="file"
+                      className="hidden"
+                      onChange={(e) =>
+                        setBerkasFoto(e.target.files?.[0]?.name || 'pas_foto_3x4.jpg')
+                      }
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-3">
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white font-semibold text-[15px] transition-colors cursor-pointer shadow-sm"
+                >
+                  <FileCheck2 className="w-5 h-5" />
+                  <span>Kirim Formulir Pendaftaran PPDB</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* TAB 2: CEK STATUS SELEKSI & BUKTI */}
+        {activeTab === 'cek' && (
+          <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6 sm:p-8 space-y-6">
+            <div>
+              <h2 className="text-xl font-bold text-[#0F172A]">Cek Status Seleksi & Cetak Bukti Registrasi</h2>
+              <p className="text-sm text-slate-500 mt-1">
+                Ketik Nomor Registrasi PPDB (contoh: PPDB-2027-0041) atau NIK calon siswa yang didaftarkan.
+              </p>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setHasSearched(true);
+              }}
+              className="flex flex-col sm:flex-row gap-3"
+            >
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Masukkan Nomor Registrasi atau NIK..."
+                  className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <button
+                type="submit"
+                className="px-6 py-2.5 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white font-semibold text-[15px] cursor-pointer"
+              >
+                Cari Status
+              </button>
+            </form>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <span>Pilihan cepat contoh pendaftar:</span>
+              {ppdbPendaftar.slice(0, 4).map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery(p.no_registrasi);
+                    setHasSearched(true);
+                  }}
+                  className="font-mono underline hover:text-[#0F172A] cursor-pointer"
+                >
+                  {p.no_registrasi}
+                </button>
+              ))}
+            </div>
+
+            {hasSearched && hasilCek ? (
+              <div className="rounded-xl border border-[#E2E8F0] bg-slate-50/50 p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200">
+                  <div>
+                    <span className="text-xs font-mono text-slate-500">
+                      Nomor Registrasi: {hasilCek.no_registrasi}
+                    </span>
+                    <h3 className="text-xl font-bold text-[#0F172A] mt-0.5">
+                      {hasilCek.nama_lengkap}
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <StatusBadge
+                      label={hasilCek.status_seleksi}
+                      tone={getToneForPpdb(hasilCek.status_seleksi)}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>Cetak Bukti</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+                  <div>
+                    <p className="text-slate-500">NIK Calon Siswa</p>
+                    <p className="font-semibold text-[#0F172A] font-mono">{hasilCek.nik}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Asal TK / RA</p>
+                    <p className="font-semibold text-[#0F172A]">{hasilCek.asal_tk_ra}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Jalur Pilihan</p>
+                    <p className="font-semibold text-[#0F172A]">{hasilCek.jalur_pilihan}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Nama Orang Tua</p>
+                    <p className="font-semibold text-[#0F172A]">
+                      {hasilCek.nama_ayah} / {hasilCek.nama_ibu}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">No. WhatsApp</p>
+                    <p className="font-semibold text-[#0F172A] font-mono">{hasilCek.no_hp_ortu}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Tanggal Mendaftar</p>
+                    <p className="font-semibold text-[#0F172A] tabular-nums">
+                      {formatTanggalId(hasilCek.tanggal_daftar)}
+                    </p>
+                  </div>
+                </div>
+
+                {hasilCek.catatan_verifikator && (
+                  <div className="pt-4 border-t border-slate-200 text-sm">
+                    <p className="font-semibold text-slate-800">Catatan Panitia PPDB:</p>
+                    <p className="text-slate-600 mt-1">{hasilCek.catatan_verifikator}</p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-slate-200 p-6 text-sm text-slate-500 text-center">
+                Data pendaftaran tidak ditemukan. Pastikan Nomor Registrasi atau NIK yang diketik sudah sesuai.
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 3: GELOMBANG & KUOTA */}
+        {activeTab === 'gelombang' && (
+          <div className="space-y-6">
+            <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6">
+              <h2 className="text-xl font-bold text-[#0F172A]">Informasi Gelombang Pendaftaran & Sisa Kuota</h2>
+              <p className="text-sm text-slate-500 mt-1 mb-6">
+                Pantau ketersediaan kursi siswa baru kelas 1 secara real-time pada masing-masing gelombang.
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {ppdbGelombang.map((gel) => {
+                  const terpakai = ppdbPendaftar.filter(
+                    (p) => p.gelombang_id === gel.id && p.status_seleksi !== 'Ditolak'
+                  ).length;
+                  const sisa = Math.max(0, gel.kuota_total - terpakai);
+                  const isOpen = gel.status === 'Dibuka';
+
+                  return (
+                    <div
+                      key={gel.id}
+                      className={`rounded-xl border p-6 flex flex-col justify-between ${
+                        isOpen
+                          ? 'bg-emerald-50/50 border-emerald-300'
+                          : 'bg-[#F8FAFC] border-[#E2E8F0]'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                            {gel.jalur}
+                          </span>
+                          <StatusBadge
+                            label={gel.status}
+                            tone={isOpen ? 'emerald' : gel.status === 'Akan Datang' ? 'amber' : 'slate'}
+                          />
+                        </div>
+                        <h3 className="text-lg font-bold text-[#0F172A] mb-1">{gel.nama}</h3>
+                        <p className="text-xs text-slate-600 mb-3 flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                          <span>
+                            {formatTanggalId(gel.tanggal_buka)} s.d. {formatTanggalId(gel.tanggal_tutup)}
+                          </span>
+                        </p>
+                        <p className="text-sm text-slate-600 mb-6">{gel.keterangan}</p>
+                      </div>
+
+                      <div className="pt-4 border-t border-slate-200">
+                        <div className="flex items-center justify-between text-sm mb-2">
+                          <span className="text-slate-600">Sisa Kuota Kursi</span>
+                          <span className="font-bold text-[#0F172A] tabular-nums text-base">
+                            {sisa} / {gel.kuota_total}
+                          </span>
+                        </div>
+                        <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all ${
+                              isOpen ? 'bg-emerald-600' : 'bg-slate-400'
+                            }`}
+                            style={{ width: `${Math.min(100, (terpakai / gel.kuota_total) * 100)}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: ALUR & KONTAK PANITIA */}
+        {activeTab === 'panduan' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-8 bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6 sm:p-8">
+              <h2 className="text-xl font-bold text-[#0F172A] mb-6">Alur & Tahapan Seleksi PPDB Online</h2>
+
+              <ol className="space-y-6">
+                {[
+                  {
+                    step: '01',
+                    title: 'Pendaftaran & Unggah Berkas Online',
+                    desc: 'Orang tua mengisi formulir identitas siswa dan mengunggah scan Akta Kelahiran, KK, serta Pas Foto.',
+                  },
+                  {
+                    step: '02',
+                    title: 'Verifikasi Berkas Administrasi',
+                    desc: 'Tim Tata Usaha & Verifikator memeriksa keabsahan dokumen dalam 1x24 jam kerja.',
+                  },
+                  {
+                    step: '03',
+                    title: 'Observasi Kesiapan Belajar & Tahfidz',
+                    desc: 'Calon siswa mengikuti observasi motorik, pengenalan huruf hijaiyah, dan hafalan surat pendek secara ramah anak.',
+                  },
+                  {
+                    step: '04',
+                    title: 'Pengumuman & Daftar Ulang',
+                    desc: 'Hasil seleksi diumumkan melalui menu Cek Status dan calon siswa diterima langsung masuk ke rombel Kelas 1.',
+                  },
+                ].map((s) => (
+                  <li key={s.step} className="flex items-start gap-4">
+                    <span className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-800 font-bold flex items-center justify-center shrink-0 border border-emerald-200 text-sm">
+                      {s.step}
+                    </span>
+                    <div>
+                      <h3 className="font-bold text-base text-[#0F172A]">{s.title}</h3>
+                      <p className="text-sm text-slate-600 mt-0.5 leading-relaxed">{s.desc}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="lg:col-span-4 bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6 space-y-5">
+              <h2 className="text-lg font-bold text-[#0F172A] pb-3 border-b border-slate-100">
+                Layanan Bantuan Panitia
+              </h2>
+
+              <div className="space-y-4 text-sm">
+                <div className="flex items-start gap-3">
+                  <Phone className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-slate-800">Telepon & WhatsApp</p>
+                    <p className="text-slate-600 mt-0.5">{sekolahInfo.telepon}</p>
+                    <p className="text-slate-600 font-mono">0813-9200-4410 (Humas PPDB)</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <Clock className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-slate-800">Jam Layanan Konsultasi</p>
+                    <p className="text-slate-600 mt-0.5">Senin – Sabtu: 08.00 – 14.00 WIB</p>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-slate-100">
+                  <p className="font-semibold text-slate-800 mb-1">Sekretariat PPDB</p>
+                  <p className="text-xs text-slate-600 leading-relaxed">{sekolahInfo.alamat}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* Footer Khusus PPDB */}
+      <footer className="bg-white border-t border-[#E2E8F0] py-6 text-center text-xs text-slate-500">
+        <p>© 2026 {sekolahInfo.nama_madrasah} · Panitia Penerimaan Peserta Didik Baru (PPDB)</p>
+      </footer>
+    </div>
+  );
+};
