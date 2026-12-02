@@ -491,6 +491,7 @@ export const INITIAL_PPDB_GELOMBANG: PpdbGelombang[] = [
     kuota_total: 28,
     status: 'Dibuka',
     keterangan: 'Prioritas calon siswa penghafal Juz Amma, prestasi lomba TK/RA, dan bebas uang gedung bagi hafidz 1 juz.',
+    gambar: '/src/assets/images/mi_ppdb_poster_1796119500473.jpg',
   },
   {
     id: 'gel-2',
@@ -502,6 +503,7 @@ export const INITIAL_PPDB_GELOMBANG: PpdbGelombang[] = [
     kuota_total: 40,
     status: 'Akan Datang',
     keterangan: 'Pendaftaran umum terbuka bagi seluruh lulusan TK/RA sederajat dengan observasi kesiapan belajar.',
+    gambar: '/src/assets/images/hero_madrasah_campus_1796029076128.jpg',
   },
   {
     id: 'gel-3',
@@ -513,6 +515,7 @@ export const INITIAL_PPDB_GELOMBANG: PpdbGelombang[] = [
     kuota_total: 16,
     status: 'Akan Datang',
     keterangan: 'Gelombang pemenuhan sisa kuota kelas 1 tahun ajaran baru sebelum Masa Ta’aruf Siswa Madrasah.',
+    gambar: '/src/assets/images/news_tahfidz_ceremony_1796029076247.jpg',
   },
 ];
 

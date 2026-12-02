@@ -1,5 +1,5 @@
 import React from 'react';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, Database, FileSpreadsheet } from 'lucide-react';
 import { useSimm } from '../context/SimmContext';
 import { RoleId } from '../types/simm';
 
@@ -15,7 +15,14 @@ const ROLE_OPTIONS: { id: RoleId; label: string }[] = [
 ];
 
 export const RoleSwitcherBar: React.FC = () => {
-  const { activeRole, setActiveRole, resetDemoData, supabaseReady } = useSimm();
+  const {
+    activeRole,
+    setActiveRole,
+    resetDemoData,
+    supabaseReady,
+    sheetsConnected,
+    openDatabaseModal,
+  } = useSimm();
 
   return (
     <div className="no-print bg-[#0F172A] text-white border-b border-slate-800">
@@ -45,10 +52,42 @@ export const RoleSwitcherBar: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          <span className="hidden xl:inline text-xs text-slate-400 whitespace-nowrap">
-            {supabaseReady ? 'Terhubung ke Supabase' : 'Mode Data Lokal Aktif'}
-          </span>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => openDatabaseModal('sheets')}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+              sheetsConnected
+                ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-300 hover:bg-emerald-900'
+                : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700 hover:text-white'
+            }`}
+            title="Database Utama: Google Spreadsheet (Tanpa Login Google)"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="hidden sm:inline">
+              {sheetsConnected ? 'Sheets: Terhubung' : 'Hubungkan Sheets'}
+            </span>
+            <span
+              className={`w-2 h-2 rounded-full ${
+                sheetsConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+              }`}
+            />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openDatabaseModal('config')}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              supabaseReady
+                ? 'bg-sky-900/70 border-sky-500/40 text-sky-200 hover:bg-sky-800/80'
+                : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white'
+            }`}
+            title="Backup Database ke Supabase"
+          >
+            <Database className="w-3.5 h-3.5 text-sky-400" />
+            <span className="hidden sm:inline">Backup Supabase</span>
+          </button>
+
           <button
             type="button"
             onClick={resetDemoData}

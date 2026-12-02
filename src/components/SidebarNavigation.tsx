@@ -3,7 +3,9 @@ import {
   Building2,
   CalendarCheck,
   CheckCircle2,
+  Database,
   FileCheck2,
+  FileSpreadsheet,
   GraduationCap,
   Home,
   LayoutDashboard,
@@ -43,6 +45,8 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
     showToast,
     resetDemoData,
     supabaseReady,
+    sheetsConnected,
+    openDatabaseModal,
     sekolahInfo,
     menuDrawerOpen,
     setMenuDrawerOpen,
@@ -126,12 +130,35 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
 
           <div className="pt-4 border-t border-slate-200 space-y-2">
             <div className="flex items-center justify-between text-xs text-slate-500 px-1">
-              <span>Status Sistem:</span>
-              <span className="inline-flex items-center gap-1.5 font-semibold text-sky-700">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                {supabaseReady ? 'Supabase' : 'Lokal Aktif'}
-              </span>
+              <span>Database Utama:</span>
+              <button
+                type="button"
+                onClick={() => {
+                  openDatabaseModal('sheets');
+                  setMenuDrawerOpen(false);
+                }}
+                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-semibold text-xs border cursor-pointer transition-colors ${
+                  sheetsConnected
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
+                    : 'bg-amber-50 text-amber-700 border-amber-300 hover:bg-amber-100'
+                }`}
+                title="Kelola Database Utama Google Sheets"
+              >
+                <FileSpreadsheet className="w-3 h-3 text-emerald-600" />
+                <span>{sheetsConnected ? 'Sheets Aktif' : 'Mode Lokal'}</span>
+              </button>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                openDatabaseModal('config');
+                setMenuDrawerOpen(false);
+              }}
+              className="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold cursor-pointer transition-colors"
+            >
+              <Database className="w-3.5 h-3.5 text-sky-600" />
+              <span>{supabaseReady ? 'Backup ke Supabase' : 'Atur Backup Supabase'}</span>
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -276,12 +303,34 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
 
         <div className="p-4 border-t border-slate-800 bg-slate-900/50 space-y-2.5">
           <div className="flex items-center justify-between text-xs text-slate-400 px-1">
-            <span>Status Sistem:</span>
-            <span className="inline-flex items-center gap-1.5 font-medium text-sky-400">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              {supabaseReady ? 'Supabase' : 'Lokal Aktif'}
-            </span>
+            <span>DB Utama:</span>
+            <button
+              type="button"
+              onClick={() => openDatabaseModal('sheets')}
+              className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium border cursor-pointer transition-colors ${
+                sheetsConnected
+                  ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-300 hover:bg-emerald-900'
+                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white'
+              }`}
+              title="Kelola Database Utama Google Sheets"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+              <span>{sheetsConnected ? 'Sheets Aktif' : 'Mode Lokal'}</span>
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  sheetsConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                }`}
+              />
+            </button>
           </div>
+          <button
+            type="button"
+            onClick={() => openDatabaseModal('config')}
+            className="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-sky-900/50 hover:bg-sky-800/70 text-sky-200 border border-sky-500/30 text-xs font-semibold cursor-pointer transition-colors"
+          >
+            <Database className="w-3.5 h-3.5 text-sky-400" />
+            <span>{supabaseReady ? 'Backup ke Supabase' : 'Backup Supabase'}</span>
+          </button>
           {currentUser && (
             <button
               type="button"

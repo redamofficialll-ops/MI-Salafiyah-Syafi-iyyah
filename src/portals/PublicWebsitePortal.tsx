@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion, Variants } from 'motion/react';
 import {
   Apple,
   ArrowRight,
@@ -8,6 +9,7 @@ import {
   Calendar,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Compass,
@@ -34,7 +36,9 @@ import {
   MapPin,
   MessageCircle,
   Palette,
+  Pause,
   Phone,
+  Play,
   Search,
   Share2,
   ShieldCheck,
@@ -108,6 +112,46 @@ export const PublicWebsitePortal: React.FC = () => {
     | 'unduhan';
 
   const [activeMenu, setActiveMenu] = useState<NavMenuId>('beranda');
+
+  const GALERI_LENGKAP_MI = galeriList;
+  const GALERI_MI = galeriList.slice(0, 4);
+
+  // Top Galeri Showcase State
+  const [topGalleryIdx, setTopGalleryIdx] = useState(0);
+  const [topGalleryDir, setTopGalleryDir] = useState<1 | -1>(1);
+  const [isTopPaused, setIsTopPaused] = useState(false);
+  const [isTopHovered, setIsTopHovered] = useState(false);
+
+  const safeTopIdx = GALERI_LENGKAP_MI.length > 0 ? topGalleryIdx % GALERI_LENGKAP_MI.length : 0;
+  const currentTopFoto = GALERI_LENGKAP_MI[safeTopIdx] ?? GALERI_LENGKAP_MI[0];
+
+  const nextTopSlide = () => {
+    if (GALERI_LENGKAP_MI.length <= 1) return;
+    setTopGalleryDir(1);
+    setTopGalleryIdx((prev) => (prev + 1) % GALERI_LENGKAP_MI.length);
+  };
+
+  const prevTopSlide = () => {
+    if (GALERI_LENGKAP_MI.length <= 1) return;
+    setTopGalleryDir(-1);
+    setTopGalleryIdx((prev) => (prev - 1 + GALERI_LENGKAP_MI.length) % GALERI_LENGKAP_MI.length);
+  };
+
+  useEffect(() => {
+    if (
+      activeView !== 'galeri' ||
+      isTopPaused ||
+      isTopHovered ||
+      GALERI_LENGKAP_MI.length <= 1
+    ) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setTopGalleryDir(1);
+      setTopGalleryIdx((prev) => (prev + 1) % GALERI_LENGKAP_MI.length);
+    }, 4800);
+    return () => window.clearInterval(timer);
+  }, [activeView, isTopPaused, isTopHovered, GALERI_LENGKAP_MI.length]);
 
   const NAV_ITEMS: { id: NavMenuId; label: string }[] = [
     { id: 'beranda', label: 'Beranda' },
@@ -240,14 +284,198 @@ export const PublicWebsitePortal: React.FC = () => {
   const [showWaModal, setShowWaModal] = useState(false);
   const [showSambutanModal, setShowSambutanModal] = useState(false);
   const [ppdbPosterIdx, setPpdbPosterIdx] = useState(0);
-  const [selectedGallery, setSelectedGallery] = useState<{
-    id: string;
-    judul: string;
-    kegiatan: string;
-    tanggal: string;
-    gambar: string;
-    deskripsi: string;
+  const [heroSlideIdx, setHeroSlideIdx] = useState(0);
+  const [heroSlideDirection, setHeroSlideDirection] = useState<1 | -1>(1);
+  const [isHeroHovered, setIsHeroHovered] = useState(false);
+  const [isHeroPaused, setIsHeroPaused] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  const heroSlides = useMemo(() => {
+    const primarySlide = {
+      id: 'hero-primary',
+      image: sekolahInfo.hero_image,
+      kicker: 'Ekosistem Belajar Kelas 1 – 6',
+      caption: `Lingkungan belajar ${sekolahInfo.nama_madrasah} yang asri, aman, dan ramah anak`,
+    };
+
+    const extraPool = [
+      ...galeriList.map((g) => ({
+        id: `hero-gal-${g.id}`,
+        image: g.gambar,
+        kicker: g.kegiatan,
+        caption: g.judul,
+      })),
+      ...fasilitasList.map((f) => ({
+        id: `hero-fas-${f.id}`,
+        image: f.gambar,
+        kicker: f.kategori,
+        caption: f.nama,
+      })),
+    ];
+
+    const seen = new Set<string>([primarySlide.image]);
+    const uniqueExtras: typeof extraPool = [];
+    for (const item of extraPool) {
+      if (item.image && !seen.has(item.image)) {
+        seen.add(item.image);
+        uniqueExtras.push(item);
+      }
+      if (uniqueExtras.length >= 4) break;
+    }
+
+    return [primarySlide, ...uniqueExtras];
+  }, [sekolahInfo.hero_image, sekolahInfo.nama_madrasah, galeriList, fasilitasList]);
+
+  const safeHeroIdx = heroSlides.length > 0 ? heroSlideIdx % heroSlides.length : 0;
+  const currentHeroSlide = heroSlides[safeHeroIdx] ?? heroSlides[0];
+
+  const nextHeroSlide = () => {
+    if (heroSlides.length <= 1) return;
+    setHeroSlideDirection(1);
+    setHeroSlideIdx((prev) => (prev + 1) % heroSlides.length);
+  };
+
+  const prevHeroSlide = () => {
+    if (heroSlides.length <= 1) return;
+    setHeroSlideDirection(-1);
+    setHeroSlideIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
+  };
+
+  const goToHeroSlide = (targetIdx: number) => {
+    if (targetIdx === safeHeroIdx || heroSlides.length <= 1) return;
+    setHeroSlideDirection(targetIdx > safeHeroIdx ? 1 : -1);
+    setHeroSlideIdx(targetIdx);
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReducedMotion(mq.matches);
+    const onChange = (event: MediaQueryListEvent) => setPrefersReducedMotion(event.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (
+      activeView !== 'beranda' ||
+      heroSlides.length <= 1 ||
+      isHeroHovered ||
+      isHeroPaused ||
+      prefersReducedMotion
+    ) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setHeroSlideDirection(1);
+      setHeroSlideIdx((prev) => (prev + 1) % heroSlides.length);
+    }, 4800);
+
+    return () => window.clearInterval(timer);
+  }, [activeView, heroSlides.length, isHeroHovered, isHeroPaused, prefersReducedMotion, safeHeroIdx]);
+
+  const heroSlideVariants: Variants = {
+    enter: (direction: number) => ({
+      x: prefersReducedMotion ? '0%' : direction > 0 ? '100%' : '-100%',
+      opacity: prefersReducedMotion ? 0 : 0.45,
+      scale: prefersReducedMotion ? 1 : 1.05,
+    }),
+    center: {
+      x: '0%',
+      opacity: 1,
+      scale: 1,
+      transition: prefersReducedMotion
+        ? { duration: 0.2 }
+        : {
+            x: { type: 'spring', stiffness: 250, damping: 30, mass: 0.9 },
+            opacity: { duration: 0.45, ease: [0.16, 1, 0.3, 1] },
+            scale: { duration: 0.7, ease: [0.16, 1, 0.3, 1] },
+          },
+    },
+    exit: (direction: number) => ({
+      x: prefersReducedMotion ? '0%' : direction > 0 ? '-100%' : '100%',
+      opacity: prefersReducedMotion ? 0 : 0.35,
+      scale: prefersReducedMotion ? 1 : 0.97,
+      transition: prefersReducedMotion
+        ? { duration: 0.2 }
+        : {
+            x: { type: 'spring', stiffness: 250, damping: 30, mass: 0.9 },
+            opacity: { duration: 0.4, ease: [0.16, 1, 0.3, 1] },
+            scale: { duration: 0.5, ease: [0.16, 1, 0.3, 1] },
+          },
+    }),
+  };
+  const [galleryModalState, setGalleryModalState] = useState<{
+    items: typeof galeriList;
+    index: number;
+    direction: 1 | -1;
   } | null>(null);
+
+  const openGalleryModal = (
+    item: (typeof galeriList)[number],
+    itemsList: typeof galeriList = galeriList
+  ) => {
+    const safeList = itemsList.length > 0 ? itemsList : galeriList;
+    const foundIdx = safeList.findIndex((g) => g.id === item.id);
+    setGalleryModalState({
+      items: safeList,
+      index: foundIdx >= 0 ? foundIdx : 0,
+      direction: 1,
+    });
+  };
+
+  const nextGallerySlide = () => {
+    setGalleryModalState((prev) => {
+      if (!prev || prev.items.length <= 1) return prev;
+      return {
+        ...prev,
+        index: (prev.index + 1) % prev.items.length,
+        direction: 1,
+      };
+    });
+  };
+
+  const prevGallerySlide = () => {
+    setGalleryModalState((prev) => {
+      if (!prev || prev.items.length <= 1) return prev;
+      return {
+        ...prev,
+        index: (prev.index - 1 + prev.items.length) % prev.items.length,
+        direction: -1,
+      };
+    });
+  };
+
+  const goToGallerySlide = (targetIdx: number) => {
+    setGalleryModalState((prev) => {
+      if (!prev || targetIdx === prev.index || targetIdx < 0 || targetIdx >= prev.items.length) {
+        return prev;
+      }
+      return {
+        ...prev,
+        index: targetIdx,
+        direction: targetIdx > prev.index ? 1 : -1,
+      };
+    });
+  };
+
+  useEffect(() => {
+    if (!galleryModalState) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setGalleryModalState(null);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        nextGallerySlide();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevGallerySlide();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [galleryModalState]);
   const [selectedFacility, setSelectedFacility] = useState<{
     id: string;
     kategori: string;
@@ -326,7 +554,7 @@ export const PublicWebsitePortal: React.FC = () => {
         : Award,
   }));
 
-  const GALERI_MI = galeriList.slice(0, 4);
+
 
   const AGENDA_RUTIN_MI: {
     id: string;
@@ -371,8 +599,6 @@ export const PublicWebsitePortal: React.FC = () => {
   ];
 
   const PRESTASI_MI = prestasiList;
-
-  const GALERI_LENGKAP_MI = galeriList;
 
   const FASILITAS_MI = fasilitasList.slice(0, 3);
 
@@ -827,7 +1053,16 @@ export const PublicWebsitePortal: React.FC = () => {
                         </div>
                         <div className="p-3 rounded-xl bg-[#F8FBFA] border border-[#DFE7E2]">
                           <p className="text-slate-500">Alamat Lengkap</p>
-                          <p className="font-bold text-[#0E2440] mt-0.5">{sekolahInfo.alamat}</p>
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sekolahInfo.nama_madrasah + ' ' + sekolahInfo.alamat)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-bold text-[#0E2440] mt-0.5 hover:text-sky-700 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                            title="Buka lokasi di Google Maps"
+                          >
+                            <span>{sekolahInfo.alamat}</span>
+                            <ExternalLink className="w-3 h-3 text-sky-600 shrink-0" />
+                          </a>
                         </div>
                       </div>
                     </div>
@@ -1046,7 +1281,15 @@ export const PublicWebsitePortal: React.FC = () => {
                           <MapPin className="w-4 h-4 text-[#1F6FA8]" />
                           <span>Alamat Resmi</span>
                         </div>
-                        <p className="text-slate-600 leading-relaxed">{sekolahInfo.alamat}</p>
+                        <a
+                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sekolahInfo.nama_madrasah + ' ' + sekolahInfo.alamat)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-slate-600 leading-relaxed hover:text-[#0E2440] hover:underline block cursor-pointer"
+                          title="Buka lokasi di Google Maps"
+                        >
+                          {sekolahInfo.alamat}
+                        </a>
                       </div>
 
                       <div className="p-4 rounded-2xl bg-[#F8FBFA] border border-[#DFE7E2] space-y-1.5">
@@ -2954,6 +3197,121 @@ export const PublicWebsitePortal: React.FC = () => {
             </div>
           </section>
 
+          {/* Featured Galeri Showcase (Slide Otomatis & Manual di Bagian Atas Halaman) */}
+          {GALERI_LENGKAP_MI.length > 0 && (
+            <section className="max-w-[1240px] mx-auto px-4 sm:px-6 pt-8 pb-2">
+              <div className="mb-4">
+                <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#0E2440] tracking-tight">
+                  Sorotan Momen Utama Madrasah
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600">
+                  Geser otomatis atau gunakan tombol panah untuk meninjau dokumentasi pilihan
+                </p>
+              </div>
+
+              <div
+                className="group relative h-[340px] sm:h-[420px] lg:h-[480px] rounded-2xl overflow-hidden border border-[#DFE7E2] shadow-sm bg-[#0D2A47] select-none"
+                onMouseEnter={() => setIsTopHovered(true)}
+                onMouseLeave={() => setIsTopHovered(false)}
+              >
+                <AnimatePresence initial={false} custom={topGalleryDir} mode="sync">
+                  <motion.div
+                    key={currentTopFoto.id}
+                    custom={topGalleryDir}
+                    variants={heroSlideVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    drag={GALERI_LENGKAP_MI.length > 1 ? 'x' : false}
+                    dragConstraints={{ left: 0, right: 0 }}
+                    dragElastic={0.18}
+                    onDragEnd={(_, info) => {
+                      if (info.offset.x < -45 || info.velocity.x < -280) {
+                        nextTopSlide();
+                      } else if (info.offset.x > 45 || info.velocity.x > 280) {
+                        prevTopSlide();
+                      }
+                    }}
+                    className="absolute inset-0 cursor-grab active:cursor-grabbing will-change-transform"
+                  >
+                    <ImageWithFallback
+                      src={currentTopFoto.gambar}
+                      alt={currentTopFoto.judul}
+                      className="w-full h-full object-cover pointer-events-none"
+                    />
+                  </motion.div>
+                </AnimatePresence>
+
+                {/* Scrim Gradien Overlay */}
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#091829]/95 via-[#091829]/35 to-[#091829]/15 z-[1]" />
+
+                {/* Kategori di Kiri Atas */}
+                <div className="absolute top-4 left-4 z-10 bg-[#091829]/75 backdrop-blur-md border border-white/20 rounded-xl px-3 py-1.5 text-white flex items-center gap-2">
+                  <span className="text-xs font-bold text-[#F3C653]">
+                    {String(safeTopIdx + 1).padStart(2, '0')} / {String(GALERI_LENGKAP_MI.length).padStart(2, '0')}
+                  </span>
+                  <span className="text-white/30" aria-hidden="true">·</span>
+                  <span className="text-xs font-semibold text-sky-100">{currentTopFoto.kategori}</span>
+                </div>
+
+                {/* Tombol Panah Kiri & Kanan */}
+                {GALERI_LENGKAP_MI.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={prevTopSlide}
+                      aria-label="Sorotan galeri sebelumnya"
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-[#091829]/65 hover:bg-[#091829]/95 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-lg transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer opacity-85 sm:opacity-70 sm:group-hover:opacity-100"
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={nextTopSlide}
+                      aria-label="Sorotan galeri berikutnya"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-[#091829]/65 hover:bg-[#091829]/95 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-lg transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer opacity-85 sm:opacity-70 sm:group-hover:opacity-100"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                  </>
+                )}
+
+                {/* Keterangan Detail di Bagian Bawah Slide */}
+                <div className="absolute bottom-0 inset-x-0 z-10 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={currentTopFoto.id}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                      className="min-w-0 space-y-1 max-w-2xl"
+                    >
+                      <p className="text-xs font-semibold text-[#F3C653]">
+                        {currentTopFoto.kegiatan} · {currentTopFoto.tanggal}
+                      </p>
+                      <h3 className="text-lg sm:text-xl font-bold text-white leading-snug">
+                        {currentTopFoto.judul}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-sky-100/90 line-clamp-2">
+                        {currentTopFoto.deskripsi}
+                      </p>
+                    </motion.div>
+                  </AnimatePresence>
+
+                  <button
+                    type="button"
+                    onClick={() => openGalleryModal(currentTopFoto, GALERI_LENGKAP_MI)}
+                    className="shrink-0 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-[#091829] text-xs font-extrabold shadow-md flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                  >
+                    <span>Buka Tampilan Penuh</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+
           {/* Filter & Grid Galeri Foto Lengkap */}
           <section className="max-w-[1240px] mx-auto px-4 sm:px-6 py-8 lg:py-12 space-y-7">
             {/* Bar Filter Kategori & Kolom Pencarian */}
@@ -3033,7 +3391,7 @@ export const PublicWebsitePortal: React.FC = () => {
                     >
                       <button
                         type="button"
-                        onClick={() => setSelectedGallery(foto)}
+                        onClick={() => openGalleryModal(foto, filteredFoto)}
                         className="relative aspect-[4/3] overflow-hidden bg-[#0D2A47] text-left cursor-pointer"
                       >
                         <ImageWithFallback
@@ -3062,7 +3420,7 @@ export const PublicWebsitePortal: React.FC = () => {
 
                         <button
                           type="button"
-                          onClick={() => setSelectedGallery(foto)}
+                          onClick={() => openGalleryModal(foto, filteredFoto)}
                           className="w-full py-2 px-3 rounded-xl bg-[#F8FBFA] hover:bg-[#EDF6F2] border border-[#DFE7E2] text-[#0E2440] text-xs font-bold flex items-center justify-between transition-colors cursor-pointer"
                         >
                           <span>Lihat Foto Penuh</span>
@@ -3480,32 +3838,61 @@ export const PublicWebsitePortal: React.FC = () => {
                   ).length;
                   const sisa = Math.max(0, gel.kuota_total - terpakai);
                   const isOpen = gel.status === 'Dibuka';
+                  const fallbackImg =
+                    gel.gambar ||
+                    (gel.kode === 'G1'
+                      ? '/src/assets/images/mi_ppdb_poster_1796119500473.jpg'
+                      : gel.kode === 'G2'
+                      ? '/src/assets/images/hero_madrasah_campus_1796029076128.jpg'
+                      : '/src/assets/images/news_tahfidz_ceremony_1796029076247.jpg');
 
                   return (
-                    <div
-                      key={gel.id}
-                      className={`rounded-2xl border p-5 transition-all flex flex-col justify-between ${
-                        isOpen
-                          ? 'bg-white border-sky-400 shadow-xs'
-                          : 'bg-white border-[#DFE7E2]'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="text-xs font-bold text-[#1F6FA8]">{gel.jalur}</span>
-                          <StatusBadge
-                            label={gel.status}
-                            tone={isOpen ? 'sky' : gel.status === 'Akan Datang' ? 'amber' : 'slate'}
-                          />
+                      <div
+                        key={gel.id}
+                        className={`rounded-2xl border overflow-hidden transition-all flex flex-col justify-between shadow-xs ${
+                          isOpen
+                            ? 'bg-white border-sky-400 shadow-sm ring-1 ring-sky-200'
+                            : 'bg-white border-[#DFE7E2]'
+                        }`}
+                      >
+                        <div>
+                          {/* Banner Gelombang PPDB */}
+                          <div className="relative aspect-[16/9] w-full bg-[#0D2A47] overflow-hidden">
+                            <img
+                              src={fallbackImg}
+                              alt={gel.nama}
+                              className="w-full h-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                            <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                              <span className="px-2 py-0.5 rounded bg-sky-600/95 text-white text-[11px] font-bold shadow-xs">
+                                {gel.kode}
+                              </span>
+                              <span className="px-2 py-0.5 rounded bg-black/60 text-amber-300 text-[10px] font-semibold border border-white/20">
+                                {gel.jalur}
+                              </span>
+                            </div>
+                            <div className="absolute top-2.5 right-2.5">
+                              <StatusBadge
+                                label={gel.status}
+                                tone={isOpen ? 'sky' : gel.status === 'Akan Datang' ? 'amber' : 'slate'}
+                              />
+                            </div>
+                            <div className="absolute bottom-2 left-2.5 right-2.5 text-white">
+                              <h3 className="text-xs sm:text-sm font-bold truncate drop-shadow-sm">{gel.nama}</h3>
+                            </div>
+                          </div>
+
+                          <div className="p-4 sm:p-5">
+                            <p className="text-xs text-slate-500 tabular-nums mb-2 font-medium flex items-center gap-1.5">
+                              <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <span>{formatTanggalId(gel.tanggal_buka)} s.d. {formatTanggalId(gel.tanggal_tutup)}</span>
+                            </p>
+                            <p className="text-xs sm:text-[13px] text-slate-600 mb-2 leading-relaxed line-clamp-2">
+                              {gel.keterangan}
+                            </p>
+                          </div>
                         </div>
-                        <h3 className="text-base font-bold text-[#0E2440] mb-1">{gel.nama}</h3>
-                        <p className="text-xs text-slate-500 tabular-nums mb-3">
-                          {formatTanggalId(gel.tanggal_buka)} s.d. {formatTanggalId(gel.tanggal_tutup)}
-                        </p>
-                        <p className="text-xs sm:text-[13px] text-slate-600 mb-4 leading-relaxed">
-                          {gel.keterangan}
-                        </p>
-                      </div>
 
                       <div>
                         <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm mb-3">
@@ -4078,52 +4465,64 @@ export const PublicWebsitePortal: React.FC = () => {
                       <ArrowRight className="w-4 h-4 shrink-0" />
                     </button>
                   </div>
-
-                  {/* Bukti Sosial / Kepercayaan Wali Murid */}
-                  <div className="flex flex-wrap items-center gap-3.5 pt-4 border-t border-slate-100">
-                    <div className="flex -space-x-2">
-                      <ImageWithFallback
-                        src="/src/assets/images/student_pair_avatar_1796115523829.jpg"
-                        alt="Siswa Madrasah"
-                        className="w-9 h-9 rounded-full object-cover border-2 border-white shadow-2xs"
-                      />
-                      <ImageWithFallback
-                        src="/src/assets/images/news_tahfidz_ceremony_1796029076247.jpg"
-                        alt="Wisuda Tahfidz"
-                        className="w-9 h-9 rounded-full object-cover border-2 border-white shadow-2xs"
-                      />
-                      <ImageWithFallback
-                        src="/src/assets/images/avatar_kepala_madrasah_1796029077751.jpg"
-                        alt="Dewan Guru"
-                        className="w-9 h-9 rounded-full object-cover border-2 border-white shadow-2xs"
-                      />
-                    </div>
-                    <div className="text-xs text-slate-600">
-                      <div className="flex items-center gap-1.5 font-bold text-[#0F2C4A]">
-                        <Star className="w-3.5 h-3.5 text-[#D99B26] fill-[#D99B26]" />
-                        <span className="tabular-nums">4.9 / 5</span>
-                        <span aria-hidden="true" className="text-slate-300">·</span>
-                        <span className="text-[#1F6FA8]">Akreditasi {sekolahInfo.akreditasi.split('·')[0].trim()} Kemenag</span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
-                        Dipercaya 350+ wali santri untuk pendidikan dasar Islam terpadu
-                      </p>
-                    </div>
-                  </div>
                 </div>
 
-                {/* Kolom Kanan Hero: Bingkai Visual Kampus Madrasah */}
+                {/* Kolom Kanan Hero: Carousel Visual Kampus & Kegiatan Madrasah */}
                 <div className="lg:col-span-6">
-                  <div className="relative h-80 sm:h-96 lg:h-full min-h-[380px] lg:min-h-[430px] rounded-2xl overflow-hidden border border-[#DFE7E2] shadow-sm bg-[#0D2A47]">
-                    <ImageWithFallback
-                      src={sekolahInfo.hero_image}
-                      alt={`Lingkungan Belajar ${sekolahInfo.nama_madrasah}`}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#091829]/95 via-[#091829]/35 to-[#091829]/15" />
+                  <div
+                    className="group relative h-80 sm:h-96 lg:h-full min-h-[380px] lg:min-h-[430px] rounded-2xl overflow-hidden border border-[#DFE7E2] shadow-sm bg-[#0D2A47] select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#123B66]"
+                    tabIndex={0}
+                    role="region"
+                    aria-roledescription="carousel"
+                    aria-label={`Galeri sorotan ${sekolahInfo.nama_madrasah}`}
+                    onMouseEnter={() => setIsHeroHovered(true)}
+                    onMouseLeave={() => setIsHeroHovered(false)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        nextHeroSlide();
+                      } else if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        prevHeroSlide();
+                      }
+                    }}
+                  >
+                    {/* Lapisan Slide Gambar dengan Transisi Geser + Scale Halus & Drag Swipe */}
+                    <AnimatePresence initial={false} custom={heroSlideDirection} mode="sync">
+                      <motion.div
+                        key={currentHeroSlide.id}
+                        custom={heroSlideDirection}
+                        variants={heroSlideVariants}
+                        initial="enter"
+                        animate="center"
+                        exit="exit"
+                        drag={heroSlides.length > 1 ? 'x' : false}
+                        dragConstraints={{ left: 0, right: 0 }}
+                        dragElastic={0.18}
+                        onDragEnd={(_, info) => {
+                          if (info.offset.x < -45 || info.velocity.x < -280) {
+                            nextHeroSlide();
+                          } else if (info.offset.x > 45 || info.velocity.x > 280) {
+                            prevHeroSlide();
+                          }
+                        }}
+                        className="absolute inset-0 cursor-grab active:cursor-grabbing will-change-transform"
+                      >
+                        <ImageWithFallback
+                          src={currentHeroSlide.image}
+                          alt={currentHeroSlide.caption}
+                          className="w-full h-full object-cover pointer-events-none"
+                        />
+                      </motion.div>
+                    </AnimatePresence>
+
+                    {/* Scrim Gradien untuk Keterbacaan Teks Overlay */}
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#091829]/95 via-[#091829]/30 to-[#091829]/20 z-[1]" />
+
+
 
                     {/* Penanda Legalitas Resmi di Sudut Kanan Atas Bingkai */}
-                    <div className="absolute top-4 right-4 bg-[#091829]/75 backdrop-blur-md border border-white/20 rounded-xl px-3 py-1.5 text-right text-white">
+                    <div className="pointer-events-none absolute top-4 right-4 z-10 bg-[#091829]/75 backdrop-blur-md border border-white/20 rounded-xl px-3 py-1.5 text-right text-white">
                       <p className="text-[10px] font-medium text-sky-200 tabular-nums">
                         NPSN {sekolahInfo.npsn}
                       </p>
@@ -4132,11 +4531,87 @@ export const PublicWebsitePortal: React.FC = () => {
                       </p>
                     </div>
 
-                    {/* Sorotan Terintegrasi di Bagian Bawah Foto */}
-                    <div className="absolute bottom-0 inset-x-0 p-4 sm:p-5">
-                      <p className="text-[11px] font-semibold text-[#F3C653] tracking-wide mb-2">
-                        Ekosistem Belajar Kelas 1 – 6
-                      </p>
+                    {/* Tombol Geser Kiri & Kanan */}
+                    {heroSlides.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={prevHeroSlide}
+                          aria-label="Slide gambar sebelumnya"
+                          className="absolute left-3 top-[44%] -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-[#091829]/65 hover:bg-[#091829]/90 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-md transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer opacity-90 sm:opacity-75 sm:group-hover:opacity-100 focus-visible:opacity-100"
+                        >
+                          <ChevronLeft className="w-5 h-5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={nextHeroSlide}
+                          aria-label="Slide gambar berikutnya"
+                          className="absolute right-3 top-[44%] -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-[#091829]/65 hover:bg-[#091829]/90 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-md transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer opacity-90 sm:opacity-75 sm:group-hover:opacity-100 focus-visible:opacity-100"
+                        >
+                          <ChevronRight className="w-5 h-5" />
+                        </button>
+                      </>
+                    )}
+
+                    {/* Sorotan Terintegrasi & Indikator Slide di Bagian Bawah Foto */}
+                    <div className="absolute bottom-0 inset-x-0 z-10 p-4 sm:p-5">
+                      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-2.5">
+                        <AnimatePresence mode="wait">
+                          <motion.div
+                            key={currentHeroSlide.id}
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -6 }}
+                            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                            className="min-w-0"
+                          >
+                            <p className="text-[11px] font-semibold text-[#F3C653] tracking-wide">
+                              {currentHeroSlide.kicker}
+                            </p>
+                            <p className="text-xs sm:text-[13px] font-medium text-white/95 truncate">
+                              {currentHeroSlide.caption}
+                            </p>
+                          </motion.div>
+                        </AnimatePresence>
+
+                        {/* Indikator Slide Interaktif dengan Progres Otomatis */}
+                        {heroSlides.length > 1 && (
+                          <div className="flex items-center gap-1.5 shrink-0 pb-0.5">
+                            {heroSlides.map((slide, idx) => {
+                              const isActive = idx === safeHeroIdx;
+                              return (
+                                <button
+                                  key={slide.id}
+                                  type="button"
+                                  onClick={() => goToHeroSlide(idx)}
+                                  aria-label={`Pilih slide ${idx + 1}: ${slide.kicker}`}
+                                  aria-current={isActive ? 'true' : undefined}
+                                  className={`relative h-1.5 rounded-full overflow-hidden transition-all duration-300 cursor-pointer ${
+                                    isActive
+                                      ? 'w-8 bg-white/30'
+                                      : 'w-2.5 bg-white/35 hover:bg-white/65'
+                                  }`}
+                                >
+                                  {isActive && (
+                                    <motion.span
+                                      key={`progress-${slide.id}-${isHeroHovered}-${isHeroPaused}`}
+                                      initial={{ scaleX: isHeroHovered || isHeroPaused || prefersReducedMotion ? 1 : 0 }}
+                                      animate={{ scaleX: 1 }}
+                                      transition={{
+                                        duration: isHeroHovered || isHeroPaused || prefersReducedMotion ? 0 : 4.8,
+                                        ease: 'linear',
+                                      }}
+                                      style={{ transformOrigin: 'left' }}
+                                      className="absolute inset-0 bg-[#F3C653] rounded-full"
+                                    />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-3 text-white">
                         <div>
                           <p className="text-[10px] text-sky-200">Tahfidz</p>
@@ -4818,7 +5293,7 @@ export const PublicWebsitePortal: React.FC = () => {
                 <button
                   key={foto.id}
                   type="button"
-                  onClick={() => setSelectedGallery(foto)}
+                  onClick={() => openGalleryModal(foto, GALERI_LENGKAP_MI)}
                   className="group relative rounded-2xl overflow-hidden border border-[#DFE7E2] aspect-[4/3] bg-[#0D2A47] text-left cursor-pointer"
                 >
                   <ImageWithFallback
@@ -5181,32 +5656,61 @@ export const PublicWebsitePortal: React.FC = () => {
                   ).length;
                   const sisa = Math.max(0, gel.kuota_total - terpakai);
                   const isOpen = gel.status === 'Dibuka';
+                  const fallbackImg =
+                    gel.gambar ||
+                    (gel.kode === 'G1'
+                      ? '/src/assets/images/mi_ppdb_poster_1796119500473.jpg'
+                      : gel.kode === 'G2'
+                      ? '/src/assets/images/hero_madrasah_campus_1796029076128.jpg'
+                      : '/src/assets/images/news_tahfidz_ceremony_1796029076247.jpg');
 
                   return (
-                    <div
-                      key={gel.id}
-                      className={`rounded-2xl border p-5 transition-all flex flex-col justify-between ${
-                        isOpen
-                          ? 'bg-white border-sky-400 shadow-xs'
-                          : 'bg-white/95 border-[#DFE7E2]'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="text-xs font-bold text-[#1F6FA8]">{gel.jalur}</span>
-                          <StatusBadge
-                            label={gel.status}
-                            tone={isOpen ? 'sky' : gel.status === 'Akan Datang' ? 'amber' : 'slate'}
-                          />
+                      <div
+                        key={gel.id}
+                        className={`rounded-2xl border overflow-hidden transition-all flex flex-col justify-between shadow-xs ${
+                          isOpen
+                            ? 'bg-white border-sky-400 shadow-sm ring-1 ring-sky-200'
+                            : 'bg-white/95 border-[#DFE7E2]'
+                        }`}
+                      >
+                        <div>
+                          {/* Banner Gelombang PPDB */}
+                          <div className="relative aspect-[16/9] w-full bg-[#0D2A47] overflow-hidden">
+                            <img
+                              src={fallbackImg}
+                              alt={gel.nama}
+                              className="w-full h-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                            <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                              <span className="px-2 py-0.5 rounded bg-sky-600/95 text-white text-[11px] font-bold shadow-xs">
+                                {gel.kode}
+                              </span>
+                              <span className="px-2 py-0.5 rounded bg-black/60 text-amber-300 text-[10px] font-semibold border border-white/20">
+                                {gel.jalur}
+                              </span>
+                            </div>
+                            <div className="absolute top-2.5 right-2.5">
+                              <StatusBadge
+                                label={gel.status}
+                                tone={isOpen ? 'sky' : gel.status === 'Akan Datang' ? 'amber' : 'slate'}
+                              />
+                            </div>
+                            <div className="absolute bottom-2 left-2.5 right-2.5 text-white">
+                              <h3 className="text-xs sm:text-sm font-bold truncate drop-shadow-sm">{gel.nama}</h3>
+                            </div>
+                          </div>
+
+                          <div className="p-4 sm:p-5">
+                            <p className="text-xs text-slate-500 tabular-nums mb-2 font-medium flex items-center gap-1.5">
+                              <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <span>{formatTanggalId(gel.tanggal_buka)} s.d. {formatTanggalId(gel.tanggal_tutup)}</span>
+                            </p>
+                            <p className="text-xs sm:text-[13px] text-slate-600 mb-2 leading-relaxed line-clamp-2">
+                              {gel.keterangan}
+                            </p>
+                          </div>
                         </div>
-                        <h3 className="text-base font-bold text-[#0E2440] mb-1">{gel.nama}</h3>
-                        <p className="text-xs text-slate-500 tabular-nums mb-3">
-                          {formatTanggalId(gel.tanggal_buka)} s.d. {formatTanggalId(gel.tanggal_tutup)}
-                        </p>
-                        <p className="text-xs sm:text-[13px] text-slate-600 mb-4 leading-relaxed">
-                          {gel.keterangan}
-                        </p>
-                      </div>
 
                       <div>
                         <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm mb-3">
@@ -5557,9 +6061,15 @@ export const PublicWebsitePortal: React.FC = () => {
                 <h5 className="text-xs font-bold text-white mb-1">
                   {sekolahInfo.nama_madrasah}
                 </h5>
-                <p className="text-[11px] text-slate-300 leading-relaxed mb-3">
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sekolahInfo.nama_madrasah + ' ' + sekolahInfo.alamat)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[11px] text-slate-300 leading-relaxed mb-3 hover:text-white hover:underline block cursor-pointer"
+                  title="Buka lokasi di Google Maps"
+                >
                   {sekolahInfo.alamat}
-                </p>
+                </a>
 
                 <div className="rounded-xl overflow-hidden border border-sky-500/20 bg-[#E6F2EC] h-28 relative">
                   {/* Peta Visual Lingkungan Madrasah */}
@@ -5909,35 +6419,157 @@ export const PublicWebsitePortal: React.FC = () => {
         </div>
       )}
 
-      {/* 15. MODAL GALERI KEGIATAN */}
-      {selectedGallery && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl border border-slate-200">
-            <div className="relative h-64 sm:h-72 bg-slate-100">
-              <ImageWithFallback
-                src={selectedGallery.gambar}
-                alt={selectedGallery.judul}
-                className="w-full h-full object-cover"
-              />
-              <button
-                type="button"
-                onClick={() => setSelectedGallery(null)}
-                className="absolute top-3 right-3 p-2 rounded-lg bg-white/90 text-slate-900 hover:bg-white cursor-pointer"
-                aria-label="Tutup galeri"
-              >
-                <X className="w-4 h-4" />
-              </button>
+      {/* 15. MODAL GALERI KEGIATAN (SLIDE KIRI/KANAN) */}
+      {galleryModalState &&
+        (() => {
+          const { items, index, direction } = galleryModalState;
+          const activeFoto = items[index] ?? items[0];
+          if (!activeFoto) return null;
+
+          return (
+            <div
+              className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setGalleryModalState(null);
+              }}
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Galeri: ${activeFoto.judul}`}
+            >
+              <div className="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200">
+                {/* Area Foto Slide Kanan / Kiri */}
+                <div className="relative h-72 sm:h-96 bg-[#091829] overflow-hidden select-none">
+                  <AnimatePresence initial={false} custom={direction} mode="sync">
+                    <motion.div
+                      key={activeFoto.id}
+                      custom={direction}
+                      variants={heroSlideVariants}
+                      initial="enter"
+                      animate="center"
+                      exit="exit"
+                      drag={items.length > 1 ? 'x' : false}
+                      dragConstraints={{ left: 0, right: 0 }}
+                      dragElastic={0.18}
+                      onDragEnd={(_, info) => {
+                        if (info.offset.x < -45 || info.velocity.x < -280) {
+                          nextGallerySlide();
+                        } else if (info.offset.x > 45 || info.velocity.x > 280) {
+                          prevGallerySlide();
+                        }
+                      }}
+                      className="absolute inset-0 cursor-grab active:cursor-grabbing will-change-transform"
+                    >
+                      <ImageWithFallback
+                        src={activeFoto.gambar}
+                        alt={activeFoto.judul}
+                        className="w-full h-full object-cover pointer-events-none"
+                      />
+                    </motion.div>
+                  </AnimatePresence>
+
+                  {/* Scrim Halus Atas & Bawah */}
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#091829]/75 via-transparent to-[#091829]/45 z-[1]" />
+
+                  {/* Penghitung Slide & Kategori di Kiri Atas */}
+                  <div className="pointer-events-none absolute top-3.5 left-3.5 z-10 flex items-center gap-2 bg-[#091829]/70 backdrop-blur-md border border-white/20 rounded-xl px-3 py-1.5 text-white">
+                    <span className="text-[11px] font-bold tabular-nums text-[#F3C653]">
+                      {String(index + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}
+                    </span>
+                    <span className="text-white/30" aria-hidden="true">·</span>
+                    <span className="text-[11px] font-medium text-sky-100">
+                      {activeFoto.kategori}
+                    </span>
+                  </div>
+
+                  {/* Tombol Tutup di Kanan Atas */}
+                  <button
+                    type="button"
+                    onClick={() => setGalleryModalState(null)}
+                    className="absolute top-3.5 right-3.5 z-10 w-9 h-9 rounded-xl bg-[#091829]/75 hover:bg-[#091829] backdrop-blur-md border border-white/20 text-white flex items-center justify-center cursor-pointer transition-colors"
+                    aria-label="Tutup galeri"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+
+                  {/* Tombol Slide Kiri & Kanan */}
+                  {items.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={prevGallerySlide}
+                        aria-label="Foto galeri sebelumnya"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-[#091829]/70 hover:bg-[#091829]/95 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-lg transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer"
+                      >
+                        <ChevronLeft className="w-5 h-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={nextGallerySlide}
+                        aria-label="Foto galeri berikutnya"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-[#091829]/70 hover:bg-[#091829]/95 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-lg transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer"
+                      >
+                        <ChevronRight className="w-5 h-5" />
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {/* Detail & Navigasi Thumbnail Strip */}
+                <div className="p-5 space-y-4">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={activeFoto.id}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    >
+                      <p className="text-xs font-semibold text-[#1F6FA8] mb-1">
+                        {activeFoto.kegiatan} · {activeFoto.tanggal}
+                      </p>
+                      <h3 className="text-lg font-bold text-[#0E2440] mb-1.5">
+                        {activeFoto.judul}
+                      </h3>
+                      <p className="text-sm text-slate-600 leading-relaxed">
+                        {activeFoto.deskripsi}
+                      </p>
+                    </motion.div>
+                  </AnimatePresence>
+
+                  {items.length > 1 && (
+                    <div className="pt-3 border-t border-slate-100">
+                      <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1">
+                        {items.map((thumb, idx) => {
+                          const isCurrent = idx === index;
+                          return (
+                            <button
+                              key={thumb.id}
+                              type="button"
+                              onClick={() => goToGallerySlide(idx)}
+                              aria-label={`Lihat foto ${idx + 1}: ${thumb.judul}`}
+                              aria-current={isCurrent ? 'true' : undefined}
+                              className={`relative w-16 h-12 rounded-lg overflow-hidden shrink-0 cursor-pointer transition-all duration-150 ${
+                                isCurrent
+                                  ? 'ring-2 ring-[#123B66] ring-offset-1 opacity-100 scale-100'
+                                  : 'opacity-60 hover:opacity-95 border border-slate-200'
+                              }`}
+                            >
+                              <ImageWithFallback
+                                src={thumb.gambar}
+                                alt={thumb.judul}
+                                className="w-full h-full object-cover"
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
-            <div className="p-5">
-              <p className="text-xs font-semibold text-[#1F6FA8] mb-1">
-                {selectedGallery.kegiatan} · {selectedGallery.tanggal}
-              </p>
-              <h3 className="text-lg font-bold text-[#0E2440] mb-2">{selectedGallery.judul}</h3>
-              <p className="text-sm text-slate-600 leading-relaxed">{selectedGallery.deskripsi}</p>
-            </div>
-          </div>
-        </div>
-      )}
+          );
+        })()}
 
       {/* 16. MODAL DETAIL FASILITAS */}
       {selectedFacility && (

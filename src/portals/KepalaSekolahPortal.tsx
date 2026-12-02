@@ -30,7 +30,7 @@ export const KepalaSekolahPortal: React.FC = () => {
     todayAbsensi.length > 0 ? Math.round((hadirCount / todayAbsensi.length) * 100) : 100;
 
   const gtkHadir = profiles.filter((g) => g.status_kehadiran_hari_ini === 'Hadir').length;
-  const gtkPct = Math.round((gtkHadir / profiles.length) * 100);
+  const gtkPct = profiles.length > 0 ? Math.round((gtkHadir / profiles.length) * 100) : 0;
 
   const totalPemasukan = kas
     .filter((k) => k.kategori === 'Pemasukan')
@@ -184,18 +184,37 @@ export const KepalaSekolahPortal: React.FC = () => {
             <div className="space-y-3">
               {ppdbGelombang.map((g) => {
                 const count = ppdbPendaftar.filter((p) => p.gelombang_id === g.id).length;
+                const fallbackImg =
+                  g.gambar ||
+                  (g.kode === 'G1'
+                    ? '/src/assets/images/mi_ppdb_poster_1796119500473.jpg'
+                    : g.kode === 'G2'
+                    ? '/src/assets/images/hero_madrasah_campus_1796029076128.jpg'
+                    : '/src/assets/images/news_tahfidz_ceremony_1796029076247.jpg');
                 return (
                   <div
                     key={g.id}
-                    className="flex items-center justify-between p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]"
+                    className="flex items-center justify-between gap-3 p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] hover:border-sky-300 transition-colors"
                   >
-                    <div>
-                      <p className="text-sm font-semibold text-[#0F172A]">{g.nama}</p>
-                      <p className="text-xs text-slate-500 tabular-nums">
-                        Kuota {g.kuota_total} kursi · Status: {g.status}
-                      </p>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={fallbackImg}
+                        alt={g.nama}
+                        className="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0 shadow-2xs"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 mb-0.5">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800">
+                            {g.kode}
+                          </span>
+                          <p className="text-sm font-semibold text-[#0F172A] truncate">{g.nama}</p>
+                        </div>
+                        <p className="text-xs text-slate-500 tabular-nums">
+                          Kuota {g.kuota_total} kursi · Status: <span className="font-medium text-slate-700">{g.status}</span>
+                        </p>
+                      </div>
                     </div>
-                    <span className="text-base font-bold text-sky-700 tabular-nums">
+                    <span className="text-sm sm:text-base font-bold text-sky-700 tabular-nums shrink-0">
                       {count} pendaftar
                     </span>
                   </div>

@@ -631,50 +631,78 @@ export const PpdbPortal: React.FC = () => {
                   ).length;
                   const sisa = Math.max(0, gel.kuota_total - terpakai);
                   const isOpen = gel.status === 'Dibuka';
+                  const fallbackImg =
+                    gel.gambar ||
+                    (gel.kode === 'G1'
+                      ? '/src/assets/images/mi_ppdb_poster_1796119500473.jpg'
+                      : gel.kode === 'G2'
+                      ? '/src/assets/images/hero_madrasah_campus_1796029076128.jpg'
+                      : '/src/assets/images/news_tahfidz_ceremony_1796029076247.jpg');
 
                   return (
                     <div
                       key={gel.id}
-                      className={`rounded-xl border p-6 flex flex-col justify-between ${
+                      className={`rounded-2xl border overflow-hidden flex flex-col justify-between shadow-xs transition-all ${
                         isOpen
-                          ? 'bg-sky-50/50 border-sky-300'
-                          : 'bg-[#F8FAFC] border-[#E2E8F0]'
+                          ? 'bg-white border-sky-400 ring-2 ring-sky-100'
+                          : 'bg-white border-[#E2E8F0]'
                       }`}
                     >
                       <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                            {gel.jalur}
-                          </span>
-                          <StatusBadge
-                            label={gel.status}
-                            tone={isOpen ? 'sky' : gel.status === 'Akan Datang' ? 'amber' : 'slate'}
+                        {/* Poster Banner */}
+                        <div className="relative aspect-[16/9] w-full bg-[#0D2A47] overflow-hidden">
+                          <img
+                            src={fallbackImg}
+                            alt={gel.nama}
+                            className="w-full h-full object-cover"
                           />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+                          <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                            <span className="px-2.5 py-1 rounded-lg bg-sky-600/95 text-white text-xs font-bold shadow-xs">
+                              {gel.kode}
+                            </span>
+                            <span className="px-2.5 py-1 rounded-lg bg-black/60 text-amber-300 text-[11px] font-semibold border border-white/20">
+                              {gel.jalur}
+                            </span>
+                          </div>
+                          <div className="absolute top-3 right-3">
+                            <StatusBadge
+                              label={gel.status}
+                              tone={isOpen ? 'sky' : gel.status === 'Akan Datang' ? 'amber' : 'slate'}
+                            />
+                          </div>
+                          <div className="absolute bottom-2.5 left-3 right-3 text-white">
+                            <h3 className="text-sm font-bold truncate drop-shadow-sm">{gel.nama}</h3>
+                          </div>
                         </div>
-                        <h3 className="text-lg font-bold text-[#0F172A] mb-1">{gel.nama}</h3>
-                        <p className="text-xs text-slate-600 mb-3 flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                          <span>
-                            {formatTanggalId(gel.tanggal_buka)} s.d. {formatTanggalId(gel.tanggal_tutup)}
-                          </span>
-                        </p>
-                        <p className="text-sm text-slate-600 mb-6">{gel.keterangan}</p>
+
+                        <div className="p-5">
+                          <p className="text-xs text-slate-500 mb-3 flex items-center gap-1.5 font-medium">
+                            <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                            <span>
+                              {formatTanggalId(gel.tanggal_buka)} s.d. {formatTanggalId(gel.tanggal_tutup)}
+                            </span>
+                          </p>
+                          <p className="text-sm text-slate-600 mb-4 line-clamp-2">{gel.keterangan}</p>
+                        </div>
                       </div>
 
-                      <div className="pt-4 border-t border-slate-200">
-                        <div className="flex items-center justify-between text-sm mb-2">
-                          <span className="text-slate-600">Sisa Kuota Kursi</span>
-                          <span className="font-bold text-[#0F172A] tabular-nums text-base">
-                            {sisa} / {gel.kuota_total}
-                          </span>
-                        </div>
-                        <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all ${
-                              isOpen ? 'bg-sky-600' : 'bg-slate-400'
-                            }`}
-                            style={{ width: `${Math.min(100, (terpakai / gel.kuota_total) * 100)}%` }}
-                          />
+                      <div className="p-5 pt-0">
+                        <div className="pt-3 border-t border-slate-100">
+                          <div className="flex items-center justify-between text-sm mb-2">
+                            <span className="text-slate-600 font-medium">Sisa Kuota Kursi</span>
+                            <span className="font-bold text-[#0F172A] tabular-nums text-base">
+                              {sisa} / {gel.kuota_total}
+                            </span>
+                          </div>
+                          <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all ${
+                                isOpen ? 'bg-sky-600' : 'bg-slate-400'
+                              }`}
+                              style={{ width: `${Math.min(100, (terpakai / gel.kuota_total) * 100)}%` }}
+                            />
+                          </div>
                         </div>
                       </div>
                     </div>

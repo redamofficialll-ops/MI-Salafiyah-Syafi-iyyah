@@ -4,10 +4,12 @@ import {
   BookOpen,
   Building2,
   Calendar,
+  Database,
   Download,
   Edit3,
   ExternalLink,
   FileCheck2,
+  FileSpreadsheet,
   Image as ImageIcon,
   KeyRound,
   Landmark,
@@ -96,6 +98,9 @@ export const CmsUpdateCenter: React.FC = () => {
     ubahPasswordAkun,
     toggleStatusAkun,
     setActiveRole,
+    openDatabaseModal,
+    supabaseReady,
+    sheetsConnected,
     showToast,
   } = useSimm();
 
@@ -128,7 +133,7 @@ export const CmsUpdateCenter: React.FC = () => {
   });
 
   // 2. Berita State
-  const [editingBeritaId, setEditingBeritaId] = useState<string | null>(null);
+  const [editingBerita, setEditingBerita] = useState<BeritaSekolah | null>(null);
   const [beritaForm, setBeritaForm] = useState<{
     judul: string;
     kategori: BeritaSekolah['kategori'];
@@ -278,12 +283,7 @@ export const CmsUpdateCenter: React.FC = () => {
   const handleSubmitBerita = (e: React.FormEvent) => {
     e.preventDefault();
     if (!beritaForm.judul.trim()) return;
-    if (editingBeritaId) {
-      editBerita(editingBeritaId, beritaForm);
-      setEditingBeritaId(null);
-    } else {
-      tambahBerita(beritaForm);
-    }
+    tambahBerita(beritaForm);
     setBeritaForm({
       judul: '',
       kategori: 'Pengumuman',
@@ -294,6 +294,22 @@ export const CmsUpdateCenter: React.FC = () => {
       gambar_url: '/src/assets/images/hero_madrasah_campus_1796029076128.jpg',
       dipublikasikan: true,
     });
+  };
+
+  const handleSaveEditBerita = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingBerita || !editingBerita.judul.trim()) return;
+    editBerita(editingBerita.id, {
+      judul: editingBerita.judul.trim(),
+      kategori: editingBerita.kategori,
+      tanggal: editingBerita.tanggal,
+      penulis: editingBerita.penulis.trim() || 'Admin Madrasah',
+      ringkasan: editingBerita.ringkasan.trim(),
+      isi: editingBerita.isi.trim() || editingBerita.ringkasan.trim(),
+      gambar_url: editingBerita.gambar_url.trim() || '/src/assets/images/hero_madrasah_campus_1796029076128.jpg',
+      dipublikasikan: editingBerita.dipublikasikan,
+    });
+    setEditingBerita(null);
   };
 
   const handleSubmitAgenda = (e: React.FormEvent) => {
@@ -440,14 +456,44 @@ export const CmsUpdateCenter: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setActiveRole('publik')}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-bold shadow-md cursor-pointer transition-colors"
-        >
-          <span>Lihat Website Publik</span>
-          <ExternalLink className="w-4 h-4" />
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => openDatabaseModal('sheets')}
+            className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition-colors shadow-xs ${
+              sheetsConnected
+                ? 'bg-emerald-700/80 border-emerald-400/50 text-white hover:bg-emerald-600'
+                : 'bg-white/10 border-white/20 text-white hover:bg-white/20'
+            }`}
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-300" />
+            <span>
+              {sheetsConnected ? 'Database: Google Sheets Aktif' : 'Hubungkan Google Sheets'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openDatabaseModal('config')}
+            className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition-colors shadow-xs ${
+              supabaseReady
+                ? 'bg-sky-900/60 border-sky-400/40 text-sky-100 hover:bg-sky-900/90'
+                : 'bg-white/10 border-white/20 text-white hover:bg-white/20'
+            }`}
+          >
+            <Database className="w-4 h-4 text-sky-300" />
+            <span>Backup Supabase</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveRole('publik')}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-bold shadow-md cursor-pointer transition-colors"
+          >
+            <span>Lihat Website Publik</span>
+            <ExternalLink className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Sub-Navigasi Modul Update */}
@@ -758,29 +804,8 @@ export const CmsUpdateCenter: React.FC = () => {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-[#0F172A]">
-                {editingBeritaId ? 'Edit Berita Madrasah' : 'Terbitkan Berita Baru'}
+                Terbitkan Berita Baru
               </h3>
-              {editingBeritaId && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingBeritaId(null);
-                    setBeritaForm({
-                      judul: '',
-                      kategori: 'Pengumuman',
-                      tanggal: TODAY_ISO,
-                      penulis: currentUser?.nama ?? 'Admin Madrasah',
-                      ringkasan: '',
-                      isi: '',
-                      gambar_url: '/src/assets/images/hero_madrasah_campus_1796029076128.jpg',
-                      dipublikasikan: true,
-                    });
-                  }}
-                  className="text-xs text-slate-500 hover:text-slate-800 inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" /> Batal Edit
-                </button>
-              )}
             </div>
             <input
               type="text"
@@ -866,7 +891,7 @@ export const CmsUpdateCenter: React.FC = () => {
               type="submit"
               className="w-full py-2.5 rounded-xl bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer"
             >
-              {editingBeritaId ? 'Simpan Perubahan Berita' : 'Terbitkan Berita ke Website'}
+              Terbitkan Berita ke Website
             </button>
           </form>
 
@@ -905,23 +930,12 @@ export const CmsUpdateCenter: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setEditingBeritaId(b.id);
-                        setBeritaForm({
-                          judul: b.judul,
-                          kategori: b.kategori,
-                          tanggal: b.tanggal,
-                          penulis: b.penulis,
-                          ringkasan: b.ringkasan,
-                          isi: b.isi,
-                          gambar_url: b.gambar_url,
-                          dipublikasikan: b.dipublikasikan,
-                        });
-                      }}
-                      className="p-1.5 rounded-lg text-slate-500 hover:text-sky-700 hover:bg-sky-50 cursor-pointer"
+                      onClick={() => setEditingBerita({ ...b })}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 hover:text-sky-700 hover:border-sky-300 hover:bg-sky-50 text-xs font-semibold cursor-pointer transition-colors"
                       title="Edit berita"
                     >
-                      <Edit3 className="w-4 h-4" />
+                      <Edit3 className="w-3.5 h-3.5 text-sky-600" />
+                      <span>Edit</span>
                     </button>
                     <button
                       type="button"
@@ -1727,101 +1741,202 @@ export const CmsUpdateCenter: React.FC = () => {
 
       {/* SECTION 9: GELOMBANG PPDB */}
       {section === 'ppdb' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          {ppdbGelombang.map((g) => (
-            <div
-              key={g.id}
-              className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-5 space-y-3"
-            >
-              <div className="flex items-center justify-between">
-                <span className="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 text-xs font-bold">
-                  {g.kode}
-                </span>
-                <select
-                  value={g.status}
-                  onChange={(e) =>
-                    updatePpdbGelombang(g.id, {
-                      status: e.target.value as 'Dibuka' | 'Akan Datang' | 'Ditutup',
-                    })
-                  }
-                  className="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold bg-white"
-                >
-                  <option value="Dibuka">Dibuka</option>
-                  <option value="Akan Datang">Akan Datang</option>
-                  <option value="Ditutup">Ditutup</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Nama Gelombang
-                </label>
-                <input
-                  type="text"
-                  value={g.nama}
-                  onChange={(e) => updatePpdbGelombang(g.id, { nama: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Jalur</label>
-                <input
-                  type="text"
-                  value={g.jalur}
-                  onChange={(e) => updatePpdbGelombang(g.id, { jalur: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                    Tanggal Buka
-                  </label>
-                  <input
-                    type="date"
-                    value={g.tanggal_buka}
-                    onChange={(e) => updatePpdbGelombang(g.id, { tanggal_buka: e.target.value })}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {ppdbGelombang.map((g) => {
+            const fallbackGambar =
+              g.gambar ||
+              (g.kode === 'G1'
+                ? '/src/assets/images/mi_ppdb_poster_1796119500473.jpg'
+                : g.kode === 'G2'
+                ? '/src/assets/images/hero_madrasah_campus_1796029076128.jpg'
+                : '/src/assets/images/news_tahfidz_ceremony_1796029076247.jpg');
+
+            return (
+              <div
+                key={g.id}
+                className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm overflow-hidden flex flex-col justify-between"
+              >
+                {/* Banner / Poster Gelombang PPDB */}
+                <div className="relative aspect-[16/10] w-full bg-[#0D2A47] overflow-hidden border-b border-slate-100 group">
+                  <img
+                    src={fallbackGambar}
+                    alt={g.nama}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/30" />
+
+                  {/* Badge Kode & Jalur */}
+                  <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                    <span className="px-2.5 py-1 rounded-lg bg-sky-600/95 backdrop-blur-xs text-white text-xs font-bold shadow-xs">
+                      {g.kode}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-black/60 backdrop-blur-xs text-amber-300 text-[11px] font-semibold border border-white/20">
+                      {g.jalur}
+                    </span>
+                  </div>
+
+                  {/* Status Dropdown di Kanan Atas */}
+                  <div className="absolute top-3 right-3">
+                    <select
+                      value={g.status}
+                      onChange={(e) =>
+                        updatePpdbGelombang(g.id, {
+                          status: e.target.value as 'Dibuka' | 'Akan Datang' | 'Ditutup',
+                        })
+                      }
+                      className="px-2.5 py-1 rounded-lg border border-white/30 text-xs font-bold bg-[#0F2C4A]/90 text-white backdrop-blur-md shadow-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-400"
+                    >
+                      <option value="Dibuka" className="bg-slate-900 text-white">Dibuka</option>
+                      <option value="Akan Datang" className="bg-slate-900 text-white">Akan Datang</option>
+                      <option value="Ditutup" className="bg-slate-900 text-white">Ditutup</option>
+                    </select>
+                  </div>
+
+                  {/* Info Gelombang & Kuota di Bawah Foto */}
+                  <div className="absolute bottom-2.5 left-3 right-3 text-white">
+                    <p className="text-xs font-bold truncate drop-shadow-sm">{g.nama}</p>
+                    <p className="text-[11px] text-sky-200 font-medium tabular-nums">
+                      Kuota: {g.kuota_total} Kursi · {formatTanggalId(g.tanggal_buka)} s.d. {formatTanggalId(g.tanggal_tutup)}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                    Tanggal Tutup
-                  </label>
-                  <input
-                    type="date"
-                    value={g.tanggal_tutup}
-                    onChange={(e) => updatePpdbGelombang(g.id, { tanggal_tutup: e.target.value })}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
-                  />
+
+                <div className="p-5 space-y-3.5 flex-1 flex flex-col justify-between">
+                  <div className="space-y-3">
+                    {/* Pengaturan Gambar Brosur / Poster */}
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <label className="block text-xs font-bold text-slate-700">
+                          Gambar / Poster Gelombang
+                        </label>
+                        <span className="text-[10px] text-sky-700 font-semibold">Tampil di Web & PPDB</span>
+                      </div>
+                      <input
+                        type="text"
+                        value={g.gambar || ''}
+                        onChange={(e) => updatePpdbGelombang(g.id, { gambar: e.target.value })}
+                        placeholder="URL gambar atau poster gelombang..."
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-mono"
+                      />
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer shadow-2xs">
+                          <Upload className="w-3.5 h-3.5 text-sky-700" />
+                          <span>Unggah Foto dari Perangkat</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                readImageAsDataUrl(file, (url) =>
+                                  updatePpdbGelombang(g.id, { gambar: url })
+                                );
+                              }
+                            }}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updatePpdbGelombang(g.id, {
+                              gambar: '/src/assets/images/mi_ppdb_poster_1796119500473.jpg',
+                            })
+                          }
+                          className="px-2 py-1 rounded bg-slate-200/80 hover:bg-slate-300 text-[10px] font-semibold text-slate-700 cursor-pointer"
+                          title="Gunakan Poster PPDB Resmi"
+                        >
+                          Poster Resmi
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updatePpdbGelombang(g.id, {
+                              gambar: '/src/assets/images/hero_madrasah_campus_1796029076128.jpg',
+                            })
+                          }
+                          className="px-2 py-1 rounded bg-slate-200/80 hover:bg-slate-300 text-[10px] font-semibold text-slate-700 cursor-pointer"
+                          title="Gunakan Foto Kampus Madrasah"
+                        >
+                          Kampus MI
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
+                        Nama Gelombang
+                      </label>
+                      <input
+                        type="text"
+                        value={g.nama}
+                        onChange={(e) => updatePpdbGelombang(g.id, { nama: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Jalur Pilihan</label>
+                      <input
+                        type="text"
+                        value={g.jalur}
+                        onChange={(e) => updatePpdbGelombang(g.id, { jalur: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Tanggal Buka
+                        </label>
+                        <input
+                          type="date"
+                          value={g.tanggal_buka}
+                          onChange={(e) => updatePpdbGelombang(g.id, { tanggal_buka: e.target.value })}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Tanggal Tutup
+                        </label>
+                        <input
+                          type="date"
+                          value={g.tanggal_tutup}
+                          onChange={(e) => updatePpdbGelombang(g.id, { tanggal_tutup: e.target.value })}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
+                        Kuota Kursi Santri Baru
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={g.kuota_total}
+                        onChange={(e) =>
+                          updatePpdbGelombang(g.id, { kuota_total: Number(e.target.value) || 0 })
+                        }
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
+                        Keterangan &amp; Ketentuan Seleksi
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={g.keterangan}
+                        onChange={(e) => updatePpdbGelombang(g.id, { keterangan: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Kuota Kursi
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  value={g.kuota_total}
-                  onChange={(e) =>
-                    updatePpdbGelombang(g.id, { kuota_total: Number(e.target.value) || 0 })
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm tabular-nums"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Keterangan
-                </label>
-                <textarea
-                  rows={2}
-                  value={g.keterangan}
-                  onChange={(e) => updatePpdbGelombang(g.id, { keterangan: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
-                />
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -2005,6 +2120,214 @@ export const CmsUpdateCenter: React.FC = () => {
               ))}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* POP-UP MODAL: EDIT BERITA MADRASAH */}
+      {editingBerita && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEditingBerita(null);
+          }}
+        >
+          <form
+            onSubmit={handleSaveEditBerita}
+            className="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl space-y-4"
+          >
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+              <div>
+                <h3 className="text-lg font-bold text-[#0F172A]">Edit Berita Madrasah</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Perbarui konten berita dan pengumuman untuk langsung ditampilkan di Website Resmi.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingBerita(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                aria-label="Tutup pop up edit berita"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Judul Berita
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editingBerita.judul}
+                  onChange={(e) =>
+                    setEditingBerita({ ...editingBerita, judul: e.target.value })
+                  }
+                  placeholder="Judul berita..."
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Kategori
+                  </label>
+                  <select
+                    value={editingBerita.kategori}
+                    onChange={(e) =>
+                      setEditingBerita({
+                        ...editingBerita,
+                        kategori: e.target.value as BeritaSekolah['kategori'],
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                  >
+                    <option value="Pengumuman">Pengumuman</option>
+                    <option value="Prestasi">Prestasi</option>
+                    <option value="Kegiatan">Kegiatan</option>
+                    <option value="PPDB">PPDB</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Tanggal Terbit
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={editingBerita.tanggal}
+                    onChange={(e) =>
+                      setEditingBerita({ ...editingBerita, tanggal: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Status Publikasi
+                  </label>
+                  <select
+                    value={editingBerita.dipublikasikan ? 'tayang' : 'arsip'}
+                    onChange={(e) =>
+                      setEditingBerita({
+                        ...editingBerita,
+                        dipublikasikan: e.target.value === 'tayang',
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                  >
+                    <option value="tayang">Tayang di Website</option>
+                    <option value="arsip">Arsip (Disembunyikan)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Penulis / Kontributor
+                </label>
+                <input
+                  type="text"
+                  value={editingBerita.penulis}
+                  onChange={(e) =>
+                    setEditingBerita({ ...editingBerita, penulis: e.target.value })
+                  }
+                  placeholder="Penulis berita..."
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Ringkasan Singkat
+                </label>
+                <input
+                  type="text"
+                  value={editingBerita.ringkasan}
+                  onChange={(e) =>
+                    setEditingBerita({ ...editingBerita, ringkasan: e.target.value })
+                  }
+                  placeholder="Ringkasan singkat (1-2 kalimat)..."
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Isi Berita Lengkap
+                </label>
+                <textarea
+                  rows={5}
+                  value={editingBerita.isi}
+                  onChange={(e) =>
+                    setEditingBerita({ ...editingBerita, isi: e.target.value })
+                  }
+                  placeholder="Isi berita lengkap..."
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm leading-relaxed"
+                />
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <label className="block text-xs font-semibold text-slate-600">
+                  Gambar Berita (URL atau Upload Foto)
+                </label>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <img
+                    src={editingBerita.gambar_url}
+                    alt={editingBerita.judul}
+                    className="w-24 h-16 rounded-lg object-cover border border-slate-200 bg-white shrink-0"
+                  />
+                  <div className="flex-1 space-y-2">
+                    <input
+                      type="text"
+                      value={editingBerita.gambar_url}
+                      onChange={(e) =>
+                        setEditingBerita({ ...editingBerita, gambar_url: e.target.value })
+                      }
+                      placeholder="URL gambar berita..."
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                    />
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
+                      <Upload className="w-3.5 h-3.5 text-sky-700" />
+                      <span>Pilih Foto dari Perangkat</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            readImageAsDataUrl(file, (url) =>
+                              setEditingBerita((prev) => (prev ? { ...prev, gambar_url: url } : null))
+                            );
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setEditingBerita(null)}
+                className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer"
+              >
+                <Save className="w-4 h-4" />
+                <span>Simpan Perubahan Berita</span>
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

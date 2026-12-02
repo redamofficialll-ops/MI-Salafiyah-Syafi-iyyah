@@ -66,6 +66,7 @@ export interface PpdbGelombang {
   kuota_total: number;
   status: 'Dibuka' | 'Akan Datang' | 'Ditutup';
   keterangan: string;
+  gambar?: string;
 }
 
 export type PpdbStatus =

@@ -6,6 +6,7 @@
 import React from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { SidebarNavigation } from './components/SidebarNavigation';
+import { SupabaseConnectionModal } from './components/SupabaseConnectionModal';
 import { SimmProvider, useSimm } from './context/SimmContext';
 import { GuruMapelPortal } from './portals/GuruMapelPortal';
 import { GuruPiketPortal } from './portals/GuruPiketPortal';
@@ -19,7 +20,13 @@ import { TataUsahaPortal } from './portals/TataUsahaPortal';
 import { WaliKelasPortal } from './portals/WaliKelasPortal';
 
 const SimmWorkspace: React.FC = () => {
-  const { activeRole, currentUser, toastMessage } = useSimm();
+  const {
+    activeRole,
+    currentUser,
+    toastMessage,
+    openSupabaseModal,
+    setOpenSupabaseModal,
+  } = useSimm();
 
   const renderActivePortal = () => {
     if (activeRole === 'publik') return <PublicWebsitePortal />;
@@ -62,6 +69,11 @@ const SimmWorkspace: React.FC = () => {
             <span>{toastMessage}</span>
           </div>
         )}
+
+        <SupabaseConnectionModal
+          isOpen={openSupabaseModal}
+          onClose={() => setOpenSupabaseModal(false)}
+        />
       </div>
     </SidebarNavigation>
   );
