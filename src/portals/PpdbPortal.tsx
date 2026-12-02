@@ -6,6 +6,7 @@ import {
   Clock,
   FileCheck2,
   HelpCircle,
+  Home,
   Menu,
   Phone,
   Printer,
@@ -98,9 +99,9 @@ export const PpdbPortal: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[#F8FAFC] text-[#0F172A] flex flex-col">
+    <div className="min-h-screen w-full overflow-x-clip bg-[#F8FAFC] text-[#0F172A] flex flex-col pb-20 lg:pb-0">
       {/* Header Khusus Portal PPDB Online */}
-      <header className="bg-white border-b border-[#E2E8F0] sticky top-0 z-30 shadow-xs w-full">
+      <header className="bg-white border-b border-[#E2E8F0] lg:sticky lg:top-0 z-30 shadow-xs w-full pt-safe">
         <div className="max-w-[1200px] mx-auto px-3 sm:px-6 py-3.5 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
@@ -185,8 +186,8 @@ export const PpdbPortal: React.FC = () => {
         </div>
       </section>
 
-      {/* Navigasi Tab Internal PPDB */}
-      <div className="bg-white border-b border-[#E2E8F0] sticky top-[65px] z-20 shadow-xs w-full">
+      {/* Navigasi Tab Internal PPDB (Laptop/Komputer lg:) */}
+      <div className="hidden lg:block bg-white border-b border-[#E2E8F0] sticky top-[65px] z-20 shadow-xs w-full">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 flex items-center gap-2 overflow-x-auto scrollbar-none scroll-smooth py-2">
           {[
             { id: 'daftar' as const, label: 'Formulir Pendaftaran', icon: FileCheck2 },
@@ -789,9 +790,55 @@ export const PpdbPortal: React.FC = () => {
       </main>
 
       {/* Footer Khusus PPDB */}
-      <footer className="bg-white border-t border-[#E2E8F0] py-6 text-center text-xs text-slate-500">
+      <footer className="hidden lg:block bg-white border-t border-[#E2E8F0] py-6 text-center text-xs text-slate-500">
         <p>© 2026 {sekolahInfo.nama_madrasah} · Panitia Penerimaan Peserta Didik Baru (PPDB)</p>
       </footer>
+
+      {/* Navigasi Bawah Thumb-Zone Khusus Android & iOS (< lg) */}
+      <nav
+        aria-label="Navigasi Portal PPDB Mobile"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-slate-200 pb-safe shadow-[0_-4px_20px_rgba(15,23,42,0.06)]"
+      >
+        <div className="grid grid-cols-5 h-[62px] items-center px-1">
+          {[
+            { id: 'daftar' as const, label: 'Daftar', icon: FileCheck2 },
+            { id: 'cek' as const, label: 'Cek Status', icon: Search },
+            { id: 'gelombang' as const, label: 'Gelombang', icon: Calendar },
+            { id: 'panduan' as const, label: 'Panduan', icon: HelpCircle },
+          ].map((tab) => {
+            const IconComp = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 active:scale-95 cursor-pointer ${
+                  active ? 'text-[#123B66]' : 'text-slate-500'
+                }`}
+              >
+                <div className={`px-2.5 py-1 rounded-full ${active ? 'bg-sky-100/90' : ''}`}>
+                  <IconComp className="w-5 h-5" />
+                </div>
+                <span className={`text-[10px] ${active ? 'font-bold' : 'font-medium'}`}>
+                  {tab.label}
+                </span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setActiveRole('publik')}
+            className="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-slate-500 active:scale-95 cursor-pointer"
+          >
+            <Home className="w-5 h-5" />
+            <span className="text-[10px] font-medium">Beranda</span>
+          </button>
+        </div>
+      </nav>
     </div>
   );
 };

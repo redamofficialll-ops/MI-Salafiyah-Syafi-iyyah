@@ -63,7 +63,7 @@ const SimmWorkspace: React.FC = () => {
         {toastMessage && (
           <div
             role="status"
-            className="no-print fixed bottom-5 right-5 z-50 max-w-md bg-[#0F172A] text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-start gap-2.5 text-sm"
+            className="no-print fixed bottom-20 lg:bottom-5 left-4 right-4 lg:left-auto lg:right-5 z-50 max-w-md mx-auto lg:mx-0 bg-[#0F172A] text-white px-4 py-3 rounded-2xl lg:rounded-xl shadow-lg border border-slate-700 flex items-start gap-2.5 text-sm"
           >
             <CheckCircle2 className="w-4 h-4 text-[#0EA5E9] shrink-0 mt-0.5" />
             <span>{toastMessage}</span>

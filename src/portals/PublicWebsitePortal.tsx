@@ -31,7 +31,6 @@ import {
   LayoutDashboard,
   Lock,
   LogIn,
-  LogOut,
   Mail,
   MapPin,
   MessageCircle,
@@ -48,6 +47,12 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import {
+  MobilePublicAppBar,
+  MobilePublicBottomNav,
+  MobilePublicHomeFeed,
+  MobilePublicMenuSheet,
+} from '../components/MobileAppShell';
 import { ImageWithFallback } from '../components/ui/ImageWithFallback';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { useSimm } from '../context/SimmContext';
@@ -73,6 +78,10 @@ export const PublicWebsitePortal: React.FC = () => {
     currentUser,
     logoutAccount,
     setActiveRole,
+    sheetsConnected,
+    supabaseReady,
+    openDatabaseModal,
+    resetDemoData,
   } = useSimm();
 
   const logoSrc =
@@ -278,6 +287,7 @@ export const PublicWebsitePortal: React.FC = () => {
   const [searchFasilitas, setSearchFasilitas] = useState<string>('');
 
   // Modals for interactive experience
+  const [mobileMenuSheetOpen, setMobileMenuSheetOpen] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showApkModal, setShowApkModal] = useState(false);
   const [showIosModal, setShowIosModal] = useState(false);
@@ -656,72 +666,18 @@ export const PublicWebsitePortal: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[#F8FAFC] text-[#0F172A] flex flex-col font-sans">
-      {/* 1. TOP BAR HIJAU TUA */}
-      <div className="bg-[#123B5F] text-slate-200 text-xs py-2 px-4 sm:px-6 border-b border-[#0E2B47]">
-        <div className="max-w-[1240px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          {/* Sisi Kiri */}
-          <div className="flex items-center gap-2.5 text-[11px] sm:text-xs">
-            <span className="font-medium text-sky-200">
-              Website Resmi {sekolahInfo.nama_madrasah}
-            </span>
-            <span className="hidden sm:inline text-sky-600" aria-hidden="true">·</span>
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-sky-100/90 tabular-nums">
-              <Clock className="w-3.5 h-3.5 text-[#F3C653]" />
-              <span>Jadwal Sholat: Maghrib 17:38 WIB</span>
-            </span>
-          </div>
+    <div className="min-h-screen w-full overflow-x-clip bg-[#F8FAFC] text-[#0F172A] flex flex-col font-sans pb-20 lg:pb-0">
+      {/* MOBILE APP BAR KHUSUS ANDROID & iOS (< lg) */}
+      <MobilePublicAppBar
+        sekolahInfo={sekolahInfo}
+        logoSrc={logoSrc}
+        activeView={activeView}
+        onNavigate={(id) => handleNavClick(id)}
+        onOpenMenuSheet={() => setMobileMenuSheetOpen(true)}
+      />
 
-          {/* Sisi Kanan Kontak & Tombol Masuk SIMM */}
-          <div className="flex items-center gap-2 sm:gap-3.5 text-[11px] sm:text-xs">
-            <span className="hidden md:inline-flex items-center gap-1.5 text-slate-200 tabular-nums">
-              <Phone className="w-3.5 h-3.5 text-sky-400" />
-              <span>{sekolahInfo.telepon}</span>
-            </span>
-            <span className="hidden md:inline text-sky-700" aria-hidden="true">·</span>
-            <span className="hidden lg:inline-flex items-center gap-1.5 text-slate-200">
-              <Mail className="w-3.5 h-3.5 text-sky-400" />
-              <span>{sekolahInfo.email}</span>
-            </span>
-            <span className="hidden lg:inline text-sky-700" aria-hidden="true">·</span>
-            {currentUser ? (
-              <div className="flex items-center gap-2">
-                <span className="hidden sm:inline text-sky-200 font-medium">
-                  Login: <strong className="text-white">{currentUser.nama}</strong>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveRole(currentUser.role)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white font-semibold cursor-pointer transition-colors shadow-2xs whitespace-nowrap"
-                >
-                  <LayoutDashboard className="w-3.5 h-3.5" />
-                  <span>Panel Update / Dasbor</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={logoutAccount}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-500/40 font-semibold cursor-pointer transition-colors whitespace-nowrap"
-                >
-                  <LogOut className="w-3 h-3" />
-                  <span>Keluar</span>
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setShowLoginModal(true)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-amber-900/50 hover:bg-amber-900/80 text-amber-200 border border-amber-500/40 font-semibold cursor-pointer transition-colors shadow-2xs whitespace-nowrap"
-              >
-                <GraduationCap className="w-3.5 h-3.5 text-[#F3C653]" />
-                <span>Login Admin / CBT</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* 2. NAVBAR UTAMA PUTIH BERSIH */}
-      <header className="bg-white border-b border-[#E2E8F0] sticky top-0 z-30 shadow-xs w-full">
+      {/* 2. NAVBAR UTAMA PUTIH BERSIH (KHUSUS LAPTOP / KOMPUTER lg:) */}
+      <header className="hidden lg:block bg-white border-b border-[#E2E8F0] sticky top-0 z-30 shadow-xs w-full">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 xl:gap-4">
           {/* Logo & Identitas Sekolah */}
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
@@ -4422,15 +4378,33 @@ export const PublicWebsitePortal: React.FC = () => {
         </div>
       ) : (
         /* ================================================================ */
-        /* TAMPILAN BERANDA MADRASAH IBTIDAIYAH (EDITORIAL & PROPORSIONAL)  */
+        /* TAMPILAN BERANDA: MOBILE APP FEED (< lg) vs DESKTOP EDITORIAL    */
         /* ================================================================ */
-        <div className="flex-1 bg-[#F5F8F6]">
+        <>
+          <MobilePublicHomeFeed
+            sekolahInfo={sekolahInfo}
+            beritaList={publishedBerita}
+            agendaList={agenda}
+            galeriList={galeriList}
+            fasilitasList={fasilitasList}
+            ppdbGelombang={ppdbGelombang}
+            totalPendaftar={ppdbPendaftar.length}
+            onNavigate={(id) => handleNavClick(id)}
+            onOpenPpdbPortal={() => setActiveRole('ppdb')}
+            onOpenLogin={() => setShowLoginModal(true)}
+            onSelectBerita={(item) => setSelectedBerita(item)}
+            onOpenWa={() => setShowWaModal(true)}
+            onOpenAndroidInstall={handleStartDownload}
+            onOpenIosInstall={() => setShowIosModal(true)}
+          />
+
+          <div className="hidden lg:block flex-1 bg-[#F5F8F6]">
           {/* SECTION 1: HERO EDITORIAL + QUICK LINKS + STATS BAR */}
           <section id="beranda-publik" className="bg-white border-b border-[#DFE7E2]">
-            <div className="max-w-[1240px] mx-auto px-4 sm:px-6 pt-10 pb-8 lg:pt-14 lg:pb-10">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+            <div className="max-w-[1240px] mx-auto px-4 sm:px-6 pt-6 pb-8 lg:pt-8 lg:pb-9">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
                 {/* Kolom Kiri Hero */}
-                <div className="lg:col-span-6 flex flex-col justify-center">
+                <div className="lg:col-span-6 flex flex-col justify-center lg:pt-2">
                   <div className="flex items-center gap-2.5 mb-3">
                     <span className="w-7 h-[2px] bg-[#D99B26] rounded-full shrink-0" aria-hidden="true" />
                     <p className="text-xs font-semibold tracking-wider text-[#1F6FA8]">
@@ -4438,16 +4412,16 @@ export const PublicWebsitePortal: React.FC = () => {
                     </p>
                   </div>
 
-                  <h1 className="font-serif text-4xl sm:text-5xl lg:text-[50px] font-bold tracking-tight text-[#0E2440] leading-[1.1] mb-4 [text-wrap:balance]">
+                  <h1 className="font-serif text-4xl sm:text-5xl lg:text-[48px] font-bold tracking-tight text-[#0E2440] leading-[1.1] mb-4 [text-wrap:balance]">
                     {sekolahInfo.hero_headline || 'Berilmu, Berakhlak, Berprestasi'}
                   </h1>
 
-                  <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed mb-7 max-w-xl">
+                  <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed mb-6 max-w-xl">
                     {sekolahInfo.hero_subheadline ||
                       `${sekolahInfo.nama_madrasah} mendampingi tumbuh kembang putra-putri usia dasar dalam lingkungan yang hangat, memadukan hafalan Al-Qur’an, literasi sains, dan pembiasaan ibadah harian.`}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-3 mb-7">
+                  <div className="flex flex-wrap items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setActiveRole('ppdb')}
@@ -4467,10 +4441,10 @@ export const PublicWebsitePortal: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Kolom Kanan Hero: Carousel Visual Kampus & Kegiatan Madrasah */}
-                <div className="lg:col-span-6">
+                {/* Kolom Kanan Hero: Carousel Visual Persegi Panjang (16:9) */}
+                <div className="lg:col-span-6 lg:-mt-1">
                   <div
-                    className="group relative h-80 sm:h-96 lg:h-full min-h-[380px] lg:min-h-[430px] rounded-2xl overflow-hidden border border-[#DFE7E2] shadow-sm bg-[#0D2A47] select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#123B66]"
+                    className="group relative w-full aspect-[16/9] rounded-xl overflow-hidden border border-[#DFE7E2] shadow-sm bg-[#0D2A47] select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#123B66]"
                     tabIndex={0}
                     role="region"
                     aria-roledescription="carousel"
@@ -4517,12 +4491,10 @@ export const PublicWebsitePortal: React.FC = () => {
                     </AnimatePresence>
 
                     {/* Scrim Gradien untuk Keterbacaan Teks Overlay */}
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#091829]/95 via-[#091829]/30 to-[#091829]/20 z-[1]" />
-
-
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#091829]/95 via-[#091829]/25 to-[#091829]/15 z-[1]" />
 
                     {/* Penanda Legalitas Resmi di Sudut Kanan Atas Bingkai */}
-                    <div className="pointer-events-none absolute top-4 right-4 z-10 bg-[#091829]/75 backdrop-blur-md border border-white/20 rounded-xl px-3 py-1.5 text-right text-white">
+                    <div className="pointer-events-none absolute top-3.5 right-3.5 z-10 bg-[#091829]/75 backdrop-blur-md border border-white/20 rounded-lg px-2.5 py-1 text-right text-white">
                       <p className="text-[10px] font-medium text-sky-200 tabular-nums">
                         NPSN {sekolahInfo.npsn}
                       </p>
@@ -4538,24 +4510,24 @@ export const PublicWebsitePortal: React.FC = () => {
                           type="button"
                           onClick={prevHeroSlide}
                           aria-label="Slide gambar sebelumnya"
-                          className="absolute left-3 top-[44%] -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-[#091829]/65 hover:bg-[#091829]/90 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-md transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer opacity-90 sm:opacity-75 sm:group-hover:opacity-100 focus-visible:opacity-100"
+                          className="absolute left-3 top-[42%] -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-[#091829]/65 hover:bg-[#091829]/90 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-md transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer opacity-90 sm:opacity-75 sm:group-hover:opacity-100 focus-visible:opacity-100"
                         >
-                          <ChevronLeft className="w-5 h-5" />
+                          <ChevronLeft className="w-4 h-4" />
                         </button>
                         <button
                           type="button"
                           onClick={nextHeroSlide}
                           aria-label="Slide gambar berikutnya"
-                          className="absolute right-3 top-[44%] -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-[#091829]/65 hover:bg-[#091829]/90 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-md transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer opacity-90 sm:opacity-75 sm:group-hover:opacity-100 focus-visible:opacity-100"
+                          className="absolute right-3 top-[42%] -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-[#091829]/65 hover:bg-[#091829]/90 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-md transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer opacity-90 sm:opacity-75 sm:group-hover:opacity-100 focus-visible:opacity-100"
                         >
-                          <ChevronRight className="w-5 h-5" />
+                          <ChevronRight className="w-4 h-4" />
                         </button>
                       </>
                     )}
 
                     {/* Sorotan Terintegrasi & Indikator Slide di Bagian Bawah Foto */}
-                    <div className="absolute bottom-0 inset-x-0 z-10 p-4 sm:p-5">
-                      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-2.5">
+                    <div className="absolute bottom-0 inset-x-0 z-10 p-3.5 sm:p-4">
+                      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-2">
                         <AnimatePresence mode="wait">
                           <motion.div
                             key={currentHeroSlide.id}
@@ -4612,7 +4584,7 @@ export const PublicWebsitePortal: React.FC = () => {
                         )}
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-3 text-white">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 bg-white/10 backdrop-blur-md border border-white/20 rounded-lg px-3 py-2 text-white">
                         <div>
                           <p className="text-[10px] text-sky-200">Tahfidz</p>
                           <p className="text-xs font-bold mt-0.5">Target Juz 30</p>
@@ -4724,48 +4696,48 @@ export const PublicWebsitePortal: React.FC = () => {
               </div>
             </div>
 
-            {/* Pita Statistik Hijau Tua 4 Kolom */}
-            <div className="bg-[#0D2A47] text-white border-t border-[#164C7A]">
-              <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-4 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-0 lg:divide-x lg:divide-white/15">
+            {/* Pita Statistik Biru Transparan 4 Kolom */}
+            <div className="bg-[#123B66]/[0.08] backdrop-blur-md text-[#0E2440] border-t border-[#123B66]/15">
+              <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-4 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-0 lg:divide-x lg:divide-[#123B66]/15">
                 <div className="flex items-center gap-3 lg:pr-6">
-                  <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-                    <Users className="w-4 h-4 text-[#F3C653]" />
+                  <div className="w-9 h-9 rounded-lg bg-[#123B66]/10 border border-[#123B66]/15 flex items-center justify-center shrink-0">
+                    <Users className="w-4 h-4 text-[#C58B1B]" />
                   </div>
                   <div>
-                    <p className="text-base sm:text-lg font-bold leading-tight tabular-nums">15+ Ustadz/ah</p>
-                    <p className="text-[11px] text-sky-200">Pendidik Tersertifikasi</p>
+                    <p className="text-base sm:text-lg font-bold leading-tight tabular-nums text-[#0E2440]">15+ Ustadz/ah</p>
+                    <p className="text-[11px] text-[#1F6FA8] font-medium">Pendidik Tersertifikasi</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 lg:px-6">
-                  <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-                    <HeartHandshake className="w-4 h-4 text-[#F3C653]" />
+                  <div className="w-9 h-9 rounded-lg bg-[#123B66]/10 border border-[#123B66]/15 flex items-center justify-center shrink-0">
+                    <HeartHandshake className="w-4 h-4 text-[#C58B1B]" />
                   </div>
                   <div>
-                    <p className="text-base sm:text-lg font-bold leading-tight tabular-nums">100% Harian</p>
-                    <p className="text-[11px] text-sky-200">Pembiasaan Dhuha &amp; Adab</p>
+                    <p className="text-base sm:text-lg font-bold leading-tight tabular-nums text-[#0E2440]">100% Harian</p>
+                    <p className="text-[11px] text-[#1F6FA8] font-medium">Pembiasaan Dhuha &amp; Adab</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 lg:px-6">
-                  <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-                    <GraduationCap className="w-4 h-4 text-[#F3C653]" />
+                  <div className="w-9 h-9 rounded-lg bg-[#123B66]/10 border border-[#123B66]/15 flex items-center justify-center shrink-0">
+                    <GraduationCap className="w-4 h-4 text-[#C58B1B]" />
                   </div>
                   <div>
-                    <p className="text-base sm:text-lg font-bold leading-tight">Kurikulum MI</p>
-                    <p className="text-[11px] text-sky-200">Merdeka &amp; Kepesantrenan</p>
+                    <p className="text-base sm:text-lg font-bold leading-tight text-[#0E2440]">Kurikulum MI</p>
+                    <p className="text-[11px] text-[#1F6FA8] font-medium">Merdeka &amp; Kepesantrenan</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 lg:pl-6">
-                  <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-                    <ShieldCheck className="w-4 h-4 text-[#F3C653]" />
+                  <div className="w-9 h-9 rounded-lg bg-[#123B66]/10 border border-[#123B66]/15 flex items-center justify-center shrink-0">
+                    <ShieldCheck className="w-4 h-4 text-[#C58B1B]" />
                   </div>
                   <div>
-                    <p className="text-base sm:text-lg font-bold leading-tight tabular-nums">
+                    <p className="text-base sm:text-lg font-bold leading-tight tabular-nums text-[#0E2440]">
                       {ppdbPendaftar.length} Pendaftar
                     </p>
-                    <p className="text-[11px] text-sky-200">Calon Siswa Tahun 2027/2028</p>
+                    <p className="text-[11px] text-[#1F6FA8] font-medium">Calon Siswa Tahun 2027/2028</p>
                   </div>
                 </div>
               </div>
@@ -5859,11 +5831,12 @@ export const PublicWebsitePortal: React.FC = () => {
               </div>
             </div>
           </section>
-        </div>
+          </div>
+        </>
       )}
 
-      {/* 8. FOOTER RESMI MADRASAH */}
-      <footer className="bg-[#0A1D33] text-slate-300 pt-14 pb-10 border-t border-[#113455] mt-auto">
+      {/* 8. FOOTER RESMI MADRASAH (KHUSUS LAPTOP / KOMPUTER lg:) */}
+      <footer className="hidden lg:block bg-[#0A1D33] text-slate-300 pt-14 pb-10 border-t border-[#113455] mt-auto">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-10 border-b border-white/10">
             {/* Kolom 1: Profil Singkat */}
@@ -6116,8 +6089,8 @@ export const PublicWebsitePortal: React.FC = () => {
         </div>
       </footer>
 
-      {/* 9. FLOATING WHATSAPP BUTTON (Sesuai Tombol Pojok Kanan Bawah di Screenshot) */}
-      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 max-w-[calc(100vw-2rem)]">
+      {/* 9. FLOATING WHATSAPP BUTTON (KHUSUS LAPTOP / KOMPUTER lg:) */}
+      <div className="hidden lg:block fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 max-w-[calc(100vw-2rem)]">
         <button
           type="button"
           onClick={() => setShowWaModal(true)}
@@ -6665,6 +6638,37 @@ export const PublicWebsitePortal: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* NAVIGASI BAWAH & BOTTOM SHEET KHUSUS ANDROID / iOS (< lg) */}
+      <MobilePublicBottomNav
+        activeView={activeView}
+        menuSheetOpen={mobileMenuSheetOpen}
+        onNavigate={(id) => handleNavClick(id)}
+        onOpenPpdbPortal={() => setActiveRole('ppdb')}
+        onOpenMenuSheet={() => setMobileMenuSheetOpen(true)}
+      />
+
+      <MobilePublicMenuSheet
+        isOpen={mobileMenuSheetOpen}
+        onClose={() => setMobileMenuSheetOpen(false)}
+        sekolahInfo={sekolahInfo}
+        logoSrc={logoSrc}
+        activeView={activeView}
+        onNavigate={(id) => handleNavClick(id)}
+        onOpenPpdbPortal={() => setActiveRole('ppdb')}
+        onOpenLogin={() => setShowLoginModal(true)}
+        onLogout={logoutAccount}
+        onOpenSheetsModal={() => openDatabaseModal('sheets')}
+        onOpenSupabaseModal={() => openDatabaseModal('config')}
+        onResetDemoData={resetDemoData}
+        onOpenWa={() => setShowWaModal(true)}
+        onOpenAndroidInstall={handleStartDownload}
+        onOpenIosInstall={() => setShowIosModal(true)}
+        sheetsConnected={sheetsConnected}
+        supabaseReady={supabaseReady}
+        currentUser={currentUser}
+        onOpenPanel={(role) => setActiveRole(role)}
+      />
     </div>
   );
 };

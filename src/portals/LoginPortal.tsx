@@ -94,8 +94,8 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
       <div className="absolute bottom-10 -right-48 w-96 h-96 bg-cyan-500/10 rounded-full blur-[140px] pointer-events-none" />
 
       <div className="max-w-[1240px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center relative z-10">
-        {/* KOLOM KIRI */}
-        <div className="lg:col-span-7 flex flex-col justify-center">
+        {/* KOLOM KIRI (Di bawah form pada layar HP Android/iOS, di kiri pada Laptop) */}
+        <div className="lg:col-span-7 flex flex-col justify-center order-2 lg:order-1">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0F2A4A] border border-sky-500/30 text-sky-300 text-xs font-semibold w-fit mb-5 shadow-xs">
             <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
             <span>PUSAT LOGIN ADMIN UPDATE APLIKASI &amp; PORTAL AKADEMIK</span>
@@ -173,8 +173,8 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
           </div>
         </div>
 
-        {/* KOLOM KANAN: FORM LOGIN */}
-        <div className="lg:col-span-5">
+        {/* KOLOM KANAN: FORM LOGIN (Langsung muncul paling atas saat dibuka di Android/iOS) */}
+        <div className="lg:col-span-5 order-1 lg:order-2">
           <div className="rounded-3xl bg-[#0D2138]/55 border border-sky-500/40 p-6 sm:p-8 shadow-2xl backdrop-blur-md relative overflow-hidden">
             <div className="flex items-center gap-3.5 mb-5 pb-4 border-b border-sky-500/20">
               <div className="w-12 h-12 rounded-2xl bg-white p-1 flex items-center justify-center shadow-md border border-sky-400/30 shrink-0">
