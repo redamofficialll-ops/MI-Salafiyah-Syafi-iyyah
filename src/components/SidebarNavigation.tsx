@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import {
   CheckCircle2,
-  Database,
   FileCheck2,
-  FileSpreadsheet,
   Home,
   LayoutDashboard,
   LayoutGrid,
@@ -35,12 +33,10 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
     logoutAccount,
     showToast,
     resetDemoData,
-    supabaseReady,
-    sheetsConnected,
-    openDatabaseModal,
     sekolahInfo,
     menuDrawerOpen,
     setMenuDrawerOpen,
+    isDesktop,
   } = useSimm();
 
   const [internalSidebarMobile, setInternalSidebarMobile] = useState(false);
@@ -128,36 +124,6 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
           </div>
 
           <div className="pt-4 border-t border-slate-200 space-y-2">
-            <div className="flex items-center justify-between text-xs text-slate-500 px-1">
-              <span>Database Utama:</span>
-              <button
-                type="button"
-                onClick={() => {
-                  openDatabaseModal('sheets');
-                  setMenuDrawerOpen(false);
-                }}
-                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-semibold text-xs border cursor-pointer transition-colors ${
-                  sheetsConnected
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
-                    : 'bg-amber-50 text-amber-700 border-amber-300 hover:bg-amber-100'
-                }`}
-                title="Kelola Database Utama Google Sheets"
-              >
-                <FileSpreadsheet className="w-3 h-3 text-emerald-600" />
-                <span>{sheetsConnected ? 'Sheets Aktif' : 'Mode Lokal'}</span>
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                openDatabaseModal('config');
-                setMenuDrawerOpen(false);
-              }}
-              className="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold cursor-pointer transition-colors"
-            >
-              <Database className="w-3.5 h-3.5 text-sky-600" />
-              <span>{supabaseReady ? 'Backup ke Supabase' : 'Atur Backup Supabase'}</span>
-            </button>
             <button
               type="button"
               onClick={() => {
@@ -189,45 +155,51 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // 2. Tampilan Ruang Kerja Internal (Sidebar Kiri di Laptop lg:, Bottom Tab Bar App di Android/iOS < lg)
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[#F8FAFC] flex flex-col lg:flex-row relative">
+    <div className={`min-h-screen w-full overflow-x-clip bg-[#F8FAFC] flex flex-col ${isDesktop ? 'lg:flex-row' : ''} relative`}>
       {renderMenuDrawer()}
 
-      {/* Mobile Top App Bar untuk Ruang Internal (< lg) */}
-      <div className="lg:hidden bg-[#0F172A] text-white px-4 py-3 flex items-center justify-between border-b border-slate-800 pt-safe">
-        <div className="flex items-center gap-2.5 min-w-0">
+      {/* Mobile Top App Bar untuk Ruang Internal (!isDesktop) */}
+      {!isDesktop && (
+        <div className="bg-[#0F172A] text-white px-4 py-3 flex items-center justify-between border-b border-slate-800 pt-safe">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setInternalSidebarMobile(!internalSidebarMobile)}
+              className="min-h-[44px] min-w-[44px] rounded-xl bg-slate-800 text-slate-200 flex items-center justify-center cursor-pointer shrink-0 active:scale-95 transition-transform"
+              aria-label="Buka Menu Internal"
+            >
+              <Menu className="w-5 h-5 text-sky-400" />
+            </button>
+            <div className="min-w-0">
+              <span className="font-bold text-sm tracking-tight block truncate">
+                {activeRoleMeta?.label.replace(/^\d+\.\s*/, '') || sekolahInfo.nama_madrasah}
+              </span>
+              {currentUser && (
+                <span className="text-[11px] text-sky-300 block truncate">
+                  {currentUser.nama} · {sekolahInfo.nama_madrasah}
+                </span>
+              )}
+            </div>
+          </div>
           <button
             type="button"
-            onClick={() => setInternalSidebarMobile(!internalSidebarMobile)}
-            className="min-h-[44px] min-w-[44px] rounded-xl bg-slate-800 text-slate-200 flex items-center justify-center cursor-pointer shrink-0 active:scale-95 transition-transform"
-            aria-label="Buka Menu Internal"
+            onClick={() => setActiveRole('publik')}
+            className="min-h-[40px] text-xs font-semibold px-3 rounded-xl bg-sky-600 text-white cursor-pointer shrink-0 active:scale-95 transition-transform whitespace-nowrap"
           >
-            <Menu className="w-5 h-5 text-sky-400" />
+            Web Publik
           </button>
-          <div className="min-w-0">
-            <span className="font-bold text-sm tracking-tight block truncate">
-              {activeRoleMeta?.label.replace(/^\d+\.\s*/, '') || sekolahInfo.nama_madrasah}
-            </span>
-            {currentUser && (
-              <span className="text-[11px] text-sky-300 block truncate">
-                {currentUser.nama} · {sekolahInfo.nama_madrasah}
-              </span>
-            )}
-          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setActiveRole('publik')}
-          className="min-h-[40px] text-xs font-semibold px-3 rounded-xl bg-sky-600 text-white cursor-pointer shrink-0 active:scale-95 transition-transform whitespace-nowrap"
-        >
-          Web Publik
-        </button>
-      </div>
+      )}
 
-      {/* Sidebar Kiri Ruang Kerja Internal (Statis di Laptop lg:, Drawer di Android/iOS) */}
+      {/* Sidebar Kiri Ruang Kerja Internal */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-72 bg-[#0F172A] text-white flex flex-col border-r border-slate-800 transition-transform duration-300 ease-in-out ${
-          internalSidebarMobile ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        }`}
+        className={`${
+          isDesktop
+            ? 'static w-72 shrink-0 min-h-screen'
+            : `fixed inset-y-0 left-0 z-50 w-72 transition-transform duration-300 ease-in-out ${
+                internalSidebarMobile ? 'translate-x-0' : '-translate-x-full'
+              }`
+        } bg-[#0F172A] text-white flex flex-col border-r border-slate-800`}
       >
         <div className="p-6 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -245,13 +217,15 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
               <p className="text-xs text-sky-400 mt-0.5">Portal Manajemen SIMM</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setInternalSidebarMobile(false)}
-            className="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-white cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          {!isDesktop && (
+            <button
+              type="button"
+              onClick={() => setInternalSidebarMobile(false)}
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-white cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
         {currentUser && (
@@ -313,35 +287,6 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
         </div>
 
         <div className="p-4 border-t border-slate-800 bg-slate-900/50 space-y-2.5">
-          <div className="flex items-center justify-between text-xs text-slate-400 px-1">
-            <span>DB Utama:</span>
-            <button
-              type="button"
-              onClick={() => openDatabaseModal('sheets')}
-              className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium border cursor-pointer transition-colors ${
-                sheetsConnected
-                  ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-300 hover:bg-emerald-900'
-                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white'
-              }`}
-              title="Kelola Database Utama Google Sheets"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
-              <span>{sheetsConnected ? 'Sheets Aktif' : 'Mode Lokal'}</span>
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  sheetsConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
-                }`}
-              />
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={() => openDatabaseModal('config')}
-            className="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-sky-900/50 hover:bg-sky-800/70 text-sky-200 border border-sky-500/30 text-xs font-semibold cursor-pointer transition-colors"
-          >
-            <Database className="w-3.5 h-3.5 text-sky-400" />
-            <span>{supabaseReady ? 'Backup ke Supabase' : 'Backup Supabase'}</span>
-          </button>
           {currentUser && (
             <button
               type="button"
@@ -363,17 +308,51 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
         </div>
       </aside>
 
-      {internalSidebarMobile && (
+      {internalSidebarMobile && !isDesktop && (
         <div
           onClick={() => setInternalSidebarMobile(false)}
-          className="fixed inset-0 bg-slate-950/60 z-40 lg:hidden"
+          className="fixed inset-0 bg-slate-950/60 z-40"
         />
       )}
 
-      <main className="flex-1 min-w-0 overflow-y-auto pb-24 lg:pb-0">{children}</main>
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Top Header Desktop Khusus Dashboard Internal */}
+        {isDesktop && (
+          <header className="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between gap-4 sticky top-0 z-20 shadow-2xs">
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-slate-400">Portal SIMM</span>
+              <span className="text-slate-300">/</span>
+              <span className="font-bold text-[#0F2C4A]">
+                {activeRoleMeta?.label.replace(/^\d+\.\s*/, '')}
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveRole('publik')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer transition-colors"
+              >
+                <Home className="w-3.5 h-3.5 text-sky-600" />
+                <span>Lihat Website</span>
+              </button>
+              {currentUser && (
+                <div className="flex items-center gap-2 pl-2 border-l border-slate-200 text-xs">
+                  <div className="w-7 h-7 rounded-full bg-sky-100 text-sky-800 font-bold flex items-center justify-center text-xs">
+                    {currentUser.nama.charAt(0)}
+                  </div>
+                  <span className="font-semibold text-slate-700">{currentUser.nama}</span>
+                </div>
+              )}
+            </div>
+          </header>
+        )}
+        <main className={`flex-1 min-w-0 overflow-y-auto ${isDesktop ? 'p-0 pb-12' : 'pb-24'}`}>
+          {children}
+        </main>
+      </div>
 
-      {/* Bottom Sheet Pengalih Peran Internal untuk Android & iOS (< lg) */}
-      {roleSheetOpen && (
+      {/* Bottom Sheet Pengalih Peran Internal untuk Android & iOS */}
+      {roleSheetOpen && !isDesktop && (
         <div
           className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/60 backdrop-blur-xs"
           onClick={() => setRoleSheetOpen(false)}
@@ -436,7 +415,7 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
         aria-label="Navigasi Portal Mobile"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-slate-200 pb-safe shadow-[0_-4px_20px_rgba(15,23,42,0.06)]"
       >
-        <div className="grid grid-cols-4 h-[62px] items-center px-1">
+        <div className="grid grid-cols-3 h-[62px] items-center px-1">
           <button
             type="button"
             onClick={() => setActiveRole('publik')}
@@ -455,19 +434,6 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
               <LayoutGrid className="w-5 h-5" />
             </div>
             <span className="text-[10px] font-bold">Ruang Kerja</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => openDatabaseModal('sheets')}
-            className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 active:scale-95 cursor-pointer ${
-              sheetsConnected ? 'text-emerald-700' : 'text-slate-600'
-            }`}
-          >
-            <FileSpreadsheet className="w-5 h-5" />
-            <span className="text-[10px] font-semibold">
-              {sheetsConnected ? 'Sheets Aktif' : 'Sheets DB'}
-            </span>
           </button>
 
           <button

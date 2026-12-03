@@ -49,8 +49,6 @@ import {
 } from 'lucide-react';
 import {
   MobilePublicAppBar,
-  MobilePublicBottomNav,
-  MobilePublicHomeFeed,
   MobilePublicMenuSheet,
 } from '../components/MobileAppShell';
 import { ImageWithFallback } from '../components/ui/ImageWithFallback';
@@ -58,6 +56,7 @@ import { StatusBadge } from '../components/ui/StatusBadge';
 import { useSimm } from '../context/SimmContext';
 import { BeritaSekolah } from '../types/simm';
 import { formatTanggalId } from '../utils/helpers';
+import { DeviceModeSwitcher } from '../components/DeviceModeSwitcher';
 import { LoginPortal } from './LoginPortal';
 
 export const PublicWebsitePortal: React.FC = () => {
@@ -78,10 +77,7 @@ export const PublicWebsitePortal: React.FC = () => {
     currentUser,
     logoutAccount,
     setActiveRole,
-    sheetsConnected,
-    supabaseReady,
-    openDatabaseModal,
-    resetDemoData,
+    isDesktop,
   } = useSimm();
 
   const logoSrc =
@@ -666,25 +662,28 @@ export const PublicWebsitePortal: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[#F8FAFC] text-[#0F172A] flex flex-col font-sans pb-20 lg:pb-0">
-      {/* MOBILE APP BAR KHUSUS ANDROID & iOS (< lg) */}
-      <MobilePublicAppBar
-        sekolahInfo={sekolahInfo}
-        logoSrc={logoSrc}
-        activeView={activeView}
-        onNavigate={(id) => handleNavClick(id)}
-        onOpenMenuSheet={() => setMobileMenuSheetOpen(true)}
-      />
+    <div className="min-h-screen w-full overflow-x-clip bg-[#F8FAFC] text-[#0F172A] flex flex-col font-sans">
 
-      {/* 2. NAVBAR UTAMA PUTIH BERSIH (KHUSUS LAPTOP / KOMPUTER lg:) */}
-      <header className="hidden lg:block bg-white border-b border-[#E2E8F0] sticky top-0 z-30 shadow-xs w-full">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 xl:gap-4">
+      {/* 1. KHUSUS TAMPILAN ANDROID & iOS: HANYA 1 NAVBAR MOBILE (IKUT TERSCROLL SAAT DISROLL, DENGAN TOMBOL GARIS 3) */}
+      <div className={`${isDesktop ? 'hidden' : 'block'} lg:hidden w-full relative`}>
+        <MobilePublicAppBar
+          sekolahInfo={sekolahInfo}
+          logoSrc={logoSrc}
+          activeView={activeView}
+          onNavigate={(id) => handleNavClick(id)}
+          onOpenMenuSheet={() => setMobileMenuSheetOpen(true)}
+        />
+      </div>
+
+      {/* 2. KHUSUS TAMPILAN LAPTOP / PC / KOMPUTER: NAVBAR DESKTOP LEBAR (SELURUH MENU HORISONTAL + TOMBOL AKSI) */}
+      <header className={`${!isDesktop ? 'hidden' : 'hidden lg:block'} bg-white border-b border-[#E2E8F0] sticky top-0 z-30 shadow-xs w-full`}>
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 xl:gap-5">
           {/* Logo & Identitas Sekolah */}
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0 shrink-0">
             <button
               type="button"
               onClick={() => handleNavClick('beranda')}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-center p-1 shrink-0 cursor-pointer hover:border-sky-300 active:scale-95 transition-all"
+              className="w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-center p-1 shrink-0 cursor-pointer hover:border-sky-300 active:scale-95 transition-all"
               aria-label="Beranda Sekolah"
             >
               <img
@@ -697,18 +696,18 @@ export const PublicWebsitePortal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleNavClick('beranda')}
-                className="font-extrabold text-[12px] sm:text-[13px] xl:text-[14px] tracking-tight text-[#0F2C4A] uppercase hover:text-sky-700 transition-colors text-left block leading-tight truncate max-w-[190px] sm:max-w-[230px] whitespace-nowrap cursor-pointer"
+                className="font-extrabold text-[13px] xl:text-[14px] tracking-tight text-[#0F2C4A] uppercase hover:text-sky-700 transition-colors text-left block leading-tight truncate max-w-[220px] xl:max-w-none whitespace-nowrap cursor-pointer"
               >
                 {sekolahInfo.nama_madrasah}
               </button>
-              <p className="text-[9px] font-semibold text-[#1F6FA8] tracking-wide uppercase truncate max-w-[190px] sm:max-w-[230px] whitespace-nowrap tabular-nums">
+              <p className="text-[10px] font-semibold text-[#1F6FA8] tracking-wide uppercase truncate whitespace-nowrap tabular-nums">
                 NSM {sekolahInfo.nsm} · Terakreditasi {sekolahInfo.akreditasi.split('·')[0].trim()}
               </p>
             </div>
           </div>
 
-          {/* Navigasi Utama */}
-          <nav className="hidden lg:flex flex-1 min-w-0 items-center justify-center gap-0.5 xl:gap-1 text-[11.5px] xl:text-[12px] font-medium text-[#2C3E38] overflow-x-auto scrollbar-none scroll-smooth px-1">
+          {/* Navigasi Utama Desktop (Seluruh 11 Menu Horisontal Lengkap) */}
+          <nav className="flex items-center gap-0.5 xl:gap-1 text-[10.5px] xl:text-[11.5px] font-medium text-[#2C3E38] overflow-x-auto scrollbar-none px-1">
             {NAV_ITEMS.map((item) => {
               const isActive = activeMenu === item.id;
               return (
@@ -716,9 +715,9 @@ export const PublicWebsitePortal: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={(e) => handleNavClick(item.id, e)}
-                  className={`shrink-0 px-2 py-1.5 rounded-lg transition-all duration-150 cursor-pointer whitespace-nowrap relative active:scale-95 ${
+                  className={`shrink-0 px-2 py-1 rounded-md transition-all duration-150 cursor-pointer whitespace-nowrap relative active:scale-95 ${
                     isActive
-                      ? 'bg-[#F1F8F5] border border-[#CBE4D8] text-[#0F2C4A] font-bold shadow-2xs after:content-[""] after:absolute after:bottom-0 after:left-2 after:right-2 after:h-[2.5px] after:bg-[#E5A93C] after:rounded-full'
+                      ? 'bg-[#F1F8F5] border border-[#CBE4D8] text-[#0F2C4A] font-bold shadow-2xs after:content-[""] after:absolute after:bottom-0 after:left-1 after:right-1 after:h-[2px] after:bg-[#E5A93C] after:rounded-full'
                       : 'hover:bg-sky-50/70 hover:text-[#0F2C4A] active:bg-sky-100/70'
                   }`}
                 >
@@ -728,25 +727,12 @@ export const PublicWebsitePortal: React.FC = () => {
             })}
           </nav>
 
-          {/* Tombol Aksi di Kanan */}
-          <div className="hidden lg:flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveMenu('unduhan');
-                setActiveView('unduhan');
-                setKategoriUnduhan('Aplikasi');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 xl:py-2 rounded-lg border border-[#CBE4D8] bg-[#F5F9F7] hover:bg-[#E7F3ED] text-[#123B66] text-[11px] xl:text-xs font-bold cursor-pointer transition-all duration-150 active:scale-95 whitespace-nowrap shrink-0"
-            >
-              <Smartphone className="w-3.5 h-3.5 text-[#1F6FA8]" />
-              <span>Unduh App</span>
-            </button>
+          {/* Tombol Aksi Desktop di Kanan (Daftar PPDB & Login CBT) */}
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setActiveRole('ppdb')}
-              className="inline-flex items-center gap-1.5 px-2.5 xl:px-3.5 py-1.5 xl:py-2 rounded-lg bg-[#EBB22E] hover:bg-[#d99f26] text-[#0F2C4A] text-[11px] xl:text-xs font-extrabold cursor-pointer transition-all duration-150 hover:shadow-sm active:scale-95 shadow-xs whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#EBB22E] hover:bg-[#d99f26] text-[#0F2C4A] text-[11px] font-bold cursor-pointer transition-all duration-150 active:scale-95 shadow-2xs whitespace-nowrap shrink-0"
             >
               <FilePenLine className="w-3.5 h-3.5 text-[#0F2C4A]" />
               <span>Daftar PPDB</span>
@@ -755,30 +741,7 @@ export const PublicWebsitePortal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveRole(currentUser.role)}
-                className="inline-flex items-center gap-1.5 px-2.5 xl:px-3.5 py-1.5 xl:py-2 rounded-lg bg-sky-700 hover:bg-sky-600 text-white text-[11px] xl:text-xs font-bold cursor-pointer transition-all duration-150 hover:shadow-sm active:scale-95 shadow-xs whitespace-nowrap shrink-0"
-              >
-                <LayoutDashboard className="w-3.5 h-3.5 text-amber-300" />
-                <span>Panel Update</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setShowLoginModal(true)}
-                className="inline-flex items-center gap-1.5 px-2.5 xl:px-3.5 py-1.5 xl:py-2 rounded-lg bg-[#0B2038] hover:bg-[#12395F] text-white text-[11px] xl:text-xs font-bold cursor-pointer transition-all duration-150 hover:shadow-sm active:scale-95 shadow-xs whitespace-nowrap shrink-0"
-              >
-                <LogIn className="w-3.5 h-3.5 text-white" />
-                <span>Login / CBT</span>
-              </button>
-            )}
-          </div>
-
-          {/* Tombol Cepat di Baris Atas untuk Layar Kecil (< lg) agar tidak pernah melewati batas kanan */}
-          <div className="flex lg:hidden items-center gap-1.5 shrink-0">
-            {currentUser ? (
-              <button
-                type="button"
-                onClick={() => setActiveRole(currentUser.role)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-sky-700 hover:bg-sky-600 text-white text-[11px] font-bold cursor-pointer transition-all duration-150 active:scale-95 shadow-xs whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-sky-700 hover:bg-sky-600 text-white text-[11px] font-bold cursor-pointer transition-all duration-150 active:scale-95 shadow-2xs whitespace-nowrap shrink-0"
               >
                 <LayoutDashboard className="w-3.5 h-3.5 text-amber-300" />
                 <span>Panel</span>
@@ -787,67 +750,13 @@ export const PublicWebsitePortal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowLoginModal(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#0B2038] hover:bg-[#12395F] text-white text-[11px] font-bold cursor-pointer transition-all duration-150 active:scale-95 shadow-xs whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#0B2038] hover:bg-[#12395F] text-white text-[11px] font-bold cursor-pointer transition-all duration-150 active:scale-95 shadow-2xs whitespace-nowrap shrink-0"
               >
                 <LogIn className="w-3.5 h-3.5 text-white" />
-                <span>Login</span>
+                <span>Login / CBT</span>
               </button>
             )}
           </div>
-        </div>
-
-        {/* Baris 2 (< lg): Menu Navigasi yang bisa di-slide ke kanan dan kiri dengan efek klik aktif */}
-        <div className="lg:hidden border-t border-slate-100 bg-slate-50/80 px-3 py-1.5 flex items-center gap-2 overflow-x-auto scrollbar-none scroll-smooth w-full text-xs font-medium text-[#2C3E38]">
-          {NAV_ITEMS.map((item) => {
-            const isActive = activeMenu === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={(e) => handleNavClick(item.id, e)}
-                className={`shrink-0 px-2.5 py-1.5 rounded-lg whitespace-nowrap cursor-pointer relative transition-all duration-200 active:scale-95 ${
-                  isActive
-                    ? 'bg-white text-[#0F2C4A] font-bold shadow-2xs border border-sky-200 after:content-[""] after:absolute after:bottom-0 after:left-2 after:right-2 after:h-[2px] after:bg-[#E5A93C] after:rounded-full'
-                    : 'hover:bg-white/80 hover:text-[#0F2C4A] active:bg-sky-50'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Baris 3 (< lg): Tombol Aksi yang tersusun rapi dan bisa di-slide ke kanan & kiri */}
-        <div className="lg:hidden border-t border-slate-100 bg-white px-3 py-2 flex items-center gap-2 overflow-x-auto scrollbar-none scroll-smooth w-full">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveMenu('unduhan');
-              setActiveView('unduhan');
-              setKategoriUnduhan('Aplikasi');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#154974] hover:bg-[#1B6297] text-white text-[11px] font-bold cursor-pointer transition-all duration-150 active:scale-95 shadow-xs whitespace-nowrap"
-          >
-            <Smartphone className="w-3.5 h-3.5 text-[#F3C653]" />
-            <span>Unduh App</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveRole('ppdb')}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EBB22E] hover:bg-[#d99f26] text-[#0F2C4A] text-[11px] font-extrabold cursor-pointer transition-all duration-150 active:scale-95 shadow-xs whitespace-nowrap"
-          >
-            <FilePenLine className="w-3.5 h-3.5 text-[#0F2C4A]" />
-            <span>Daftar PPDB</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowLoginModal(true)}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B2038] hover:bg-[#12395F] text-white text-[11px] font-bold cursor-pointer transition-all duration-150 active:scale-95 shadow-xs whitespace-nowrap"
-          >
-            <LogIn className="w-3.5 h-3.5 text-white" />
-            <span>CBT Login</span>
-          </button>
         </div>
       </header>
 
@@ -4378,27 +4287,9 @@ export const PublicWebsitePortal: React.FC = () => {
         </div>
       ) : (
         /* ================================================================ */
-        /* TAMPILAN BERANDA: MOBILE APP FEED (< lg) vs DESKTOP EDITORIAL    */
+        /* TAMPILAN BERANDA UTAMA (KONTEN SAMA DI ANDROID, IOS & LAPTOP)    */
         /* ================================================================ */
-        <>
-          <MobilePublicHomeFeed
-            sekolahInfo={sekolahInfo}
-            beritaList={publishedBerita}
-            agendaList={agenda}
-            galeriList={galeriList}
-            fasilitasList={fasilitasList}
-            ppdbGelombang={ppdbGelombang}
-            totalPendaftar={ppdbPendaftar.length}
-            onNavigate={(id) => handleNavClick(id)}
-            onOpenPpdbPortal={() => setActiveRole('ppdb')}
-            onOpenLogin={() => setShowLoginModal(true)}
-            onSelectBerita={(item) => setSelectedBerita(item)}
-            onOpenWa={() => setShowWaModal(true)}
-            onOpenAndroidInstall={handleStartDownload}
-            onOpenIosInstall={() => setShowIosModal(true)}
-          />
-
-          <div className="hidden lg:block flex-1 bg-[#F5F8F6]">
+        <div className="flex-1 bg-[#F5F8F6]">
           {/* SECTION 1: HERO EDITORIAL + QUICK LINKS + STATS BAR */}
           <section id="beranda-publik" className="bg-white border-b border-[#DFE7E2]">
             <div className="max-w-[1240px] mx-auto px-4 sm:px-6 pt-6 pb-8 lg:pt-8 lg:pb-9">
@@ -4412,20 +4303,20 @@ export const PublicWebsitePortal: React.FC = () => {
                     </p>
                   </div>
 
-                  <h1 className="font-serif text-4xl sm:text-5xl lg:text-[48px] font-bold tracking-tight text-[#0E2440] leading-[1.1] mb-4 [text-wrap:balance]">
+                  <h1 className="font-serif text-3xl sm:text-4xl lg:text-[46px] font-bold tracking-tight text-[#0E2440] leading-[1.18] mb-3.5 [text-wrap:balance]">
                     {sekolahInfo.hero_headline || 'Berilmu, Berakhlak, Berprestasi'}
                   </h1>
 
-                  <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed mb-6 max-w-xl">
+                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-6 max-w-xl">
                     {sekolahInfo.hero_subheadline ||
                       `${sekolahInfo.nama_madrasah} mendampingi tumbuh kembang putra-putri usia dasar dalam lingkungan yang hangat, memadukan hafalan Al-Qur’an, literasi sains, dan pembiasaan ibadah harian.`}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
                     <button
                       type="button"
                       onClick={() => setActiveRole('ppdb')}
-                      className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#123B66] hover:bg-[#195A8C] text-white font-semibold text-sm transition-all duration-150 active:scale-95 cursor-pointer shadow-xs whitespace-nowrap"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#123B66] hover:bg-[#195A8C] text-white font-bold text-sm transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-xs min-h-[46px]"
                     >
                       <FilePenLine className="w-4 h-4 text-[#F3C653] shrink-0" />
                       <span>Daftar Santri Baru</span>
@@ -4433,7 +4324,7 @@ export const PublicWebsitePortal: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleNavClick('program_mi')}
-                      className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-[#0F2C4A] font-semibold text-sm transition-all duration-150 active:scale-95 cursor-pointer whitespace-nowrap"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-[#0F2C4A] font-bold text-sm transition-all duration-150 active:scale-[0.98] cursor-pointer min-h-[46px]"
                     >
                       <span>Jelajahi Program MI</span>
                       <ArrowRight className="w-4 h-4 shrink-0" />
@@ -4441,10 +4332,10 @@ export const PublicWebsitePortal: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Kolom Kanan Hero: Carousel Visual Persegi Panjang (16:9) */}
+                {/* Kolom Kanan Hero: Carousel Visual Persegi Panjang (16:10 di HP / 16:9 di Laptop) */}
                 <div className="lg:col-span-6 lg:-mt-1">
                   <div
-                    className="group relative w-full aspect-[16/9] rounded-xl overflow-hidden border border-[#DFE7E2] shadow-sm bg-[#0D2A47] select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#123B66]"
+                    className="group relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-2xl overflow-hidden border border-[#DFE7E2] shadow-sm bg-[#0D2A47] select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#123B66]"
                     tabIndex={0}
                     role="region"
                     aria-roledescription="carousel"
@@ -4698,46 +4589,46 @@ export const PublicWebsitePortal: React.FC = () => {
 
             {/* Pita Statistik Biru Transparan 4 Kolom */}
             <div className="bg-[#123B66]/[0.08] backdrop-blur-md text-[#0E2440] border-t border-[#123B66]/15">
-              <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-4 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-0 lg:divide-x lg:divide-[#123B66]/15">
-                <div className="flex items-center gap-3 lg:pr-6">
-                  <div className="w-9 h-9 rounded-lg bg-[#123B66]/10 border border-[#123B66]/15 flex items-center justify-center shrink-0">
+              <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-3.5 sm:py-4 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-0 lg:divide-x lg:divide-[#123B66]/15">
+                <div className="p-3 sm:p-0 rounded-2xl sm:rounded-none bg-white/75 sm:bg-transparent border border-slate-200/70 sm:border-0 shadow-2xs sm:shadow-none flex items-center gap-2.5 sm:gap-3 lg:pr-6">
+                  <div className="w-9 h-9 rounded-xl bg-[#123B66]/10 border border-[#123B66]/15 flex items-center justify-center shrink-0">
                     <Users className="w-4 h-4 text-[#C58B1B]" />
                   </div>
-                  <div>
-                    <p className="text-base sm:text-lg font-bold leading-tight tabular-nums text-[#0E2440]">15+ Ustadz/ah</p>
-                    <p className="text-[11px] text-[#1F6FA8] font-medium">Pendidik Tersertifikasi</p>
+                  <div className="min-w-0">
+                    <p className="text-sm sm:text-lg font-bold leading-tight tabular-nums text-[#0E2440] truncate">15+ Ustadz/ah</p>
+                    <p className="text-[10px] sm:text-[11px] text-[#1F6FA8] font-medium truncate">Pendidik Resmi</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 lg:px-6">
-                  <div className="w-9 h-9 rounded-lg bg-[#123B66]/10 border border-[#123B66]/15 flex items-center justify-center shrink-0">
+                <div className="p-3 sm:p-0 rounded-2xl sm:rounded-none bg-white/75 sm:bg-transparent border border-slate-200/70 sm:border-0 shadow-2xs sm:shadow-none flex items-center gap-2.5 sm:gap-3 lg:px-6">
+                  <div className="w-9 h-9 rounded-xl bg-[#123B66]/10 border border-[#123B66]/15 flex items-center justify-center shrink-0">
                     <HeartHandshake className="w-4 h-4 text-[#C58B1B]" />
                   </div>
-                  <div>
-                    <p className="text-base sm:text-lg font-bold leading-tight tabular-nums text-[#0E2440]">100% Harian</p>
-                    <p className="text-[11px] text-[#1F6FA8] font-medium">Pembiasaan Dhuha &amp; Adab</p>
+                  <div className="min-w-0">
+                    <p className="text-sm sm:text-lg font-bold leading-tight tabular-nums text-[#0E2440] truncate">100% Harian</p>
+                    <p className="text-[10px] sm:text-[11px] text-[#1F6FA8] font-medium truncate">Dhuha &amp; Adab</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 lg:px-6">
-                  <div className="w-9 h-9 rounded-lg bg-[#123B66]/10 border border-[#123B66]/15 flex items-center justify-center shrink-0">
+                <div className="p-3 sm:p-0 rounded-2xl sm:rounded-none bg-white/75 sm:bg-transparent border border-slate-200/70 sm:border-0 shadow-2xs sm:shadow-none flex items-center gap-2.5 sm:gap-3 lg:px-6">
+                  <div className="w-9 h-9 rounded-xl bg-[#123B66]/10 border border-[#123B66]/15 flex items-center justify-center shrink-0">
                     <GraduationCap className="w-4 h-4 text-[#C58B1B]" />
                   </div>
-                  <div>
-                    <p className="text-base sm:text-lg font-bold leading-tight text-[#0E2440]">Kurikulum MI</p>
-                    <p className="text-[11px] text-[#1F6FA8] font-medium">Merdeka &amp; Kepesantrenan</p>
+                  <div className="min-w-0">
+                    <p className="text-sm sm:text-lg font-bold leading-tight text-[#0E2440] truncate">Kurikulum MI</p>
+                    <p className="text-[10px] sm:text-[11px] text-[#1F6FA8] font-medium truncate">Merdeka &amp; Kitab</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 lg:pl-6">
-                  <div className="w-9 h-9 rounded-lg bg-[#123B66]/10 border border-[#123B66]/15 flex items-center justify-center shrink-0">
+                <div className="p-3 sm:p-0 rounded-2xl sm:rounded-none bg-white/75 sm:bg-transparent border border-slate-200/70 sm:border-0 shadow-2xs sm:shadow-none flex items-center gap-2.5 sm:gap-3 lg:pl-6">
+                  <div className="w-9 h-9 rounded-xl bg-[#123B66]/10 border border-[#123B66]/15 flex items-center justify-center shrink-0">
                     <ShieldCheck className="w-4 h-4 text-[#C58B1B]" />
                   </div>
-                  <div>
-                    <p className="text-base sm:text-lg font-bold leading-tight tabular-nums text-[#0E2440]">
+                  <div className="min-w-0">
+                    <p className="text-sm sm:text-lg font-bold leading-tight tabular-nums text-[#0E2440] truncate">
                       {ppdbPendaftar.length} Pendaftar
                     </p>
-                    <p className="text-[11px] text-[#1F6FA8] font-medium">Calon Siswa Tahun 2027/2028</p>
+                    <p className="text-[10px] sm:text-[11px] text-[#1F6FA8] font-medium truncate">PPDB 2027/2028</p>
                   </div>
                 </div>
               </div>
@@ -4745,7 +4636,7 @@ export const PublicWebsitePortal: React.FC = () => {
           </section>
 
           {/* SECTION 2: KABAR TERKINI, PRESTASI, SAMBUTAN, POSTER PPDB & AGENDA */}
-          <section id="berita-madrasah" className="max-w-[1240px] mx-auto px-4 sm:px-6 py-12 lg:py-14">
+          <section id="berita-madrasah" className="max-w-[1240px] mx-auto px-4 sm:px-6 py-8 sm:py-12 lg:py-14">
             {/* Header Section + Filter Berita */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7">
               <div>
@@ -5164,7 +5055,7 @@ export const PublicWebsitePortal: React.FC = () => {
           </section>
 
           {/* SECTION 3: 4 PILAR PENDIDIKAN MADRASAH IBTIDAIYAH */}
-          <section id="program-unggulan" className="bg-white border-y border-[#DFE7E2] py-12 lg:py-14">
+          <section id="program-unggulan" className="bg-white border-y border-[#DFE7E2] py-8 sm:py-12 lg:py-14">
             <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
                 <div>
@@ -5832,11 +5723,11 @@ export const PublicWebsitePortal: React.FC = () => {
             </div>
           </section>
           </div>
-        </>
-      )}
+        )
+      }
 
-      {/* 8. FOOTER RESMI MADRASAH (KHUSUS LAPTOP / KOMPUTER lg:) */}
-      <footer className="hidden lg:block bg-[#0A1D33] text-slate-300 pt-14 pb-10 border-t border-[#113455] mt-auto">
+      {/* 8. FOOTER RESMI MADRASAH (UNTUK SEMUA PERANGKAT) */}
+      <footer className="bg-[#0A1D33] text-slate-300 pt-14 pb-10 border-t border-[#113455] mt-auto">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-10 border-b border-white/10">
             {/* Kolom 1: Profil Singkat */}
@@ -6089,8 +5980,8 @@ export const PublicWebsitePortal: React.FC = () => {
         </div>
       </footer>
 
-      {/* 9. FLOATING WHATSAPP BUTTON (KHUSUS LAPTOP / KOMPUTER lg:) */}
-      <div className="hidden lg:block fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 max-w-[calc(100vw-2rem)]">
+      {/* 9. FLOATING WHATSAPP BUTTON */}
+      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 max-w-[calc(100vw-2rem)]">
         <button
           type="button"
           onClick={() => setShowWaModal(true)}
@@ -6639,15 +6530,6 @@ export const PublicWebsitePortal: React.FC = () => {
         </div>
       )}
 
-      {/* NAVIGASI BAWAH & BOTTOM SHEET KHUSUS ANDROID / iOS (< lg) */}
-      <MobilePublicBottomNav
-        activeView={activeView}
-        menuSheetOpen={mobileMenuSheetOpen}
-        onNavigate={(id) => handleNavClick(id)}
-        onOpenPpdbPortal={() => setActiveRole('ppdb')}
-        onOpenMenuSheet={() => setMobileMenuSheetOpen(true)}
-      />
-
       <MobilePublicMenuSheet
         isOpen={mobileMenuSheetOpen}
         onClose={() => setMobileMenuSheetOpen(false)}
@@ -6658,14 +6540,6 @@ export const PublicWebsitePortal: React.FC = () => {
         onOpenPpdbPortal={() => setActiveRole('ppdb')}
         onOpenLogin={() => setShowLoginModal(true)}
         onLogout={logoutAccount}
-        onOpenSheetsModal={() => openDatabaseModal('sheets')}
-        onOpenSupabaseModal={() => openDatabaseModal('config')}
-        onResetDemoData={resetDemoData}
-        onOpenWa={() => setShowWaModal(true)}
-        onOpenAndroidInstall={handleStartDownload}
-        onOpenIosInstall={() => setShowIosModal(true)}
-        sheetsConnected={sheetsConnected}
-        supabaseReady={supabaseReady}
         currentUser={currentUser}
         onOpenPanel={(role) => setActiveRole(role)}
       />

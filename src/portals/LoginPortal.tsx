@@ -17,6 +17,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { ImageWithFallback } from '../components/ui/ImageWithFallback';
+import { DeviceModeSwitcher } from '../components/DeviceModeSwitcher';
 import { useSimm } from '../context/SimmContext';
 import { RoleId } from '../types/simm';
 

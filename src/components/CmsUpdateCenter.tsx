@@ -4,12 +4,10 @@ import {
   BookOpen,
   Building2,
   Calendar,
-  Database,
   Download,
   Edit3,
   ExternalLink,
   FileCheck2,
-  FileSpreadsheet,
   Image as ImageIcon,
   KeyRound,
   Landmark,
@@ -98,9 +96,6 @@ export const CmsUpdateCenter: React.FC = () => {
     ubahPasswordAkun,
     toggleStatusAkun,
     setActiveRole,
-    openDatabaseModal,
-    supabaseReady,
-    sheetsConnected,
     showToast,
   } = useSimm();
 
@@ -457,34 +452,6 @@ export const CmsUpdateCenter: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => openDatabaseModal('sheets')}
-            className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition-colors shadow-xs ${
-              sheetsConnected
-                ? 'bg-emerald-700/80 border-emerald-400/50 text-white hover:bg-emerald-600'
-                : 'bg-white/10 border-white/20 text-white hover:bg-white/20'
-            }`}
-          >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-300" />
-            <span>
-              {sheetsConnected ? 'Database: Google Sheets Aktif' : 'Hubungkan Google Sheets'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => openDatabaseModal('config')}
-            className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition-colors shadow-xs ${
-              supabaseReady
-                ? 'bg-sky-900/60 border-sky-400/40 text-sky-100 hover:bg-sky-900/90'
-                : 'bg-white/10 border-white/20 text-white hover:bg-white/20'
-            }`}
-          >
-            <Database className="w-4 h-4 text-sky-300" />
-            <span>Backup Supabase</span>
-          </button>
-
           <button
             type="button"
             onClick={() => setActiveRole('publik')}

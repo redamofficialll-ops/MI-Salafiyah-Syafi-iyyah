@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   INITIAL_ABSENSI,
   INITIAL_ACCOUNTS,
@@ -28,14 +28,12 @@ import {
   INITIAL_TAHUN_AJARAN,
   TODAY_ISO,
 } from '../data/seedData';
-import { isSupabaseConfigured } from '../lib/supabase';
 import {
-  fetchAllFromSheets,
-  getSheetsConfig,
-  isSheetsPrimaryActive,
-  pollSheetsForUpdates,
-  syncSingleTableToSheets,
-} from '../lib/googleSheets';
+  DeviceViewMode,
+  getSavedDeviceViewMode,
+  resolveIsDesktop,
+  saveDeviceViewMode,
+} from '../utils/devicePlatform';
 import {
   AbsensiHarian,
   AgendaAkademik,
@@ -188,15 +186,6 @@ interface SimmContextValue extends PersistedState {
     newPassword: string
   ) => { ok: boolean; message: string };
   toggleStatusAkun: (userId: string) => void;
-  supabaseReady: boolean;
-  sheetsConnected: boolean;
-  openSupabaseModal: boolean;
-  setOpenSupabaseModal: (open: boolean) => void;
-  supabaseModalTab: 'sheets' | 'script' | 'config' | 'sql' | 'guide';
-  setSupabaseModalTab: (tab: 'sheets' | 'script' | 'config' | 'sql' | 'guide') => void;
-  openDatabaseModal: (tab?: 'sheets' | 'script' | 'config' | 'sql' | 'guide') => void;
-  refreshSupabaseStatus: () => void;
-  refreshSheetsStatus: () => void;
   state: PersistedState;
   setState: React.Dispatch<React.SetStateAction<PersistedState>>;
   toastMessage: string | null;
@@ -290,277 +279,49 @@ interface SimmContextValue extends PersistedState {
     peringkat_kelas?: number;
   }) => void;
   tambahJurnal: (item: Omit<JurnalMengajar, 'id'>) => void;
+  deviceMode: DeviceViewMode;
+  setDeviceMode: (mode: DeviceViewMode) => void;
+  isDesktop: boolean;
 }
 
 const SimmContext = createContext<SimmContextValue | null>(null);
 
-const extractTableRowsFromState = (
-  s: PersistedState,
-  tableName: string
-): Record<string, unknown>[] => {
-  switch (tableName) {
-    case 'sekolah_info':
-      return [s.sekolahInfo as unknown as Record<string, unknown>];
-    case 'siswa':
-      return s.siswa as unknown as Record<string, unknown>[];
-    case 'profiles':
-      return s.profiles as unknown as Record<string, unknown>[];
-    case 'ppdb_gelombang':
-      return s.ppdbGelombang as unknown as Record<string, unknown>[];
-    case 'ppdb_pendaftar':
-      return s.ppdbPendaftar as unknown as Record<string, unknown>[];
-    case 'berita_sekolah':
-      return s.berita as unknown as Record<string, unknown>[];
-    case 'jadwal_pelajaran':
-      return s.jadwal as unknown as Record<string, unknown>[];
-    case 'piket_log_siswa':
-      return s.piketLogs as unknown as Record<string, unknown>[];
-    case 'nilai_siswa':
-      return s.nilai as unknown as Record<string, unknown>[];
-    case 'catatan_rapor':
-      return s.catatanRapor as unknown as Record<string, unknown>[];
-    case 'kas_administrasi':
-      return s.kas as unknown as Record<string, unknown>[];
-    case 'buku_tamu':
-      return s.bukuTamu as unknown as Record<string, unknown>[];
-    case 'galeri_kegiatan':
-      return s.galeriList as unknown as Record<string, unknown>[];
-    case 'agenda_akademik':
-      return s.agenda as unknown as Record<string, unknown>[];
-    case 'prestasi_sekolah':
-      return s.prestasiList as unknown as Record<string, unknown>[];
-    case 'fasilitas_sekolah':
-      return s.fasilitasList as unknown as Record<string, unknown>[];
-    case 'karya_siswa':
-      return s.karyaList as unknown as Record<string, unknown>[];
-    case 'dokumen_unduhan':
-      return s.dokumenList as unknown as Record<string, unknown>[];
-    case 'program_pilar':
-      return s.pilarProgramList as unknown as Record<string, unknown>[];
-    case 'absensi_harian':
-      return s.absensi as unknown as Record<string, unknown>[];
-    case 'guru_pengganti':
-      return s.guruPengganti as unknown as Record<string, unknown>[];
-    case 'jurnal_mengajar':
-      return s.jurnal as unknown as Record<string, unknown>[];
-    default:
-      return [];
-  }
-};
-
 export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<PersistedState>(getInitialPersistedState);
-  const latestStateRef = useRef<PersistedState>(state);
-  latestStateRef.current = state;
-  const syncTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
-  const knownSheetSignatureRef = useRef<string>('');
-  const pendingWriteTablesRef = useRef<Set<string>>(new Set());
-  const lastLocalWriteAtRef = useRef<number>(0);
-  const pollInFlightRef = useRef<boolean>(false);
 
   const [currentUser, setCurrentUser] = useState<AuthSession | null>(getInitialAuthSession);
   const [activeRole, setActiveRole] = useState<RoleId>('publik');
+  const [deviceMode, setDeviceModeState] = useState<DeviceViewMode>(() => getSavedDeviceViewMode());
+  const [windowWidth, setWindowWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1200
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const setDeviceMode = (mode: DeviceViewMode) => {
+    setDeviceModeState(mode);
+    saveDeviceViewMode(mode);
+  };
+
+  const isDesktop = resolveIsDesktop(deviceMode, windowWidth);
+
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
-  const [openSupabaseModal, setOpenSupabaseModal] = useState(false);
-  const [supabaseModalTab, setSupabaseModalTab] = useState<
-    'sheets' | 'script' | 'config' | 'sql' | 'guide'
-  >('sheets');
-  const [supabaseReady, setSupabaseReady] = useState(() => isSupabaseConfigured());
-  const [sheetsConnected, setSheetsConnected] = useState(() => isSheetsPrimaryActive());
 
-  const openDatabaseModal = (
-    tab: 'sheets' | 'script' | 'config' | 'sql' | 'guide' = 'sheets'
-  ) => {
-    setSupabaseModalTab(tab);
-    setOpenSupabaseModal(true);
-  };
-
-  const refreshSupabaseStatus = () => {
-    setSupabaseReady(isSupabaseConfigured());
-  };
-
-  const refreshSheetsStatus = () => {
-    const active = isSheetsPrimaryActive();
-    setSheetsConnected(active);
-    if (!active) {
-      knownSheetSignatureRef.current = '';
-    }
-  };
-
-  const applyTablesDataFromSheets = (td: Record<string, Record<string, unknown>[]>) => {
-    if (!td || Object.keys(td).length === 0) return;
-    setState((prev) => ({
-      ...prev,
-      sekolahInfo:
-        td.sekolah_info && td.sekolah_info.length > 0
-          ? ({ ...prev.sekolahInfo, ...(td.sekolah_info[0] as Partial<SekolahInfo>) } as SekolahInfo)
-          : prev.sekolahInfo,
-      siswa: (td.siswa as unknown as typeof prev.siswa | undefined) ?? prev.siswa,
-      profiles: (td.profiles as unknown as typeof prev.profiles | undefined) ?? prev.profiles,
-      ppdbGelombang:
-        (td.ppdb_gelombang as unknown as typeof prev.ppdbGelombang | undefined) ??
-        prev.ppdbGelombang,
-      ppdbPendaftar:
-        (td.ppdb_pendaftar as unknown as typeof prev.ppdbPendaftar | undefined) ??
-        prev.ppdbPendaftar,
-      berita: (td.berita_sekolah as unknown as typeof prev.berita | undefined) ?? prev.berita,
-      jadwal: (td.jadwal_pelajaran as unknown as typeof prev.jadwal | undefined) ?? prev.jadwal,
-      piketLogs:
-        (td.piket_log_siswa as unknown as typeof prev.piketLogs | undefined) ?? prev.piketLogs,
-      nilai: (td.nilai_siswa as unknown as typeof prev.nilai | undefined) ?? prev.nilai,
-      catatanRapor:
-        (td.catatan_rapor as unknown as typeof prev.catatanRapor | undefined) ??
-        prev.catatanRapor,
-      kas: (td.kas_administrasi as unknown as typeof prev.kas | undefined) ?? prev.kas,
-      bukuTamu:
-        (td.buku_tamu as unknown as typeof prev.bukuTamu | undefined) ?? prev.bukuTamu,
-      galeriList:
-        (td.galeri_kegiatan as unknown as typeof prev.galeriList | undefined) ??
-        prev.galeriList,
-      agenda: (td.agenda_akademik as unknown as typeof prev.agenda | undefined) ?? prev.agenda,
-      prestasiList:
-        (td.prestasi_sekolah as unknown as typeof prev.prestasiList | undefined) ??
-        prev.prestasiList,
-      fasilitasList:
-        (td.fasilitas_sekolah as unknown as typeof prev.fasilitasList | undefined) ??
-        prev.fasilitasList,
-      karyaList:
-        (td.karya_siswa as unknown as typeof prev.karyaList | undefined) ?? prev.karyaList,
-      dokumenList:
-        (td.dokumen_unduhan as unknown as typeof prev.dokumenList | undefined) ??
-        prev.dokumenList,
-      pilarProgramList:
-        (td.program_pilar as unknown as typeof prev.pilarProgramList | undefined) ??
-        prev.pilarProgramList,
-      absensi: (td.absensi_harian as unknown as typeof prev.absensi | undefined) ?? prev.absensi,
-      guruPengganti:
-        (td.guru_pengganti as unknown as typeof prev.guruPengganti | undefined) ??
-        prev.guruPengganti,
-      jurnal: (td.jurnal_mengajar as unknown as typeof prev.jurnal | undefined) ?? prev.jurnal,
-    }));
-  };
-
-  // Sinkronisasi 2 arah berkelanjutan: muat saat buka, polling berkala, dan saat jendela aktif
   useEffect(() => {
-    if (!sheetsConnected) return;
-    let cancelled = false;
-
-    const initialHydrate = async () => {
-      try {
-        const res = await fetchAllFromSheets();
-        if (cancelled) return;
-        if (res.signature) {
-          knownSheetSignatureRef.current = res.signature;
-        }
-        applyTablesDataFromSheets(res.tablesData);
-      } catch {
-        // Fallback ke cache lokal jika offline atau URL belum aktif
-      }
-    };
-
-    const pollNow = async () => {
-      const cfg = getSheetsConfig();
-      if (cancelled || !isSheetsPrimaryActive() || cfg.autoSync === false) return;
-      if (document.visibilityState === 'hidden') return;
-      if (pollInFlightRef.current) return;
-      if (
-        pendingWriteTablesRef.current.size > 0 ||
-        Date.now() - lastLocalWriteAtRef.current < 3000
-      ) {
-        return;
-      }
-
-      pollInFlightRef.current = true;
-      try {
-        const res = await pollSheetsForUpdates({
-          knownSignature: knownSheetSignatureRef.current || undefined,
-          config: cfg,
-        });
-        if (cancelled) return;
-        if (
-          pendingWriteTablesRef.current.size > 0 ||
-          Date.now() - lastLocalWriteAtRef.current < 3000
-        ) {
-          return;
-        }
-        if (res.signature) {
-          knownSheetSignatureRef.current = res.signature;
-        }
-        if (res.changed) {
-          applyTablesDataFromSheets(res.tablesData);
-        }
-      } catch {
-        // Polling latar belakang tidak mengganggu aktivitas pengguna
-      } finally {
-        pollInFlightRef.current = false;
-      }
-    };
-
-    void initialHydrate();
-
-    const intervalId = setInterval(() => {
-      void pollNow();
-    }, 12000);
-
-    const handleVisibilityOrFocus = () => {
-      if (document.visibilityState === 'visible') {
-        void pollNow();
-      }
-    };
-
-    window.addEventListener('focus', handleVisibilityOrFocus);
-    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
-
-    return () => {
-      cancelled = true;
-      clearInterval(intervalId);
-      window.removeEventListener('focus', handleVisibilityOrFocus);
-      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
-    };
-  }, [sheetsConnected]);
-
-  // Sinkronisasi otomatis tabel yang berubah ke Google Spreadsheet Utama (tanpa login Google)
-  const schedulePrimarySheetSync = (tableName: string) => {
-    const cfg = getSheetsConfig();
-    if (!isSheetsPrimaryActive() || cfg.autoSync === false) {
-      return;
+    try {
+      localStorage.removeItem('simm_gsheets_config_v1');
+      localStorage.removeItem('simm_supabase_config_v1');
+      localStorage.removeItem('simm_supabase_backup_meta_v1');
+    } catch {
+      // Abaikan
     }
-
-    pendingWriteTablesRef.current.add(tableName);
-    lastLocalWriteAtRef.current = Date.now();
-
-    if (syncTimersRef.current[tableName]) {
-      clearTimeout(syncTimersRef.current[tableName]);
-    }
-
-    syncTimersRef.current[tableName] = setTimeout(() => {
-      const activeCfg = getSheetsConfig();
-      if (!isSheetsPrimaryActive() || activeCfg.autoSync === false) {
-        pendingWriteTablesRef.current.delete(tableName);
-        return;
-      }
-      const records = extractTableRowsFromState(latestStateRef.current, tableName);
-      lastLocalWriteAtRef.current = Date.now();
-      void syncSingleTableToSheets({
-        tableName,
-        records,
-        config: activeCfg,
-      })
-        .then((res) => {
-          if (res.signature) {
-            knownSheetSignatureRef.current = res.signature;
-          }
-        })
-        .catch(() => {
-          // Kegagalan sinkronisasi latar belakang tidak menghentikan UI
-        })
-        .finally(() => {
-          pendingWriteTablesRef.current.delete(tableName);
-          lastLocalWriteAtRef.current = Date.now();
-        });
-    }, 450);
-  };
+  }, []);
 
   useEffect(() => {
     try {
@@ -680,7 +441,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       ppdbPendaftar: [newItem, ...prev.ppdbPendaftar],
     }));
-    schedulePrimarySheetSync('ppdb_pendaftar');
     showToast(`Pendaftaran berhasil! Nomor Registrasi Anda: ${no_registrasi}`);
     return newItem;
   };
@@ -697,7 +457,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       }),
     }));
-    schedulePrimarySheetSync('ppdb_pendaftar');
     showToast(`Status seleksi diperbarui menjadi "${status}".`);
   };
 
@@ -740,8 +499,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       siswa: [newStudent, ...prev.siswa],
     }));
 
-    schedulePrimarySheetSync('siswa');
-    schedulePrimarySheetSync('ppdb_pendaftar');
     showToast(`${target.nama_lengkap} berhasil diterima dan dimasukkan ke Kelas ${kelasNama}.`);
     return newStudent;
   };
@@ -751,7 +508,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       ppdbGelombang: prev.ppdbGelombang.map((g) => (g.id === id ? { ...g, ...patch } : g)),
     }));
-    schedulePrimarySheetSync('ppdb_gelombang');
     showToast('Informasi gelombang PPDB berhasil diperbarui.');
   };
 
@@ -760,14 +516,12 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       sekolahInfo: { ...prev.sekolahInfo, ...patch },
     }));
-    schedulePrimarySheetSync('sekolah_info');
     showToast('Identitas & profil madrasah berhasil diperbarui ke seluruh aplikasi.');
   };
 
   const tambahBerita: SimmContextValue['tambahBerita'] = (berita) => {
     const newItem: BeritaSekolah = { ...berita, id: `b-${Date.now()}` };
     setState((prev) => ({ ...prev, berita: [newItem, ...prev.berita] }));
-    schedulePrimarySheetSync('berita_sekolah');
     showToast('Berita & pengumuman baru berhasil diterbitkan ke website publik.');
   };
 
@@ -776,7 +530,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       berita: prev.berita.map((b) => (b.id === id ? { ...b, ...patch } : b)),
     }));
-    schedulePrimarySheetSync('berita_sekolah');
     showToast('Berita berhasil diperbarui.');
   };
 
@@ -787,7 +540,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         b.id === id ? { ...b, dipublikasikan: !b.dipublikasikan } : b
       ),
     }));
-    schedulePrimarySheetSync('berita_sekolah');
     showToast('Status publikasi berita diperbarui.');
   };
 
@@ -796,14 +548,12 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       berita: prev.berita.filter((b) => b.id !== id),
     }));
-    schedulePrimarySheetSync('berita_sekolah');
     showToast('Berita berhasil dihapus.');
   };
 
   const tambahAgenda: SimmContextValue['tambahAgenda'] = (item) => {
     const newItem: AgendaAkademik = { ...item, id: `ag-${Date.now()}` };
     setState((prev) => ({ ...prev, agenda: [newItem, ...prev.agenda] }));
-    schedulePrimarySheetSync('agenda_akademik');
     showToast('Agenda madrasah baru berhasil ditambahkan.');
   };
 
@@ -812,20 +562,17 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       agenda: prev.agenda.map((a) => (a.id === id ? { ...a, ...patch } : a)),
     }));
-    schedulePrimarySheetSync('agenda_akademik');
     showToast('Agenda madrasah berhasil diperbarui.');
   };
 
   const hapusAgenda = (id: string) => {
     setState((prev) => ({ ...prev, agenda: prev.agenda.filter((a) => a.id !== id) }));
-    schedulePrimarySheetSync('agenda_akademik');
     showToast('Agenda madrasah dihapus.');
   };
 
   const tambahPrestasi: SimmContextValue['tambahPrestasi'] = (item) => {
     const newItem: PrestasiItem = { ...item, id: `pres-${Date.now()}` };
     setState((prev) => ({ ...prev, prestasiList: [newItem, ...prev.prestasiList] }));
-    schedulePrimarySheetSync('prestasi_sekolah');
     showToast('Data prestasi baru berhasil ditambahkan.');
   };
 
@@ -834,7 +581,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       prestasiList: prev.prestasiList.map((p) => (p.id === id ? { ...p, ...patch } : p)),
     }));
-    schedulePrimarySheetSync('prestasi_sekolah');
     showToast('Data prestasi berhasil diperbarui.');
   };
 
@@ -843,14 +589,12 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       prestasiList: prev.prestasiList.filter((p) => p.id !== id),
     }));
-    schedulePrimarySheetSync('prestasi_sekolah');
     showToast('Data prestasi dihapus.');
   };
 
   const tambahGaleri: SimmContextValue['tambahGaleri'] = (item) => {
     const newItem: GaleriItem = { ...item, id: `gal-${Date.now()}` };
     setState((prev) => ({ ...prev, galeriList: [newItem, ...prev.galeriList] }));
-    schedulePrimarySheetSync('galeri_kegiatan');
     showToast('Foto kegiatan baru berhasil ditambahkan ke Galeri.');
   };
 
@@ -859,20 +603,17 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       galeriList: prev.galeriList.map((g) => (g.id === id ? { ...g, ...patch } : g)),
     }));
-    schedulePrimarySheetSync('galeri_kegiatan');
     showToast('Item galeri berhasil diperbarui.');
   };
 
   const hapusGaleri = (id: string) => {
     setState((prev) => ({ ...prev, galeriList: prev.galeriList.filter((g) => g.id !== id) }));
-    schedulePrimarySheetSync('galeri_kegiatan');
     showToast('Foto galeri dihapus.');
   };
 
   const tambahFasilitas: SimmContextValue['tambahFasilitas'] = (item) => {
     const newItem: FasilitasItem = { ...item, id: `fas-${Date.now()}` };
     setState((prev) => ({ ...prev, fasilitasList: [newItem, ...prev.fasilitasList] }));
-    schedulePrimarySheetSync('fasilitas_sekolah');
     showToast('Data fasilitas baru berhasil ditambahkan.');
   };
 
@@ -881,7 +622,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       fasilitasList: prev.fasilitasList.map((f) => (f.id === id ? { ...f, ...patch } : f)),
     }));
-    schedulePrimarySheetSync('fasilitas_sekolah');
     showToast('Data fasilitas berhasil diperbarui.');
   };
 
@@ -890,14 +630,12 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       fasilitasList: prev.fasilitasList.filter((f) => f.id !== id),
     }));
-    schedulePrimarySheetSync('fasilitas_sekolah');
     showToast('Data fasilitas dihapus.');
   };
 
   const tambahKarya: SimmContextValue['tambahKarya'] = (item) => {
     const newItem: KaryaSiswaItem = { ...item, id: `karya-${Date.now()}` };
     setState((prev) => ({ ...prev, karyaList: [newItem, ...prev.karyaList] }));
-    schedulePrimarySheetSync('karya_siswa');
     showToast('Karya siswa baru berhasil ditambahkan.');
   };
 
@@ -906,7 +644,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       karyaList: prev.karyaList.map((k) => (k.id === id ? { ...k, ...patch } : k)),
     }));
-    schedulePrimarySheetSync('karya_siswa');
     showToast('Karya siswa berhasil diperbarui.');
   };
 
@@ -915,7 +652,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       karyaList: prev.karyaList.filter((k) => k.id !== id),
     }));
-    schedulePrimarySheetSync('karya_siswa');
     showToast('Karya siswa dihapus.');
   };
 
@@ -924,14 +660,12 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       pilarProgramList: prev.pilarProgramList.map((p) => (p.id === id ? { ...p, ...patch } : p)),
     }));
-    schedulePrimarySheetSync('program_pilar');
     showToast('Program unggulan MI berhasil diperbarui.');
   };
 
   const tambahDokumen: SimmContextValue['tambahDokumen'] = (item) => {
     const newItem: DokumenUnduhanItem = { ...item, id: `dok-${Date.now()}` };
     setState((prev) => ({ ...prev, dokumenList: [newItem, ...prev.dokumenList] }));
-    schedulePrimarySheetSync('dokumen_unduhan');
     showToast('Dokumen unduhan baru berhasil ditambahkan.');
   };
 
@@ -940,7 +674,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       dokumenList: prev.dokumenList.filter((d) => d.id !== id),
     }));
-    schedulePrimarySheetSync('dokumen_unduhan');
     showToast('Dokumen unduhan dihapus.');
   };
 
@@ -951,13 +684,11 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         d.id === id ? { ...d, downloads: d.downloads + 1 } : d
       ),
     }));
-    schedulePrimarySheetSync('dokumen_unduhan');
   };
 
   const tambahSiswa: SimmContextValue['tambahSiswa'] = (siswa) => {
     const newItem: Siswa = { ...siswa, id: `s-${Date.now()}` };
     setState((prev) => ({ ...prev, siswa: [newItem, ...prev.siswa] }));
-    schedulePrimarySheetSync('siswa');
     showToast(`Data siswa ${siswa.nama_lengkap} berhasil disimpan.`);
   };
 
@@ -972,7 +703,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return updated;
       }),
     }));
-    schedulePrimarySheetSync('siswa');
     showToast(`Data siswa ${updatedName || 'terpilih'} berhasil diperbarui.`);
   };
 
@@ -986,18 +716,12 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       nilai: prev.nilai.filter((n) => n.siswa_id !== id),
       catatanRapor: prev.catatanRapor.filter((c) => c.siswa_id !== id),
     }));
-    schedulePrimarySheetSync('siswa');
-    schedulePrimarySheetSync('absensi_harian');
-    schedulePrimarySheetSync('piket_log_siswa');
-    schedulePrimarySheetSync('nilai_siswa');
-    schedulePrimarySheetSync('catatan_rapor');
     showToast(`Data siswa ${target?.nama_lengkap ?? ''} berhasil dihapus.`);
   };
 
   const tambahGtk: SimmContextValue['tambahGtk'] = (gtk) => {
     const newItem: ProfileGtk = { ...gtk, id: `gtk-${Date.now()}` };
     setState((prev) => ({ ...prev, profiles: [...prev.profiles, newItem] }));
-    schedulePrimarySheetSync('profiles');
     showToast(`Data GTK ${gtk.nama} berhasil ditambahkan.`);
   };
 
@@ -1012,7 +736,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return updated;
       }),
     }));
-    schedulePrimarySheetSync('profiles');
     showToast(`Data GTK ${updatedName || 'terpilih'} berhasil diperbarui.`);
   };
 
@@ -1022,7 +745,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       profiles: prev.profiles.filter((g) => g.id !== id),
     }));
-    schedulePrimarySheetSync('profiles');
     showToast(`Data GTK ${target?.nama ?? ''} berhasil dihapus.`);
   };
 
@@ -1033,7 +755,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         g.id === id ? { ...g, status_kehadiran_hari_ini: status } : g
       ),
     }));
-    schedulePrimarySheetSync('profiles');
     showToast('Status kehadiran GTK hari ini diperbarui.');
   };
 
@@ -1077,21 +798,18 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const newItem: JadwalPelajaran = { ...item, id: `j-${Date.now()}` };
     setState((prev) => ({ ...prev, jadwal: [...prev.jadwal, newItem] }));
-    schedulePrimarySheetSync('jadwal_pelajaran');
     showToast('Jadwal pelajaran baru berhasil disimpan tanpa bentrok.');
     return { ok: true };
   };
 
   const hapusJadwal = (id: string) => {
     setState((prev) => ({ ...prev, jadwal: prev.jadwal.filter((j) => j.id !== id) }));
-    schedulePrimarySheetSync('jadwal_pelajaran');
     showToast('Slot jadwal dihapus.');
   };
 
   const tambahKas: SimmContextValue['tambahKas'] = (item) => {
     const newItem: KasAdministrasi = { ...item, id: `kas-${Date.now()}` };
     setState((prev) => ({ ...prev, kas: [newItem, ...prev.kas] }));
-    schedulePrimarySheetSync('kas_administrasi');
     showToast('Catatan kas administrasi berhasil disimpan.');
   };
 
@@ -1134,8 +852,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
     });
 
-    schedulePrimarySheetSync('absensi_harian');
-    schedulePrimarySheetSync('piket_log_siswa');
     const siswaNama = state.siswa.find((s) => s.id === log.siswa_id)?.nama_lengkap ?? 'Siswa';
     showToast(
       `Catatan piket ${siswaNama} (${log.jenis_kejadian}) tersimpan & otomatis masuk ke absensi Wali Kelas dan Orang Tua.`
@@ -1145,14 +861,12 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const tambahBukuTamu: SimmContextValue['tambahBukuTamu'] = (tamu) => {
     const newItem: BukuTamu = { ...tamu, id: `bt-${Date.now()}` };
     setState((prev) => ({ ...prev, bukuTamu: [newItem, ...prev.bukuTamu] }));
-    schedulePrimarySheetSync('buku_tamu');
     showToast(`Kunjungan ${tamu.nama_tamu} berhasil dicatat di Buku Tamu.`);
   };
 
   const tambahGuruPengganti: SimmContextValue['tambahGuruPengganti'] = (gp) => {
     const newItem: GuruPengganti = { ...gp, id: `gp-${Date.now()}` };
     setState((prev) => ({ ...prev, guruPengganti: [newItem, ...prev.guruPengganti] }));
-    schedulePrimarySheetSync('guru_pengganti');
     showToast('Penugasan guru pengganti berhasil disimpan.');
   };
 
@@ -1193,9 +907,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { ...prev, absensi: nextAbsensi };
     });
 
-    if (updatedCount > 0) {
-      schedulePrimarySheetSync('absensi_harian');
-    }
     showToast(
       `Absensi Kelas diperbarui (${updatedCount} siswa Hadir${
         preservedPiket > 0 ? `, ${preservedPiket} catatan Guru Piket tetap dipertahankan` : ''
@@ -1230,7 +941,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return { ...prev, absensi: next };
     });
-    schedulePrimarySheetSync('absensi_harian');
     showToast('Perubahan status kehadiran siswa berhasil disimpan.');
   };
 
@@ -1275,7 +985,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return { ...prev, nilai: next };
     });
-    schedulePrimarySheetSync('nilai_siswa');
   };
 
   const kirimNilaiKeWaliKelas: SimmContextValue['kirimNilaiKeWaliKelas'] = (kelasId, mapelId) => {
@@ -1293,9 +1002,6 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         nilai: nextNilai,
       };
     });
-    if (count > 0) {
-      schedulePrimarySheetSync('nilai_siswa');
-    }
     const kelasNama = state.kelas.find((k) => k.id === kelasId)?.nama_kelas ?? '';
     const mapelNama = state.mapel.find((m) => m.id === mapelId)?.nama_mapel ?? '';
     showToast(`Nilai ${mapelNama} Kelas ${kelasNama} berhasil dikirim ke Wali Kelas.`);
@@ -1329,14 +1035,12 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return { ...prev, catatanRapor: next };
     });
-    schedulePrimarySheetSync('catatan_rapor');
     showToast('Catatan wali kelas & nilai ekstrakurikuler berhasil disimpan.');
   };
 
   const tambahJurnal: SimmContextValue['tambahJurnal'] = (item) => {
     const newItem: JurnalMengajar = { ...item, id: `jr-${Date.now()}` };
     setState((prev) => ({ ...prev, jurnal: [newItem, ...prev.jurnal] }));
-    schedulePrimarySheetSync('jurnal_mengajar');
     showToast('Jurnal materi harian berhasil disimpan.');
   };
 
@@ -1348,20 +1052,14 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setState,
         activeRole,
         setActiveRole,
+        deviceMode,
+        setDeviceMode,
+        isDesktop,
         currentUser,
         loginWithCredentials,
         logoutAccount,
         ubahPasswordAkun,
         toggleStatusAkun,
-        supabaseReady,
-        sheetsConnected,
-        openSupabaseModal,
-        setOpenSupabaseModal,
-        supabaseModalTab,
-        setSupabaseModalTab,
-        openDatabaseModal,
-        refreshSupabaseStatus,
-        refreshSheetsStatus,
         toastMessage,
         showToast,
         resetDemoData,

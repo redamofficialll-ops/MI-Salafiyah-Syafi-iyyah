@@ -14,6 +14,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { getToneForPpdb, StatusBadge } from '../components/ui/StatusBadge';
+import { DeviceModeSwitcher } from '../components/DeviceModeSwitcher';
 import { useSimm } from '../context/SimmContext';
 import { PpdbPendaftar } from '../types/simm';
 import { formatTanggalId } from '../utils/helpers';
