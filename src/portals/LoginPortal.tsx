@@ -17,7 +17,6 @@ import {
   Zap,
 } from 'lucide-react';
 import { ImageWithFallback } from '../components/ui/ImageWithFallback';
-import { DeviceModeSwitcher } from '../components/DeviceModeSwitcher';
 import { useSimm } from '../context/SimmContext';
 import { RoleId } from '../types/simm';
 
@@ -44,6 +43,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
     currentUser,
     loginWithCredentials,
     logoutAccount,
+    isDesktop,
   } = useSimm();
 
   const [username, setUsername] = useState('admin');
@@ -56,20 +56,18 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
   const logoSrc =
     sekolahInfo.logo_url || '/assets/aistudio/Dokumen_dari_Gilang_langgi07__ce34cc8e';
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setLoading(true);
 
-    setTimeout(() => {
-      const res = loginWithCredentials(username, password);
-      setLoading(false);
-      if (!res.ok) {
-        setErrorMsg(res.error ?? 'Username atau kata sandi tidak valid.');
-        return;
-      }
-      if (onClose) onClose();
-    }, 250);
+    const res = await loginWithCredentials(username, password);
+    setLoading(false);
+    if (!res.ok) {
+      setErrorMsg(res.error ?? 'Username atau kata sandi tidak valid.');
+      return;
+    }
+    if (onClose) onClose();
   };
 
   const quickSelectAccount = (item: (typeof DEMO_SHORTCUTS)[number]) => {
@@ -79,6 +77,234 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
     setErrorMsg(null);
   };
 
+  const handleBackToWebsite = () => {
+    if (onClose) onClose();
+    setActiveRole('publik');
+  };
+
+  // TAMPILAN KHUSUS ANDROID & IOS (Mobile Native App Auth Screen)
+  if (!isDesktop) {
+    return (
+      <div className="min-h-screen bg-[#F4F7FA] text-slate-900 flex flex-col font-sans">
+        {/* Header App Bar Mobile */}
+        <header className="bg-[#0B2038] text-white px-4 pt-4 pb-10 rounded-b-[28px] shadow-md">
+          <div className="max-w-md mx-auto">
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={handleBackToWebsite}
+                className="min-h-[44px] px-3 rounded-xl bg-white/10 active:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4 shrink-0" />
+                <span>Kembali</span>
+              </button>
+
+              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                Portal Admin Mobile
+              </span>
+            </div>
+
+            <div className="mt-5 flex items-center gap-3.5">
+              <div className="w-13 h-13 rounded-2xl bg-white p-1.5 shadow-sm flex items-center justify-center shrink-0">
+                <img
+                  src={logoSrc}
+                  alt={`Logo ${sekolahInfo.nama_madrasah}`}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-lg font-extrabold text-white tracking-tight leading-snug">
+                  Login Admin &amp; Syafi&apos;iyahCBT
+                </h1>
+                <p className="text-xs font-medium text-sky-200 truncate">
+                  {sekolahInfo.nama_madrasah}
+                </p>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Form Card Utama Mobile */}
+        <main className="flex-1 px-4 -mt-6 pb-8 w-full max-w-md mx-auto flex flex-col">
+          <div className="bg-white rounded-3xl border border-slate-200/80 shadow-lg shadow-slate-900/5 p-5 space-y-5">
+            {currentUser && (
+              <div className="rounded-2xl bg-sky-50 border border-sky-200 p-4 space-y-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
+                    Sesi Aktif Saat Ini
+                  </p>
+                  <p className="text-sm font-extrabold text-slate-900 mt-0.5">
+                    {currentUser.nama}
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    {currentUser.jabatan} (@{currentUser.username})
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (onClose) onClose();
+                      setActiveRole(currentUser.role);
+                    }}
+                    className="min-h-[46px] w-full px-4 rounded-xl bg-[#0B2038] active:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <LayoutDashboard className="w-4 h-4" />
+                    <span>Buka Dasbor &amp; Update Aplikasi</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={logoutAccount}
+                    className="min-h-[44px] w-full px-4 rounded-xl bg-white border border-rose-200 text-rose-700 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>Keluar dari Akun Ini</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
+                Autentikasi Terpadu SIMM
+              </p>
+              <h2 className="text-xl font-extrabold text-slate-900 mt-0.5">
+                Selamat Datang
+              </h2>
+              <p className="text-xs text-slate-500 leading-relaxed mt-1">
+                Masukkan kredensial akun resmi madrasah untuk mengelola konten aplikasi dan portal akademik.
+              </p>
+            </div>
+
+            {errorMsg && (
+              <div
+                role="alert"
+                className="rounded-2xl bg-rose-50 border border-rose-200 px-3.5 py-3 text-xs text-rose-700 flex items-start gap-2.5"
+              >
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Username / NISN / NIP
+                </label>
+                <div className="min-h-[48px] rounded-2xl border border-slate-200 bg-slate-50 flex items-center focus-within:bg-white focus-within:border-[#0B2038] focus-within:ring-2 focus-within:ring-[#0B2038]/15 transition-all">
+                  <div className="pl-3.5 pr-1 text-slate-400">
+                    <User className="w-4 h-4 text-slate-500" />
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    value={username}
+                    onChange={(e) => {
+                      setUsername(e.target.value);
+                      setErrorMsg(null);
+                    }}
+                    placeholder="Contoh: admin"
+                    className="w-full bg-transparent px-2.5 py-3 text-slate-900 placeholder-slate-400 text-base focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Kata Sandi (Password)
+                </label>
+                <div className="min-h-[48px] rounded-2xl border border-slate-200 bg-slate-50 flex items-center focus-within:bg-white focus-within:border-[#0B2038] focus-within:ring-2 focus-within:ring-[#0B2038]/15 transition-all">
+                  <div className="pl-3.5 pr-1 text-slate-400">
+                    <Lock className="w-4 h-4 text-slate-500" />
+                  </div>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setErrorMsg(null);
+                    }}
+                    placeholder="Masukkan kata sandi"
+                    className="w-full bg-transparent px-2.5 py-3 text-slate-900 placeholder-slate-400 text-base focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 active:text-slate-900 cursor-pointer"
+                    aria-label="Toggle password visibility"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full min-h-[50px] px-4 rounded-2xl bg-[#0B2038] active:scale-[0.99] text-white font-bold text-sm tracking-wide shadow-md shadow-slate-900/15 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>{loading ? 'Memverifikasi...' : 'Masuk ke Sistem'}</span>
+              </button>
+            </form>
+
+            {/* Pilih Akun Cepat Khusus Layar Sentuh */}
+            <div className="pt-4 border-t border-slate-100">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+                Pilih Cepat Akun Resmi
+              </p>
+              <div className="space-y-2">
+                {DEMO_SHORTCUTS.map((item) => {
+                  const isActive = selectedRole === item.role;
+                  return (
+                    <button
+                      key={item.role}
+                      type="button"
+                      onClick={() => quickSelectAccount(item)}
+                      className={`w-full min-h-[48px] px-3.5 py-2 rounded-2xl text-left transition-all cursor-pointer border flex items-center justify-between gap-3 ${
+                        isActive
+                          ? 'bg-sky-50 border-sky-500 text-[#0B2038]'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 active:bg-slate-100'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold truncate">{item.label}</p>
+                        <p className="text-[11px] text-slate-500">Username: {item.user}</p>
+                      </div>
+                      <span
+                        className={`text-[11px] font-bold shrink-0 ${
+                          isActive ? 'text-sky-700' : 'text-slate-400'
+                        }`}
+                      >
+                        {isActive ? 'Terpilih' : 'Pakai'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-5 space-y-3 text-center">
+            <p className="text-[11px] text-slate-500 leading-relaxed px-2">
+              Akses terbatas untuk Admin, Kepala Madrasah, dan Wali Kelas. Sesi tersimpan aman di perangkat.
+            </p>
+            <button
+              type="button"
+              onClick={handleBackToWebsite}
+              className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-white text-slate-700 text-xs font-bold inline-flex items-center justify-center gap-2 active:bg-slate-50 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Kembali ke Website Resmi Madrasah</span>
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // TAMPILAN KHUSUS LAPTOP / PC (Widescreen Split-Screen Dark Glassmorphic)
   return (
     <div
       className={`min-h-screen bg-[#0A1A2F] text-white flex items-center justify-center relative overflow-hidden font-sans bg-cover bg-center ${
@@ -95,10 +321,10 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
       <div className="absolute bottom-10 -right-48 w-96 h-96 bg-cyan-500/10 rounded-full blur-[140px] pointer-events-none" />
 
       <div className="max-w-[1240px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center relative z-10">
-        {/* KOLOM KIRI (Di bawah form pada layar HP Android/iOS, di kiri pada Laptop) */}
+        {/* KOLOM KIRI (Laptop/PC) */}
         <div className="lg:col-span-7 flex flex-col justify-center order-2 lg:order-1">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0F2A4A] border border-sky-500/30 text-sky-300 text-xs font-semibold w-fit mb-5 shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#0F2A4A] border border-sky-500/30 text-sky-300 text-xs font-semibold w-fit mb-5 shadow-xs">
+            <ShieldCheck className="w-4 h-4 text-sky-400" />
             <span>PUSAT LOGIN ADMIN UPDATE APLIKASI &amp; PORTAL AKADEMIK</span>
           </div>
 
@@ -157,10 +383,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
           <div className="flex flex-wrap items-center justify-between gap-4 max-w-xl">
             <button
               type="button"
-              onClick={() => {
-                if (onClose) onClose();
-                setActiveRole('publik');
-              }}
+              onClick={handleBackToWebsite}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-amber-500/30 bg-amber-950/25 hover:bg-amber-900/40 text-amber-300 text-xs font-bold transition-colors cursor-pointer shadow-2xs"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -174,7 +397,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
           </div>
         </div>
 
-        {/* KOLOM KANAN: FORM LOGIN (Langsung muncul paling atas saat dibuka di Android/iOS) */}
+        {/* KOLOM KANAN: FORM LOGIN DESKTOP */}
         <div className="lg:col-span-5 order-1 lg:order-2">
           <div className="rounded-3xl bg-[#0D2138]/55 border border-sky-500/40 p-6 sm:p-8 shadow-2xl backdrop-blur-md relative overflow-hidden">
             <div className="flex items-center gap-3.5 mb-5 pb-4 border-b border-sky-500/20">
@@ -232,7 +455,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
               </div>
             )}
 
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-950/40 border border-amber-500/30 text-amber-300 text-[11px] font-bold tracking-wide mb-3">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-950/40 border border-amber-500/30 text-amber-300 text-[11px] font-bold tracking-wide mb-3">
               <UserCheck className="w-3.5 h-3.5" />
               <span>AUTENTIKASI TERPADU SIMM</span>
             </div>

@@ -25,6 +25,19 @@ const ALL_MENUS: { id: RoleId; label: string; icon: React.ComponentType<{ classN
 
 const PUBLIC_ROLES: RoleId[] = ['publik', 'ppdb', 'login'];
 
+const ROLE_TITLES: Record<RoleId, string> = {
+  publik: 'Website Resmi Sekolah',
+  login: "Portal Login Admin & Syafi'iyahCBT",
+  ppdb: 'Portal PPDB Online 2027/2028',
+  kepala_sekolah: 'Kepala Sekolah (Dashboard)',
+  tata_usaha: 'Admin Update Aplikasi & TU',
+  guru_piket: 'Guru Piket Harian',
+  wali_kelas: 'Portal Wali Kelas & E-Rapor',
+  guru_mapel: 'Portal Guru Mata Pelajaran',
+  orang_tua: 'Portal Wali Santri / Orang Tua',
+  siswa: 'Portal Siswa & CBT',
+};
+
 export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
     activeRole,
@@ -152,6 +165,10 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
   }
 
   const activeRoleMeta = ALL_MENUS.find((m) => m.id === activeRole);
+  const activeRoleTitle =
+    activeRoleMeta?.label.replace(/^\d+\.\s*/, '') ||
+    ROLE_TITLES[activeRole] ||
+    sekolahInfo.nama_madrasah;
 
   // 2. Tampilan Ruang Kerja Internal (Sidebar Kiri di Laptop lg:, Bottom Tab Bar App di Android/iOS < lg)
   return (
@@ -172,7 +189,7 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
             </button>
             <div className="min-w-0">
               <span className="font-bold text-sm tracking-tight block truncate">
-                {activeRoleMeta?.label.replace(/^\d+\.\s*/, '') || sekolahInfo.nama_madrasah}
+                {activeRoleTitle}
               </span>
               {currentUser && (
                 <span className="text-[11px] text-sky-300 block truncate">
@@ -323,7 +340,7 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
               <span className="text-slate-400">Portal SIMM</span>
               <span className="text-slate-300">/</span>
               <span className="font-bold text-[#0F2C4A]">
-                {activeRoleMeta?.label.replace(/^\d+\.\s*/, '')}
+                {activeRoleTitle}
               </span>
             </div>
             <div className="flex items-center gap-3">

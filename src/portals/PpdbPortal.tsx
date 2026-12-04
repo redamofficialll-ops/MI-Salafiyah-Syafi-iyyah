@@ -14,10 +14,27 @@ import {
   Upload,
 } from 'lucide-react';
 import { getToneForPpdb, StatusBadge } from '../components/ui/StatusBadge';
-import { DeviceModeSwitcher } from '../components/DeviceModeSwitcher';
 import { useSimm } from '../context/SimmContext';
 import { PpdbPendaftar } from '../types/simm';
 import { formatTanggalId } from '../utils/helpers';
+
+function hitungUsiaDariTanggalLahir(isoDate: string): string {
+  if (!isoDate) return '';
+  const birth = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(birth.getTime())) return '';
+  const now = new Date();
+  let years = now.getFullYear() - birth.getFullYear();
+  let months = now.getMonth() - birth.getMonth();
+  if (now.getDate() < birth.getDate()) {
+    months -= 1;
+  }
+  if (months < 0) {
+    years -= 1;
+    months += 12;
+  }
+  if (years < 0) return '';
+  return months > 0 ? `${years} Tahun ${months} Bulan` : `${years} Tahun`;
+}
 
 export const PpdbPortal: React.FC = () => {
   const {
@@ -34,10 +51,10 @@ export const PpdbPortal: React.FC = () => {
   // Form PPDB state
   const [gelombangId, setGelombangId] = useState<string>(ppdbGelombang[0]?.id ?? 'gel-1');
   const [namaLengkap, setNamaLengkap] = useState('');
-  const [nik, setNik] = useState('');
   const [jenisKelamin, setJenisKelamin] = useState<'L' | 'P'>('L');
   const [tempatLahir, setTempatLahir] = useState('');
   const [tanggalLahir, setTanggalLahir] = useState('2020-04-10');
+  const [usia, setUsia] = useState(() => hitungUsiaDariTanggalLahir('2020-04-10'));
   const [asalTkRa, setAsalTkRa] = useState('');
   const [namaAyah, setNamaAyah] = useState('');
   const [namaIbu, setNamaIbu] = useState('');
@@ -46,42 +63,74 @@ export const PpdbPortal: React.FC = () => {
   const [jalurPilihan, setJalurPilihan] = useState('Tahfidz & Prestasi');
   const [berkasAkta, setBerkasAkta] = useState('');
   const [berkasKk, setBerkasKk] = useState('');
+  const [berkasKtpOrtu, setBerkasKtpOrtu] = useState('');
+  const [berkasIjazah, setBerkasIjazah] = useState('');
   const [berkasFoto, setBerkasFoto] = useState('');
+  const [berkasBuktiBayar, setBerkasBuktiBayar] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [submittedReg, setSubmittedReg] = useState<PpdbPendaftar | null>(null);
 
   // Cek Status PPDB
   const [searchQuery, setSearchQuery] = useState('PPDB-2027-0041');
   const [hasSearched, setHasSearched] = useState(true);
+  const [remoteLookup, setRemoteLookup] = useState<Partial<PpdbPendaftar> | null>(null);
 
   const handleSubmitPpdb = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!namaLengkap.trim() || !nik.trim() || !asalTkRa.trim() || !namaAyah.trim() || !noHpOrtu.trim()) {
-      setFormError('Mohon lengkapi nama calon siswa, NIK, asal TK/RA, nama ayah, dan nomor WhatsApp orang tua.');
+    if (
+      !namaLengkap.trim() ||
+      !asalTkRa.trim() ||
+      !tempatLahir.trim() ||
+      !tanggalLahir.trim() ||
+      !usia.trim() ||
+      !alamat.trim() ||
+      !namaAyah.trim() ||
+      !namaIbu.trim() ||
+      !noHpOrtu.trim()
+    ) {
+      setFormError(
+        'Mohon lengkapi seluruh data calon siswa dan orang tua (Nama Lengkap, Asal Sekolah, Tempat & Tanggal Lahir, Usia, Alamat Tinggal, Nama Ayah Kandung, Nama Ibu Kandung, dan Nomor WhatsApp Orang Tua).'
+      );
       return;
     }
+    if (
+      !berkasAkta ||
+      !berkasKk ||
+      !berkasKtpOrtu ||
+      !berkasFoto ||
+      !berkasBuktiBayar
+    ) {
+      setFormError(
+        'Mohon unggah seluruh berkas wajib: Fotokopi Akta Kelahiran, Kartu Keluarga (KK), KTP Orangtua (Ayah & Ibu), Pas Foto 3x4 cm, dan Bukti Pembayaran biaya pendaftaran (Rp150.000,00).'
+      );
+      return;
+    }
+
     setFormError(null);
     const created = daftarPpdbOnline({
       gelombang_id: gelombangId,
       nama_lengkap: namaLengkap.trim(),
-      nik: nik.trim(),
+      nik: '-',
       jenis_kelamin: jenisKelamin,
-      tempat_lahir: tempatLahir.trim() || 'Sleman',
+      tempat_lahir: tempatLahir.trim(),
       tanggal_lahir: tanggalLahir,
+      usia: usia.trim(),
       asal_tk_ra: asalTkRa.trim(),
       nama_ayah: namaAyah.trim(),
-      nama_ibu: namaIbu.trim() || '-',
+      nama_ibu: namaIbu.trim(),
       no_hp_ortu: noHpOrtu.trim(),
-      alamat: alamat.trim() || 'Sleman, D.I. Yogyakarta',
-      berkas_akta: berkasAkta || 'akta_kelahiran_calon.pdf',
-      berkas_kk: berkasKk || 'kartu_keluarga.pdf',
-      berkas_foto: berkasFoto || 'pas_foto_3x4.jpg',
+      alamat: alamat.trim(),
+      berkas_akta: berkasAkta,
+      berkas_kk: berkasKk,
+      berkas_ktp_ortu: berkasKtpOrtu,
+      berkas_ijazah: berkasIjazah || undefined,
+      berkas_foto: berkasFoto,
+      berkas_bukti_bayar: berkasBuktiBayar,
       jalur_pilihan: jalurPilihan,
     });
     setSubmittedReg(created);
     setSearchQuery(created.no_registrasi);
     setNamaLengkap('');
-    setNik('');
     setTempatLahir('');
     setAsalTkRa('');
     setNamaAyah('');
@@ -90,14 +139,22 @@ export const PpdbPortal: React.FC = () => {
     setAlamat('');
     setBerkasAkta('');
     setBerkasKk('');
+    setBerkasKtpOrtu('');
+    setBerkasIjazah('');
     setBerkasFoto('');
+    setBerkasBuktiBayar('');
   };
 
-  const hasilCek = ppdbPendaftar.find(
+  const trimmedQuery = searchQuery.trim();
+  const digitsQuery = trimmedQuery.replace(/[^0-9]/g, '');
+  const localHasilCek = ppdbPendaftar.find(
     (p) =>
-      p.no_registrasi.toLowerCase() === searchQuery.trim().toLowerCase() ||
-      p.nik.trim() === searchQuery.trim()
+      p.no_registrasi.toLowerCase() === trimmedQuery.toLowerCase() ||
+      (p.nik && p.nik !== '-' && p.nik.trim() === trimmedQuery) ||
+      p.no_hp_ortu.trim() === trimmedQuery ||
+      (digitsQuery.length >= 8 && p.no_hp_ortu.replace(/[^0-9]/g, '') === digitsQuery)
   );
+  const hasilCek = localHasilCek ?? (remoteLookup as PpdbPendaftar | null);
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-[#F8FAFC] text-[#0F172A] flex flex-col pb-20 lg:pb-0">
@@ -116,7 +173,7 @@ export const PpdbPortal: React.FC = () => {
             </button>
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0 shadow-2xs">
               <img
-                src="/assets/aistudio/Dokumen_dari_Gilang_langgi07__ce34cc8e"
+                src={sekolahInfo.logo_url || '/assets/aistudio/Dokumen_dari_Gilang_langgi07__ce34cc8e'}
                 alt={`Logo ${sekolahInfo.nama_madrasah}`}
                 className="w-full h-full object-contain"
               />
@@ -298,10 +355,11 @@ export const PpdbPortal: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div>
                   <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                    Nama Lengkap Calon Siswa *
+                    Nama Lengkap *
                   </label>
                   <input
                     type="text"
+                    required
                     value={namaLengkap}
                     onChange={(e) => setNamaLengkap(e.target.value)}
                     placeholder="Contoh: Muhammad Fatih"
@@ -310,19 +368,20 @@ export const PpdbPortal: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                    NIK Anak (16 Digit) *
+                    Asal Sekolah (TK / RA / PAUD) *
                   </label>
                   <input
                     type="text"
-                    value={nik}
-                    onChange={(e) => setNik(e.target.value)}
-                    placeholder="340409xxxxxxxxxx"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] font-mono focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    required
+                    value={asalTkRa}
+                    onChange={(e) => setAsalTkRa(e.target.value)}
+                    placeholder="Contoh: RA Sunan Pandanaran"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                    Jenis Kelamin
+                    Jenis Kelamin *
                   </label>
                   <select
                     value={jenisKelamin}
@@ -338,39 +397,61 @@ export const PpdbPortal: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div>
                   <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                    Tempat Lahir
+                    Tempat Lahir *
                   </label>
                   <input
                     type="text"
+                    required
                     value={tempatLahir}
                     onChange={(e) => setTempatLahir(e.target.value)}
-                    placeholder="Sleman"
+                    placeholder="Contoh: Sleman"
                     className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                    Tanggal Lahir
+                    Tanggal Lahir *
                   </label>
                   <input
                     type="date"
+                    required
                     value={tanggalLahir}
-                    onChange={(e) => setTanggalLahir(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setTanggalLahir(val);
+                      const autoUsia = hitungUsiaDariTanggalLahir(val);
+                      if (autoUsia) setUsia(autoUsia);
+                    }}
                     className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                    Asal TK / RA *
+                    Usia *
                   </label>
                   <input
                     type="text"
-                    value={asalTkRa}
-                    onChange={(e) => setAsalTkRa(e.target.value)}
-                    placeholder="Contoh: RA Sunan Pandanaran"
+                    required
+                    value={usia}
+                    onChange={(e) => setUsia(e.target.value)}
+                    placeholder="Contoh: 6 Tahun 7 Bulan"
                     className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-slate-800 mb-1.5">
+                  Alamat Tinggal *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={alamat}
+                  onChange={(e) => setAlamat(e.target.value)}
+                  placeholder="Jalan, Dusun, RT/RW, Kecamatan, Kabupaten"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -380,21 +461,23 @@ export const PpdbPortal: React.FC = () => {
                   </label>
                   <input
                     type="text"
+                    required
                     value={namaAyah}
                     onChange={(e) => setNamaAyah(e.target.value)}
-                    placeholder="Nama lengkap ayah"
+                    placeholder="Nama lengkap ayah kandung"
                     className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                    Nama Ibu Kandung
+                    Nama Ibu Kandung *
                   </label>
                   <input
                     type="text"
+                    required
                     value={namaIbu}
                     onChange={(e) => setNamaIbu(e.target.value)}
-                    placeholder="Nama lengkap ibu"
+                    placeholder="Nama lengkap ibu kandung"
                     className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
@@ -403,7 +486,8 @@ export const PpdbPortal: React.FC = () => {
                     Nomor WhatsApp Orang Tua *
                   </label>
                   <input
-                    type="text"
+                    type="tel"
+                    required
                     value={noHpOrtu}
                     onChange={(e) => setNoHpOrtu(e.target.value)}
                     placeholder="0812-xxxx-xxxx"
@@ -412,70 +496,134 @@ export const PpdbPortal: React.FC = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                  Alamat Tempat Tinggal
-                </label>
-                <input
-                  type="text"
-                  value={alamat}
-                  onChange={(e) => setAlamat(e.target.value)}
-                  placeholder="Jalan, Dusun, RT/RW, Kecamatan, Kabupaten"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
-                />
-              </div>
+              {/* Unggah Berkas Persyaratan (6 Berkas) */}
+              <div className="pt-3 border-t border-slate-100 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p className="text-base font-bold text-[#0F172A]">
+                      Berkas yang Diunggah
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Unggah scan/foto dokumen yang jelas (format PDF, JPG, atau PNG).
+                    </p>
+                  </div>
+                  <div className="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                    <span className="font-semibold">Biaya Pendaftaran:</span>{' '}
+                    <span className="font-bold font-mono">Rp150.000,00</span>
+                  </div>
+                </div>
 
-              {/* Unggah Berkas */}
-              <div className="pt-2">
-                <p className="text-sm font-semibold text-slate-800 mb-3">
-                  Unggah Berkas Persyaratan (PDF / JPG)
-                </p>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <label className="flex items-center justify-between gap-2 p-3.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 hover:border-sky-500 cursor-pointer">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Upload className="w-4 h-4 text-sky-700 shrink-0" />
-                      <span className="text-sm text-slate-700 truncate">
-                        {berkasAkta || 'Pilih Akta Kelahiran'}
-                      </span>
-                    </div>
-                    <input
-                      type="file"
-                      className="hidden"
-                      onChange={(e) =>
-                        setBerkasAkta(e.target.files?.[0]?.name || 'akta_kelahiran.pdf')
-                      }
-                    />
-                  </label>
-                  <label className="flex items-center justify-between gap-2 p-3.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 hover:border-sky-500 cursor-pointer">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Upload className="w-4 h-4 text-sky-700 shrink-0" />
-                      <span className="text-sm text-slate-700 truncate">
-                        {berkasKk || 'Pilih Kartu Keluarga'}
-                      </span>
-                    </div>
-                    <input
-                      type="file"
-                      className="hidden"
-                      onChange={(e) =>
-                        setBerkasKk(e.target.files?.[0]?.name || 'kartu_keluarga.pdf')
-                      }
-                    />
-                  </label>
-                  <label className="flex items-center justify-between gap-2 p-3.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 hover:border-sky-500 cursor-pointer">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Upload className="w-4 h-4 text-sky-700 shrink-0" />
-                      <span className="text-sm text-slate-700 truncate">
-                        {berkasFoto || 'Pilih Pas Foto 3x4'}
-                      </span>
-                    </div>
-                    <input
-                      type="file"
-                      className="hidden"
-                      onChange={(e) =>
-                        setBerkasFoto(e.target.files?.[0]?.name || 'pas_foto_3x4.jpg')
-                      }
-                    />
-                  </label>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {[
+                    {
+                      key: 'akta',
+                      label: 'Fotokopi Akta Kelahiran *',
+                      hint: 'Scan / foto jelas akta kelahiran anak',
+                      accept: '.pdf,.jpg,.jpeg,.png',
+                      value: berkasAkta,
+                      required: true,
+                      onSelect: (name: string) => setBerkasAkta(name),
+                    },
+                    {
+                      key: 'kk',
+                      label: 'Fotokopi Kartu Keluarga (KK) *',
+                      hint: 'Scan / foto Kartu Keluarga terbaru',
+                      accept: '.pdf,.jpg,.jpeg,.png',
+                      value: berkasKk,
+                      required: true,
+                      onSelect: (name: string) => setBerkasKk(name),
+                    },
+                    {
+                      key: 'ktp_ortu',
+                      label: 'Fotokopi KTP Orangtua (Ayah dan Ibu) *',
+                      hint: 'Gabungan KTP Ayah & Ibu (PDF/JPG)',
+                      accept: '.pdf,.jpg,.jpeg,.png',
+                      value: berkasKtpOrtu,
+                      required: true,
+                      onSelect: (name: string) => setBerkasKtpOrtu(name),
+                    },
+                    {
+                      key: 'ijazah',
+                      label: 'Fotokopi Ijazah / Surat Keterangan',
+                      hint: 'Opsional (unggah jika sudah ada)',
+                      accept: '.pdf,.jpg,.jpeg,.png',
+                      value: berkasIjazah,
+                      required: false,
+                      onSelect: (name: string) => setBerkasIjazah(name),
+                    },
+                    {
+                      key: 'foto',
+                      label: 'Pas Foto ukuran 3x4 cm *',
+                      hint: 'Foto formal latar belakang merah/biru',
+                      accept: '.jpg,.jpeg,.png,.pdf',
+                      value: berkasFoto,
+                      required: true,
+                      onSelect: (name: string) => setBerkasFoto(name),
+                    },
+                    {
+                      key: 'bukti_bayar',
+                      label: 'Bukti Pembayaran (Rp150.000,00) *',
+                      hint: 'Struk transfer / kuitansi resmi Rp150.000,00',
+                      accept: '.pdf,.jpg,.jpeg,.png',
+                      value: berkasBuktiBayar,
+                      required: true,
+                      onSelect: (name: string) => setBerkasBuktiBayar(name),
+                    },
+                  ].map((doc) => (
+                    <label
+                      key={doc.key}
+                      className={`flex flex-col justify-between gap-2 p-3.5 rounded-xl border border-dashed cursor-pointer transition-colors ${
+                        doc.value
+                          ? 'border-emerald-400 bg-emerald-50/60'
+                          : 'border-slate-300 bg-slate-50/70 hover:border-sky-500'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="block text-xs font-bold text-slate-800 leading-snug">
+                            {doc.label}
+                          </span>
+                          <span className="block text-[11px] text-slate-500 mt-0.5">
+                            {doc.hint}
+                          </span>
+                        </div>
+                        <span
+                          className={`shrink-0 px-2 py-0.5 rounded text-[10px] font-bold ${
+                            doc.value
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : doc.required
+                              ? 'bg-sky-100 text-sky-800'
+                              : 'bg-slate-200 text-slate-700'
+                          }`}
+                        >
+                          {doc.value ? 'Terpilih' : doc.required ? 'Wajib' : 'Jika Ada'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-1 text-xs font-medium text-slate-700 min-w-0">
+                        <Upload
+                          className={`w-4 h-4 shrink-0 ${
+                            doc.value ? 'text-emerald-700' : 'text-sky-700'
+                          }`}
+                        />
+                        <span className="truncate">
+                          {doc.value || 'Pilih file untuk diunggah...'}
+                        </span>
+                      </div>
+
+                      <input
+                        type="file"
+                        accept={doc.accept}
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            doc.onSelect(file.name);
+                          }
+                        }}
+                      />
+                    </label>
+                  ))}
                 </div>
               </div>
 
@@ -498,14 +646,27 @@ export const PpdbPortal: React.FC = () => {
             <div>
               <h2 className="text-xl font-bold text-[#0F172A]">Cek Status Seleksi & Cetak Bukti Registrasi</h2>
               <p className="text-sm text-slate-500 mt-1">
-                Ketik Nomor Registrasi PPDB (contoh: PPDB-2027-0041) atau NIK calon siswa yang didaftarkan.
+                Ketik Nomor Registrasi PPDB (contoh: PPDB-2027-0041) atau Nomor WhatsApp Orang Tua yang didaftarkan.
               </p>
             </div>
 
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 setHasSearched(true);
+                try {
+                  const res = await fetch('/api/public/ppdb-lookup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: searchQuery.trim() }),
+                  });
+                  if (res.ok) {
+                    const data = (await res.json()) as { item?: Partial<PpdbPendaftar> | null };
+                    setRemoteLookup(data.item ?? null);
+                  }
+                } catch {
+                  // Abaikan
+                }
               }}
               className="flex flex-col sm:flex-row gap-3"
             >
@@ -514,8 +675,11 @@ export const PpdbPortal: React.FC = () => {
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Masukkan Nomor Registrasi atau NIK..."
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setRemoteLookup(null);
+                  }}
+                  placeholder="Masukkan Nomor Registrasi atau No. WhatsApp..."
                   className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>
@@ -535,6 +699,7 @@ export const PpdbPortal: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setSearchQuery(p.no_registrasi);
+                    setRemoteLookup(null);
                     setHasSearched(true);
                   }}
                   className="font-mono underline hover:text-[#0F172A] cursor-pointer"
@@ -573,12 +738,15 @@ export const PpdbPortal: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
                   <div>
-                    <p className="text-slate-500">NIK Calon Siswa</p>
-                    <p className="font-semibold text-[#0F172A] font-mono">{hasilCek.nik}</p>
+                    <p className="text-slate-500">Asal Sekolah</p>
+                    <p className="font-semibold text-[#0F172A]">{hasilCek.asal_tk_ra}</p>
                   </div>
                   <div>
-                    <p className="text-slate-500">Asal TK / RA</p>
-                    <p className="font-semibold text-[#0F172A]">{hasilCek.asal_tk_ra}</p>
+                    <p className="text-slate-500">Usia &amp; Jenis Kelamin</p>
+                    <p className="font-semibold text-[#0F172A]">
+                      {hasilCek.usia || '-'} ·{' '}
+                      {hasilCek.jenis_kelamin === 'P' ? 'Perempuan' : 'Laki-laki'}
+                    </p>
                   </div>
                   <div>
                     <p className="text-slate-500">Jalur Pilihan</p>
@@ -587,12 +755,16 @@ export const PpdbPortal: React.FC = () => {
                   <div>
                     <p className="text-slate-500">Nama Orang Tua</p>
                     <p className="font-semibold text-[#0F172A]">
-                      {hasilCek.nama_ayah} / {hasilCek.nama_ibu}
+                      {hasilCek.nama_ayah
+                        ? `${hasilCek.nama_ayah} & ${hasilCek.nama_ibu}`
+                        : 'Terdata di Panitia'}
                     </p>
                   </div>
                   <div>
-                    <p className="text-slate-500">No. WhatsApp</p>
-                    <p className="font-semibold text-[#0F172A] font-mono">{hasilCek.no_hp_ortu}</p>
+                    <p className="text-slate-500">No. WhatsApp Orang Tua</p>
+                    <p className="font-semibold text-[#0F172A] font-mono">
+                      {hasilCek.no_hp_ortu || 'Terdaftar'}
+                    </p>
                   </div>
                   <div>
                     <p className="text-slate-500">Tanggal Mendaftar</p>
@@ -611,7 +783,7 @@ export const PpdbPortal: React.FC = () => {
               </div>
             ) : (
               <div className="rounded-xl border border-slate-200 p-6 text-sm text-slate-500 text-center">
-                Data pendaftaran tidak ditemukan. Pastikan Nomor Registrasi atau NIK yang diketik sudah sesuai.
+                Data pendaftaran tidak ditemukan. Pastikan Nomor Registrasi atau Nomor WhatsApp yang diketik sudah sesuai.
               </div>
             )}
           </div>
@@ -726,7 +898,7 @@ export const PpdbPortal: React.FC = () => {
                   {
                     step: '01',
                     title: 'Pendaftaran & Unggah Berkas Online',
-                    desc: 'Orang tua mengisi formulir identitas siswa dan mengunggah scan Akta Kelahiran, KK, serta Pas Foto.',
+                    desc: 'Orang tua mengisi formulir lengkap serta mengunggah Fotokopi Akta Kelahiran, KK, KTP Orangtua (Ayah & Ibu), Ijazah/Surat Keterangan (jika ada), Pas Foto 3x4 cm, dan Bukti Pembayaran biaya pendaftaran (Rp150.000,00).',
                   },
                   {
                     step: '02',

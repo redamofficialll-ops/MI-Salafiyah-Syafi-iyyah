@@ -85,6 +85,7 @@ export interface PpdbPendaftar {
   jenis_kelamin: 'L' | 'P';
   tempat_lahir: string;
   tanggal_lahir: string;
+  usia?: string;
   asal_tk_ra: string;
   nama_ayah: string;
   nama_ibu: string;
@@ -92,7 +93,10 @@ export interface PpdbPendaftar {
   alamat: string;
   berkas_akta: string;
   berkas_kk: string;
+  berkas_ktp_ortu?: string;
+  berkas_ijazah?: string;
   berkas_foto: string;
+  berkas_bukti_bayar?: string;
   jalur_pilihan: string;
   nilai_observasi?: number;
   status_seleksi: PpdbStatus;

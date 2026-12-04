@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   INITIAL_ABSENSI,
   INITIAL_ACCOUNTS,
@@ -69,9 +69,47 @@ import {
   TahunAjaran,
 } from '../types/simm';
 import { buatDeskripsiCapaian, hitungNilaiAkhir, hitungPredikat } from '../utils/helpers';
+import {
+  getInMemoryGoogleSheetsToken,
+  initGoogleSheetsAuthListener,
+  signInWithGoogleSheets,
+  signOutGoogleSheets,
+  writeAllPpdbToSpreadsheet,
+} from '../lib/ppdbGoogleSheets';
 
-const STORAGE_KEY = 'simm_syafiiyah_v3';
-const AUTH_STORAGE_KEY = 'simm_auth_session_v2';
+export interface PpdbSheetsConfigState {
+  spreadsheetId: string;
+  spreadsheetTitle: string;
+  sheetName: string;
+  gelombangSheetName: string;
+  autoSyncEnabled: boolean;
+  lastSyncedAt?: string;
+  appsScriptUrl?: string;
+  appsScriptAutoSync?: boolean;
+  lastAppsScriptSyncAt?: string;
+  lastAppsScriptError?: string;
+}
+
+export interface PpdbIntegrationStatusData {
+  ok: boolean;
+  supabaseConfigured: boolean;
+  supabaseReady?: boolean;
+  supabaseStatus?: 'ready' | 'missing_table' | 'invalid_key' | 'not_configured' | 'error';
+  supabaseMessage?: string;
+  supabaseTable: string;
+  supabaseGelombangTable?: string;
+  lastSupabaseSyncAt?: string;
+  lastSupabaseSyncError?: string;
+  sheetsConfig: PpdbSheetsConfigState;
+}
+
+const LEGACY_STORAGE_KEYS = [
+  'simm_syafiiyah_v3',
+  'simm_auth_session_v2',
+  'simm_gsheets_config_v1',
+  'simm_supabase_config_v1',
+  'simm_supabase_backup_meta_v1',
+];
 
 interface PersistedState {
   sekolahInfo: SekolahInfo;
@@ -131,44 +169,23 @@ const buildDefaultPersistedState = (): PersistedState => ({
   pilarProgramList: INITIAL_PILAR_PROGRAM,
 });
 
-const getInitialPersistedState = (): PersistedState => {
+const mergeServerPersistedState = (raw: Partial<PersistedState>): PersistedState => {
   const defaults = buildDefaultPersistedState();
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<PersistedState>;
-      return {
-        ...defaults,
-        ...parsed,
-        sekolahInfo: {
-          ...defaults.sekolahInfo,
-          ...(parsed.sekolahInfo ?? {}),
-        },
-        accounts: parsed.accounts?.length ? parsed.accounts : defaults.accounts,
-        karyaList: parsed.karyaList ?? defaults.karyaList,
-        prestasiList: parsed.prestasiList ?? defaults.prestasiList,
-        galeriList: parsed.galeriList ?? defaults.galeriList,
-        fasilitasList: parsed.fasilitasList ?? defaults.fasilitasList,
-        dokumenList: parsed.dokumenList ?? defaults.dokumenList,
-        pilarProgramList: parsed.pilarProgramList ?? defaults.pilarProgramList,
-      };
-    }
-  } catch {
-    // Abaikan galat pembacaan cache peramban
-  }
-  return defaults;
-};
-
-const getInitialAuthSession = (): AuthSession | null => {
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    if (raw) {
-      return JSON.parse(raw) as AuthSession;
-    }
-  } catch {
-    // Abaikan galat cache sesi
-  }
-  return null;
+  return {
+    ...defaults,
+    ...raw,
+    sekolahInfo: {
+      ...defaults.sekolahInfo,
+      ...(raw.sekolahInfo ?? {}),
+    },
+    accounts: raw.accounts?.length ? raw.accounts : defaults.accounts,
+    karyaList: raw.karyaList ?? defaults.karyaList,
+    prestasiList: raw.prestasiList ?? defaults.prestasiList,
+    galeriList: raw.galeriList ?? defaults.galeriList,
+    fasilitasList: raw.fasilitasList ?? defaults.fasilitasList,
+    dokumenList: raw.dokumenList ?? defaults.dokumenList,
+    pilarProgramList: raw.pilarProgramList ?? defaults.pilarProgramList,
+  };
 };
 
 interface SimmContextValue extends PersistedState {
@@ -178,19 +195,19 @@ interface SimmContextValue extends PersistedState {
   loginWithCredentials: (
     username: string,
     password: string
-  ) => { ok: boolean; user?: AuthSession; error?: string };
+  ) => Promise<{ ok: boolean; user?: AuthSession; error?: string }>;
   logoutAccount: () => void;
   ubahPasswordAkun: (
     userId: string,
     oldPassword: string,
     newPassword: string
-  ) => { ok: boolean; message: string };
-  toggleStatusAkun: (userId: string) => void;
+  ) => Promise<{ ok: boolean; message: string }>;
+  toggleStatusAkun: (userId: string) => Promise<void>;
   state: PersistedState;
   setState: React.Dispatch<React.SetStateAction<PersistedState>>;
   toastMessage: string | null;
   showToast: (msg: string) => void;
-  resetDemoData: () => void;
+  resetDemoData: () => Promise<void>;
   menuDrawerOpen: boolean;
   setMenuDrawerOpen: (open: boolean) => void;
 
@@ -198,9 +215,74 @@ interface SimmContextValue extends PersistedState {
   daftarPpdbOnline: (
     data: Omit<PpdbPendaftar, 'id' | 'no_registrasi' | 'status_seleksi' | 'tanggal_daftar'>
   ) => PpdbPendaftar;
-  updateStatusPpdb: (id: string, status: PpdbStatus, catatan?: string) => void;
+  updateStatusPpdb: (
+    id: string,
+    status: PpdbStatus,
+    catatan?: string,
+    nilaiObservasi?: number
+  ) => void;
   terimaDanMasukKelas1: (pendaftarId: string, targetKelasId?: string) => Siswa | null;
   updatePpdbGelombang: (id: string, patch: Partial<Omit<PpdbGelombang, 'id'>>) => void;
+  ppdbIntegrationStatus: PpdbIntegrationStatusData | null;
+  googleSheetsConnected: boolean;
+  googleSheetsEmail: string;
+  sheetsAutoSyncConfirmedSession: boolean;
+  sheetsAutoSyncBusy: boolean;
+  sheetsAutoSyncError: string | null;
+  getPpdbIntegrationStatus: () => Promise<PpdbIntegrationStatusData | null>;
+  savePpdbSheetsConfig: (config: Partial<PpdbSheetsConfigState>) => Promise<boolean>;
+  connectGoogleSheetsAccount: () => Promise<{
+    accessToken: string;
+    email: string;
+    displayName: string;
+  }>;
+  disconnectGoogleSheetsAccount: () => Promise<void>;
+  enableSheetsAutoSyncSession: (spreadsheetIdOverride?: string) => Promise<boolean>;
+  disableSheetsAutoSync: () => Promise<void>;
+  syncAllPpdbToSheetsNow: (opts?: {
+    spreadsheetId?: string;
+    spreadsheetTitle?: string;
+    sheetName?: string;
+    gelombangSheetName?: string;
+    enableAutoSync?: boolean;
+  }) => Promise<{
+    updatedPendaftarRows: number;
+    updatedGelombangRows: number;
+    resolvedSheetName: string;
+    resolvedGelombangSheetName: string;
+    lastSyncedAt: string;
+  }>;
+  syncPpdbWithSupabase: (direction: 'push' | 'pull' | 'two_way') => Promise<{
+    ok: boolean;
+    pushedCount?: number;
+    pulledCount?: number;
+    gelombangPushedCount?: number;
+    gelombangPulledCount?: number;
+    error?: string;
+  }>;
+  importPpdbFromSheets: (
+    items: Array<Partial<PpdbPendaftar>>,
+    gelombangItems?: Array<Partial<PpdbGelombang>>
+  ) => Promise<{
+    ok: boolean;
+    importedCount?: number;
+    gelombangImportedCount?: number;
+    supabaseSynced?: boolean;
+    error?: string;
+  }>;
+  syncPpdbWithAppsScript: (opts: {
+    action: 'ping' | 'connect_and_push' | 'push' | 'pull' | 'two_way';
+    appsScriptUrl?: string;
+  }) => Promise<{
+    ok: boolean;
+    updatedPendaftar?: number;
+    updatedGelombang?: number;
+    pulledPendaftar?: number;
+    pulledGelombang?: number;
+    supabaseSynced?: boolean;
+    sheetsConfig?: PpdbSheetsConfigState;
+    error?: string;
+  }>;
 
   // CMS Update Seluruh Aplikasi & Website
   updateSekolahInfo: (patch: Partial<SekolahInfo>) => void;
@@ -287,9 +369,20 @@ interface SimmContextValue extends PersistedState {
 const SimmContext = createContext<SimmContextValue | null>(null);
 
 export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<PersistedState>(getInitialPersistedState);
+  const [state, setStateRaw] = useState<PersistedState>(buildDefaultPersistedState);
+  const stateRef = useRef<PersistedState>(state);
+  const [mutationTick, setMutationTick] = useState(0);
+  const pendingMutationRef = useRef(false);
+  const serverVersionRef = useRef(0);
+  const clientIdRef = useRef<string>(
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `client-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+  );
+  const broadcastRef = useRef<BroadcastChannel | null>(null);
 
-  const [currentUser, setCurrentUser] = useState<AuthSession | null>(getInitialAuthSession);
+  const [currentUser, setCurrentUser] = useState<AuthSession | null>(null);
+  const authTokenRef = useRef<string | null>(null);
   const [activeRole, setActiveRole] = useState<RoleId>('publik');
   const [deviceMode, setDeviceModeState] = useState<DeviceViewMode>(() => getSavedDeviceViewMode());
   const [windowWidth, setWindowWidth] = useState<number>(() =>
@@ -313,35 +406,226 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
 
+  // State Integrasi & Sinkronisasi Otomatis PPDB (Global di Context)
+  const [ppdbIntegrationStatus, setPpdbIntegrationStatus] =
+    useState<PpdbIntegrationStatusData | null>(null);
+  const [googleSheetsConnected, setGoogleSheetsConnected] = useState<boolean>(() =>
+    Boolean(getInMemoryGoogleSheetsToken())
+  );
+  const [googleSheetsEmail, setGoogleSheetsEmail] = useState<string>('');
+  const [sheetsAutoSyncConfirmedSession, setSheetsAutoSyncConfirmedSession] =
+    useState<boolean>(false);
+  const [sheetsAutoSyncBusy, setSheetsAutoSyncBusy] = useState<boolean>(false);
+  const [sheetsAutoSyncError, setSheetsAutoSyncError] = useState<string | null>(null);
+  const lastSyncedSheetsDigestRef = useRef<string>('');
+
+  const setState: React.Dispatch<React.SetStateAction<PersistedState>> = useCallback((updater) => {
+    pendingMutationRef.current = true;
+    setStateRaw((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      stateRef.current = next;
+      return next;
+    });
+    setMutationTick((t) => t + 1);
+  }, []);
+
+  const fetchLatestFromServer = useCallback(
+    async (options?: { token?: string | null; force?: boolean }) => {
+      try {
+        const tokenToUse =
+          options && 'token' in options ? options.token : authTokenRef.current;
+        const headers: Record<string, string> = {};
+        if (tokenToUse) {
+          headers.Authorization = `Bearer ${tokenToUse}`;
+        }
+        const res = await fetch('/api/simm-state', { headers, cache: 'no-store' });
+        if (!res.ok) return;
+        const payload = (await res.json()) as {
+          version: number;
+          updatedAt: string;
+          data: Partial<PersistedState>;
+        };
+        if (!payload?.data) return;
+        if (
+          !options?.force &&
+          pendingMutationRef.current &&
+          payload.version <= serverVersionRef.current
+        ) {
+          return;
+        }
+        if (options?.force || payload.version > serverVersionRef.current) {
+          serverVersionRef.current = payload.version;
+          const merged = mergeServerPersistedState(payload.data);
+          stateRef.current = merged;
+          setStateRaw(merged);
+        }
+      } catch {
+        // Jaringan sementara tidak tersedia; akan sinkron kembali otomatis
+      }
+    },
+    []
+  );
+
+  // Bersihkan cache lama & sinkronisasi awal dari server
   useEffect(() => {
     try {
-      localStorage.removeItem('simm_gsheets_config_v1');
-      localStorage.removeItem('simm_supabase_config_v1');
-      localStorage.removeItem('simm_supabase_backup_meta_v1');
+      LEGACY_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
     } catch {
       // Abaikan
     }
-  }, []);
+    void fetchLatestFromServer({ force: true });
+  }, [fetchLatestFromServer]);
 
+  // Sinkronisasi Real-Time via Server-Sent Events (Android/iOS <-> Laptop/PC) + BroadcastChannel
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Abaikan jika kuota penyimpanan penuh
+    if (typeof window === 'undefined') return;
+
+    if (typeof BroadcastChannel !== 'undefined') {
+      const channel = new BroadcastChannel('simm_realtime_channel');
+      broadcastRef.current = channel;
+      channel.onmessage = (event) => {
+        const msg = event.data as {
+          type?: string;
+          version?: number;
+          sourceClientId?: string;
+        };
+        if (
+          msg?.type === 'state_updated' &&
+          msg.sourceClientId !== clientIdRef.current &&
+          (!msg.version || msg.version > serverVersionRef.current)
+        ) {
+          void fetchLatestFromServer();
+        }
+      };
     }
-  }, [state]);
 
-  useEffect(() => {
-    try {
-      if (currentUser) {
-        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(currentUser));
-      } else {
-        localStorage.removeItem(AUTH_STORAGE_KEY);
+    let eventSource: EventSource | null = null;
+    if (typeof EventSource !== 'undefined') {
+      eventSource = new EventSource('/api/simm-events');
+      eventSource.addEventListener('connected', (event) => {
+        try {
+          const data = JSON.parse((event as MessageEvent).data) as { version?: number };
+          if (data.version && data.version > serverVersionRef.current) {
+            void fetchLatestFromServer();
+          }
+        } catch {
+          // Abaikan
+        }
+      });
+      eventSource.addEventListener('state_updated', (event) => {
+        try {
+          const data = JSON.parse((event as MessageEvent).data) as {
+            version?: number;
+            sourceClientId?: string;
+          };
+          if (
+            data.sourceClientId !== clientIdRef.current &&
+            (!data.version || data.version > serverVersionRef.current)
+          ) {
+            void fetchLatestFromServer();
+          }
+        } catch {
+          // Abaikan
+        }
+      });
+    }
+
+    const checkVersionNow = async () => {
+      if (document.hidden) return;
+      try {
+        const res = await fetch('/api/health', { cache: 'no-store' });
+        if (!res.ok) return;
+        const info = (await res.json()) as { version?: number };
+        if (info.version && info.version > serverVersionRef.current) {
+          await fetchLatestFromServer();
+        }
+      } catch {
+        // Abaikan
       }
-    } catch {
-      // Abaikan jika gagal menulis sesi
+    };
+
+    const handleVisibilityOrFocus = () => {
+      if (!document.hidden) {
+        void checkVersionNow();
+      }
+    };
+
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    window.addEventListener('online', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    const pollTimer = window.setInterval(() => {
+      void checkVersionNow();
+    }, 5000);
+
+    return () => {
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      window.removeEventListener('online', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.clearInterval(pollTimer);
+      eventSource?.close();
+      broadcastRef.current?.close();
+      broadcastRef.current = null;
+    };
+  }, [fetchLatestFromServer]);
+
+  // Kirim setiap perubahan admin/staf ke server agar langsung tampil di semua perangkat
+  useEffect(() => {
+    if (mutationTick === 0) return;
+    if (!authTokenRef.current) {
+      pendingMutationRef.current = false;
+      return;
     }
-  }, [currentUser]);
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const token = authTokenRef.current;
+        if (!token) return;
+        const res = await fetch('/api/simm-state', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            data: stateRef.current,
+            sourceClientId: clientIdRef.current,
+          }),
+        });
+        if (res.status === 401) {
+          authTokenRef.current = null;
+          setCurrentUser(null);
+          setActiveRole('login');
+          showToast('Sesi login Anda telah berakhir. Silakan login kembali untuk menyimpan perubahan.');
+          return;
+        }
+        if (res.ok) {
+          const result = (await res.json()) as { version?: number };
+          if (result.version) {
+            serverVersionRef.current = Math.max(serverVersionRef.current, result.version);
+          }
+          broadcastRef.current?.postMessage({
+            type: 'state_updated',
+            version: result.version ?? serverVersionRef.current,
+            sourceClientId: clientIdRef.current,
+          });
+        }
+      } catch {
+        // Abaikan kegagalan jaringan sementara
+      } finally {
+        pendingMutationRef.current = false;
+      }
+    }, 150);
+
+    return () => window.clearTimeout(timer);
+  }, [mutationTick]);
+
+  // Sinkronkan judul tab peramban dengan nama madrasah terbaru
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (state.sekolahInfo.nama_madrasah) {
+      document.title = `${state.sekolahInfo.nama_madrasah} — Website Resmi, PPDB & Sistem Manajemen Madrasah`;
+    }
+  }, [state.sekolahInfo.nama_madrasah]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -353,99 +637,236 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => clearTimeout(timer);
   }, [toastMessage]);
 
-  const resetDemoData = () => {
-    localStorage.removeItem(STORAGE_KEY);
-    setState(buildDefaultPersistedState());
+  const resetDemoData = async () => {
+    const token = authTokenRef.current;
+    if (token) {
+      try {
+        const res = await fetch('/api/simm-state/reset', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ sourceClientId: clientIdRef.current }),
+        });
+        if (res.ok) {
+          const payload = (await res.json()) as {
+            version: number;
+            data: Partial<PersistedState>;
+          };
+          serverVersionRef.current = payload.version;
+          const merged = mergeServerPersistedState(payload.data);
+          stateRef.current = merged;
+          setStateRaw(merged);
+          broadcastRef.current?.postMessage({
+            type: 'state_updated',
+            version: payload.version,
+            sourceClientId: clientIdRef.current,
+          });
+          showToast('Seluruh data aplikasi & website berhasil dikembalikan ke kondisi awal di semua perangkat.');
+          return;
+        }
+      } catch {
+        // Jatuh ke reset lokal bila gagal menghubungi server
+      }
+    }
+    const defaults = buildDefaultPersistedState();
+    stateRef.current = defaults;
+    setStateRaw(defaults);
     showToast('Seluruh data aplikasi & website berhasil dikembalikan ke kondisi awal.');
   };
 
-  const loginWithCredentials: SimmContextValue['loginWithCredentials'] = (username, password) => {
-    const cleanUser = username.trim().toLowerCase();
-    const matched = state.accounts.find((acc) => acc.username.trim().toLowerCase() === cleanUser);
-    if (!matched) {
-      return { ok: false, error: 'Username / NISN / NIP tidak ditemukan dalam sistem.' };
-    }
-    if (!matched.aktif) {
-      return {
-        ok: false,
-        error: 'Akun ini sedang dinonaktifkan oleh Administrator. Hubungi Tata Usaha.',
+  const loginWithCredentials: SimmContextValue['loginWithCredentials'] = async (
+    username,
+    password
+  ) => {
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const payload = (await res.json()) as {
+        ok: boolean;
+        token?: string;
+        user?: AuthSession;
+        error?: string;
       };
+      if (!res.ok || !payload.ok || !payload.token || !payload.user) {
+        return { ok: false, error: payload.error ?? 'Username atau kata sandi tidak valid.' };
+      }
+
+      authTokenRef.current = payload.token;
+      setCurrentUser(payload.user);
+      setActiveRole(payload.user.role);
+      await fetchLatestFromServer({ token: payload.token, force: true });
+      void getPpdbIntegrationStatus();
+      showToast(`Selamat datang, ${payload.user.nama}! Anda masuk ke ${payload.user.jabatan}.`);
+      return { ok: true, user: payload.user };
+    } catch {
+      return { ok: false, error: 'Gagal menghubungi server autentikasi. Coba beberapa saat lagi.' };
     }
-    if (matched.password !== password) {
-      return { ok: false, error: 'Kata sandi salah. Periksa kembali password Anda.' };
-    }
-    const session: AuthSession = {
-      userId: matched.id,
-      username: matched.username,
-      nama: matched.nama,
-      jabatan: matched.jabatan,
-      role: matched.role,
-      loginAt: new Date().toISOString(),
-    };
-    setCurrentUser(session);
-    setActiveRole(session.role);
-    showToast(`Selamat datang, ${session.nama}! Anda masuk ke ${session.jabatan}.`);
-    return { ok: true, user: session };
   };
 
   const logoutAccount = () => {
+    authTokenRef.current = null;
+    pendingMutationRef.current = false;
     setCurrentUser(null);
+    setPpdbIntegrationStatus(null);
+    setSheetsAutoSyncConfirmedSession(false);
     setActiveRole('publik');
+    void fetchLatestFromServer({ token: null, force: true });
     showToast('Anda telah keluar dari sesi login.');
   };
 
-  const ubahPasswordAkun: SimmContextValue['ubahPasswordAkun'] = (
-    userId,
+  const ubahPasswordAkun: SimmContextValue['ubahPasswordAkun'] = async (
+    _userId,
     oldPassword,
     newPassword
   ) => {
-    const target = state.accounts.find((a) => a.id === userId);
-    if (!target) {
-      return { ok: false, message: 'Akun tidak ditemukan.' };
+    const token = authTokenRef.current;
+    if (!token) {
+      return { ok: false, message: 'Silakan login terlebih dahulu.' };
     }
-    if (target.password !== oldPassword) {
-      return { ok: false, message: 'Password lama tidak sesuai.' };
+    try {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ oldPassword, newPassword }),
+      });
+      const payload = (await res.json()) as { ok: boolean; message?: string };
+      if (!res.ok || !payload.ok) {
+        return { ok: false, message: payload.message ?? 'Gagal memperbarui kata sandi.' };
+      }
+      showToast('Kata sandi akun berhasil diperbarui di server.');
+      return { ok: true, message: payload.message ?? 'Kata sandi akun berhasil diperbarui.' };
+    } catch {
+      return { ok: false, message: 'Gagal menghubungi server saat mengubah kata sandi.' };
     }
-    if (newPassword.trim().length < 5) {
-      return { ok: false, message: 'Password baru minimal 5 karakter.' };
-    }
-    setState((prev) => ({
-      ...prev,
-      accounts: prev.accounts.map((a) =>
-        a.id === userId ? { ...a, password: newPassword.trim() } : a
-      ),
-    }));
-    showToast('Kata sandi akun berhasil diperbarui.');
-    return { ok: true, message: 'Kata sandi akun berhasil diperbarui.' };
   };
 
-  const toggleStatusAkun = (userId: string) => {
-    setState((prev) => ({
-      ...prev,
-      accounts: prev.accounts.map((a) => (a.id === userId ? { ...a, aktif: !a.aktif } : a)),
-    }));
-    showToast('Status aktif akun pengguna diperbarui.');
+  const toggleStatusAkun = async (userId: string) => {
+    const token = authTokenRef.current;
+    if (!token) {
+      showToast('Silakan login sebagai Admin terlebih dahulu.');
+      return;
+    }
+    try {
+      const res = await fetch('/api/auth/toggle-account', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ userId, sourceClientId: clientIdRef.current }),
+      });
+      if (res.status === 401 || res.status === 403) {
+        showToast('Sesi admin tidak valid atau izin tidak mencukupi. Silakan login kembali.');
+        return;
+      }
+      if (res.ok) {
+        const payload = (await res.json()) as {
+          version?: number;
+          accounts?: AppUserAccount[];
+        };
+        if (payload.version) {
+          serverVersionRef.current = Math.max(serverVersionRef.current, payload.version);
+        }
+        if (payload.accounts) {
+          setStateRaw((prev) => {
+            const next = { ...prev, accounts: payload.accounts! };
+            stateRef.current = next;
+            return next;
+          });
+        }
+        broadcastRef.current?.postMessage({
+          type: 'state_updated',
+          version: payload.version ?? serverVersionRef.current,
+          sourceClientId: clientIdRef.current,
+        });
+        showToast('Status aktif akun pengguna diperbarui di semua perangkat.');
+      }
+    } catch {
+      showToast('Gagal memperbarui status akun.');
+    }
   };
 
   const daftarPpdbOnline: SimmContextValue['daftarPpdbOnline'] = (data) => {
-    const seq = 45 + state.ppdbPendaftar.length;
-    const no_registrasi = `PPDB-2027-${String(seq).padStart(4, '0')}`;
+    const existingNumbers = stateRef.current.ppdbPendaftar
+      .map((p) => {
+        const match = String(p.no_registrasi || '').match(/(\d+)$/);
+        return match ? Number(match[1]) : 0;
+      })
+      .filter((n) => Number.isFinite(n));
+    const nextSeq = Math.max(45, ...existingNumbers) + 1;
+    const no_registrasi = `PPDB-2027-${String(nextSeq).padStart(4, '0')}`;
     const newItem: PpdbPendaftar = {
       ...data,
-      id: `p-${Date.now()}`,
+      id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       no_registrasi,
       status_seleksi: 'Menunggu Verifikasi',
       tanggal_daftar: TODAY_ISO,
     };
-    setState((prev) => ({
-      ...prev,
-      ppdbPendaftar: [newItem, ...prev.ppdbPendaftar],
-    }));
+    setStateRaw((prev) => {
+      const next = {
+        ...prev,
+        ppdbPendaftar: [newItem, ...prev.ppdbPendaftar],
+      };
+      stateRef.current = next;
+      return next;
+    });
+    void fetch('/api/public/ppdb', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...data, sourceClientId: clientIdRef.current }),
+    })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const payload = (await res.json()) as {
+          item?: PpdbPendaftar;
+          version?: number;
+        };
+        if (payload.version) {
+          serverVersionRef.current = Math.max(serverVersionRef.current, payload.version);
+        }
+        if (payload.item) {
+          setStateRaw((prev) => {
+            const filtered = prev.ppdbPendaftar.filter(
+              (p) => p.id !== newItem.id && p.id !== payload.item!.id
+            );
+            const next = {
+              ...prev,
+              ppdbPendaftar: [payload.item!, ...filtered],
+            };
+            stateRef.current = next;
+            return next;
+          });
+          if (payload.item.no_registrasi !== no_registrasi) {
+            showToast(`Pendaftaran berhasil! Nomor Registrasi resmi: ${payload.item.no_registrasi}`);
+          }
+        }
+        broadcastRef.current?.postMessage({
+          type: 'state_updated',
+          version: payload.version ?? serverVersionRef.current,
+          sourceClientId: clientIdRef.current,
+        });
+      })
+      .catch(() => {
+        // Abaikan jika gagal terhubung
+      });
     showToast(`Pendaftaran berhasil! Nomor Registrasi Anda: ${no_registrasi}`);
     return newItem;
   };
 
-  const updateStatusPpdb: SimmContextValue['updateStatusPpdb'] = (id, status, catatan) => {
+  const updateStatusPpdb: SimmContextValue['updateStatusPpdb'] = (
+    id,
+    status,
+    catatan,
+    nilaiObservasi
+  ) => {
     setState((prev) => ({
       ...prev,
       ppdbPendaftar: prev.ppdbPendaftar.map((p) => {
@@ -454,6 +875,8 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ...p,
           status_seleksi: status,
           catatan_verifikator: catatan !== undefined ? catatan : p.catatan_verifikator,
+          nilai_observasi:
+            nilaiObservasi !== undefined ? nilaiObservasi : p.nilai_observasi,
         };
       }),
     }));
@@ -509,6 +932,457 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ppdbGelombang: prev.ppdbGelombang.map((g) => (g.id === id ? { ...g, ...patch } : g)),
     }));
     showToast('Informasi gelombang PPDB berhasil diperbarui.');
+  };
+
+  const getPpdbIntegrationStatus = useCallback(async (): Promise<PpdbIntegrationStatusData | null> => {
+    const token = authTokenRef.current;
+    if (!token) return null;
+    try {
+      const res = await fetch('/api/ppdb/integrations/status', {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as PpdbIntegrationStatusData;
+      setPpdbIntegrationStatus(data);
+      return data;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const savePpdbSheetsConfig = useCallback(
+    async (config: Partial<PpdbSheetsConfigState>): Promise<boolean> => {
+      const token = authTokenRef.current;
+      if (!token) return false;
+      try {
+        const res = await fetch('/api/ppdb/sheets-config', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(config),
+        });
+        if (!res.ok) return false;
+        const payload = (await res.json()) as {
+          ok: boolean;
+          sheetsConfig?: PpdbSheetsConfigState;
+        };
+        if (payload.sheetsConfig) {
+          setPpdbIntegrationStatus((prev) =>
+            prev
+              ? { ...prev, sheetsConfig: payload.sheetsConfig! }
+              : {
+                  ok: true,
+                  supabaseConfigured: false,
+                  supabaseTable: 'ppdb_pendaftar',
+                  sheetsConfig: payload.sheetsConfig!,
+                }
+          );
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    []
+  );
+
+  // Pantau status sesi Google Sheets di memori
+  useEffect(() => {
+    return initGoogleSheetsAuthListener((connected, email) => {
+      setGoogleSheetsConnected(connected);
+      if (!connected) {
+        setGoogleSheetsEmail('');
+        setSheetsAutoSyncConfirmedSession(false);
+      } else if (email) {
+        setGoogleSheetsEmail(email);
+      }
+    });
+  }, []);
+
+  const buildCurrentPpdbDigest = useCallback(
+    (pendaftar: PpdbPendaftar[], gelombang: PpdbGelombang[]) =>
+      JSON.stringify({
+        pendaftar,
+        gelombang: gelombang.map(({ id, kode, nama, jalur, tanggal_buka, tanggal_tutup, kuota_total, status, keterangan }) => ({
+          id,
+          kode,
+          nama,
+          jalur,
+          tanggal_buka,
+          tanggal_tutup,
+          kuota_total,
+          status,
+          keterangan,
+        })),
+      }),
+    []
+  );
+
+  const connectGoogleSheetsAccount: SimmContextValue['connectGoogleSheetsAccount'] = async () => {
+    const session = await signInWithGoogleSheets();
+    setGoogleSheetsConnected(true);
+    setGoogleSheetsEmail(session.email || session.displayName);
+    setSheetsAutoSyncError(null);
+    return session;
+  };
+
+  const disconnectGoogleSheetsAccount: SimmContextValue['disconnectGoogleSheetsAccount'] = async () => {
+    await signOutGoogleSheets();
+    setGoogleSheetsConnected(false);
+    setGoogleSheetsEmail('');
+    setSheetsAutoSyncConfirmedSession(false);
+    setSheetsAutoSyncError(null);
+  };
+
+  const syncAllPpdbToSheetsNow: SimmContextValue['syncAllPpdbToSheetsNow'] = useCallback(
+    async (opts) => {
+      const token = getInMemoryGoogleSheetsToken();
+      if (!token) {
+        setGoogleSheetsConnected(false);
+        setSheetsAutoSyncConfirmedSession(false);
+        throw new Error('Akun Google belum terhubung. Silakan Sign in with Google terlebih dahulu.');
+      }
+      const cfg = ppdbIntegrationStatus?.sheetsConfig;
+      const targetSpreadsheetId = opts?.spreadsheetId || cfg?.spreadsheetId || '';
+      if (!targetSpreadsheetId) {
+        throw new Error('ID Google Spreadsheet PPDB belum ditentukan.');
+      }
+      const targetSheetName = opts?.sheetName || cfg?.sheetName || 'Pendaftar PPDB';
+      const targetGelombangSheetName =
+        opts?.gelombangSheetName || cfg?.gelombangSheetName || 'Gelombang PPDB';
+
+      setSheetsAutoSyncBusy(true);
+      setSheetsAutoSyncError(null);
+      try {
+        const currentPendaftar = stateRef.current.ppdbPendaftar;
+        const currentGelombang = stateRef.current.ppdbGelombang;
+        const writeRes = await writeAllPpdbToSpreadsheet(
+          token,
+          targetSpreadsheetId,
+          targetSheetName,
+          targetGelombangSheetName,
+          currentPendaftar,
+          currentGelombang
+        );
+        const nowIso = new Date().toISOString();
+        lastSyncedSheetsDigestRef.current = buildCurrentPpdbDigest(
+          currentPendaftar,
+          currentGelombang
+        );
+        await savePpdbSheetsConfig({
+          spreadsheetId: targetSpreadsheetId,
+          spreadsheetTitle: opts?.spreadsheetTitle || cfg?.spreadsheetTitle || '',
+          sheetName: writeRes.resolvedSheetName,
+          gelombangSheetName: writeRes.resolvedGelombangSheetName,
+          autoSyncEnabled:
+            opts?.enableAutoSync !== undefined ? opts.enableAutoSync : cfg?.autoSyncEnabled,
+          lastSyncedAt: nowIso,
+        });
+        return {
+          updatedPendaftarRows: writeRes.updatedPendaftarRows,
+          updatedGelombangRows: writeRes.updatedGelombangRows,
+          resolvedSheetName: writeRes.resolvedSheetName,
+          resolvedGelombangSheetName: writeRes.resolvedGelombangSheetName,
+          lastSyncedAt: nowIso,
+        };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Gagal menyinkronkan ke Google Sheets.';
+        if (msg.includes('kedaluwarsa')) {
+          setGoogleSheetsConnected(false);
+          setSheetsAutoSyncConfirmedSession(false);
+        }
+        setSheetsAutoSyncError(msg);
+        throw err;
+      } finally {
+        setSheetsAutoSyncBusy(false);
+      }
+    },
+    [buildCurrentPpdbDigest, ppdbIntegrationStatus?.sheetsConfig, savePpdbSheetsConfig]
+  );
+
+  const enableSheetsAutoSyncSession: SimmContextValue['enableSheetsAutoSyncSession'] = async (
+    spreadsheetIdOverride
+  ) => {
+    const saved = await savePpdbSheetsConfig({
+      ...(spreadsheetIdOverride ? { spreadsheetId: spreadsheetIdOverride } : {}),
+      autoSyncEnabled: true,
+    });
+    if (!saved) return false;
+    setSheetsAutoSyncConfirmedSession(true);
+    try {
+      await syncAllPpdbToSheetsNow({
+        spreadsheetId: spreadsheetIdOverride,
+        enableAutoSync: true,
+      });
+    } catch {
+      // Error sudah tercatat di sheetsAutoSyncError
+    }
+    return true;
+  };
+
+  const disableSheetsAutoSync: SimmContextValue['disableSheetsAutoSync'] = async () => {
+    setSheetsAutoSyncConfirmedSession(false);
+    await savePpdbSheetsConfig({ autoSyncEnabled: false });
+  };
+
+  // Sinkronisasi Otomatis Global ke Google Spreadsheet setiap ada perubahan Pendaftar / Gelombang PPDB
+  useEffect(() => {
+    const cfg = ppdbIntegrationStatus?.sheetsConfig;
+    if (
+      !googleSheetsConnected ||
+      !sheetsAutoSyncConfirmedSession ||
+      !cfg?.autoSyncEnabled ||
+      !cfg.spreadsheetId ||
+      !getInMemoryGoogleSheetsToken()
+    ) {
+      return;
+    }
+
+    const digest = buildCurrentPpdbDigest(state.ppdbPendaftar, state.ppdbGelombang);
+    if (digest === lastSyncedSheetsDigestRef.current) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      void syncAllPpdbToSheetsNow({ enableAutoSync: true }).catch(() => {
+        // Error disimpan ke sheetsAutoSyncError agar dapat dilihat di panel integrasi
+      });
+    }, 1200);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    buildCurrentPpdbDigest,
+    googleSheetsConnected,
+    ppdbIntegrationStatus?.sheetsConfig,
+    sheetsAutoSyncConfirmedSession,
+    state.ppdbGelombang,
+    state.ppdbPendaftar,
+    syncAllPpdbToSheetsNow,
+  ]);
+
+  const syncPpdbWithSupabase: SimmContextValue['syncPpdbWithSupabase'] = async (direction) => {
+    const token = authTokenRef.current;
+    if (!token) {
+      return { ok: false, error: 'Silakan login sebagai Admin/Staf terlebih dahulu.' };
+    }
+    try {
+      const res = await fetch('/api/ppdb/supabase/sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ direction, sourceClientId: clientIdRef.current }),
+      });
+      const payload = (await res.json()) as {
+        ok: boolean;
+        pushedCount?: number;
+        pulledCount?: number;
+        gelombangPushedCount?: number;
+        gelombangPulledCount?: number;
+        version?: number;
+        ppdbPendaftar?: PpdbPendaftar[];
+        ppdbGelombang?: PpdbGelombang[];
+        error?: string;
+      };
+      if (!res.ok || !payload.ok) {
+        return { ok: false, error: payload.error || 'Sinkronisasi Supabase PPDB gagal.' };
+      }
+      if (payload.version) {
+        serverVersionRef.current = Math.max(serverVersionRef.current, payload.version);
+      }
+      if (Array.isArray(payload.ppdbPendaftar) || Array.isArray(payload.ppdbGelombang)) {
+        setStateRaw((prev) => {
+          const next = {
+            ...prev,
+            ...(Array.isArray(payload.ppdbPendaftar)
+              ? { ppdbPendaftar: payload.ppdbPendaftar }
+              : {}),
+            ...(Array.isArray(payload.ppdbGelombang)
+              ? { ppdbGelombang: payload.ppdbGelombang }
+              : {}),
+          };
+          stateRef.current = next;
+          return next;
+        });
+        broadcastRef.current?.postMessage({
+          type: 'state_updated',
+          version: payload.version ?? serverVersionRef.current,
+          sourceClientId: clientIdRef.current,
+        });
+      }
+      void getPpdbIntegrationStatus();
+      return {
+        ok: true,
+        pushedCount: payload.pushedCount ?? 0,
+        pulledCount: payload.pulledCount ?? 0,
+        gelombangPushedCount: payload.gelombangPushedCount ?? 0,
+        gelombangPulledCount: payload.gelombangPulledCount ?? 0,
+      };
+    } catch {
+      return { ok: false, error: 'Gagal menghubungi server saat sinkronisasi Supabase PPDB.' };
+    }
+  };
+
+  const importPpdbFromSheets: SimmContextValue['importPpdbFromSheets'] = async (
+    items,
+    gelombangItems
+  ) => {
+    const token = authTokenRef.current;
+    if (!token) {
+      return { ok: false, error: 'Silakan login sebagai Admin/Staf terlebih dahulu.' };
+    }
+    try {
+      const res = await fetch('/api/ppdb/import', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          items,
+          gelombangItems,
+          sourceClientId: clientIdRef.current,
+        }),
+      });
+      const payload = (await res.json()) as {
+        ok: boolean;
+        importedCount?: number;
+        gelombangImportedCount?: number;
+        supabaseSynced?: boolean;
+        version?: number;
+        ppdbPendaftar?: PpdbPendaftar[];
+        ppdbGelombang?: PpdbGelombang[];
+        error?: string;
+      };
+      if (!res.ok || !payload.ok) {
+        return { ok: false, error: payload.error || 'Gagal mengimpor data PPDB.' };
+      }
+      if (payload.version) {
+        serverVersionRef.current = Math.max(serverVersionRef.current, payload.version);
+      }
+      if (Array.isArray(payload.ppdbPendaftar) || Array.isArray(payload.ppdbGelombang)) {
+        setStateRaw((prev) => {
+          const next = {
+            ...prev,
+            ...(Array.isArray(payload.ppdbPendaftar)
+              ? { ppdbPendaftar: payload.ppdbPendaftar }
+              : {}),
+            ...(Array.isArray(payload.ppdbGelombang)
+              ? { ppdbGelombang: payload.ppdbGelombang }
+              : {}),
+          };
+          stateRef.current = next;
+          return next;
+        });
+        broadcastRef.current?.postMessage({
+          type: 'state_updated',
+          version: payload.version ?? serverVersionRef.current,
+          sourceClientId: clientIdRef.current,
+        });
+      }
+      return {
+        ok: true,
+        importedCount: payload.importedCount ?? 0,
+        gelombangImportedCount: payload.gelombangImportedCount ?? 0,
+        supabaseSynced: payload.supabaseSynced ?? false,
+      };
+    } catch {
+      return { ok: false, error: 'Gagal menghubungi server saat mengimpor PPDB.' };
+    }
+  };
+
+  const syncPpdbWithAppsScript: SimmContextValue['syncPpdbWithAppsScript'] = async (opts) => {
+    const token = authTokenRef.current;
+    if (!token) {
+      return { ok: false, error: 'Silakan login sebagai Admin/Staf terlebih dahulu.' };
+    }
+    try {
+      const res = await fetch('/api/ppdb/appscript/sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          action: opts.action,
+          ...(opts.appsScriptUrl !== undefined ? { appsScriptUrl: opts.appsScriptUrl } : {}),
+          sourceClientId: clientIdRef.current,
+        }),
+      });
+      const payload = (await res.json()) as {
+        ok: boolean;
+        updatedPendaftar?: number;
+        updatedGelombang?: number;
+        pulledPendaftar?: number;
+        pulledGelombang?: number;
+        supabaseSynced?: boolean;
+        version?: number;
+        ppdbPendaftar?: PpdbPendaftar[];
+        ppdbGelombang?: PpdbGelombang[];
+        sheetsConfig?: PpdbSheetsConfigState;
+        error?: string;
+      };
+      if (payload.sheetsConfig) {
+        setPpdbIntegrationStatus((prev) =>
+          prev
+            ? { ...prev, sheetsConfig: payload.sheetsConfig! }
+            : {
+                ok: true,
+                supabaseConfigured: false,
+                supabaseTable: 'ppdb_pendaftar',
+                sheetsConfig: payload.sheetsConfig!,
+              }
+        );
+      }
+      if (!res.ok || !payload.ok) {
+        return {
+          ok: false,
+          sheetsConfig: payload.sheetsConfig,
+          error: payload.error || 'Sinkronisasi Google Apps Script PPDB gagal.',
+        };
+      }
+      if (payload.version) {
+        serverVersionRef.current = Math.max(serverVersionRef.current, payload.version);
+      }
+      if (Array.isArray(payload.ppdbPendaftar) || Array.isArray(payload.ppdbGelombang)) {
+        setStateRaw((prev) => {
+          const next = {
+            ...prev,
+            ...(Array.isArray(payload.ppdbPendaftar)
+              ? { ppdbPendaftar: payload.ppdbPendaftar }
+              : {}),
+            ...(Array.isArray(payload.ppdbGelombang)
+              ? { ppdbGelombang: payload.ppdbGelombang }
+              : {}),
+          };
+          stateRef.current = next;
+          return next;
+        });
+        broadcastRef.current?.postMessage({
+          type: 'state_updated',
+          version: payload.version ?? serverVersionRef.current,
+          sourceClientId: clientIdRef.current,
+        });
+      }
+      return {
+        ok: true,
+        updatedPendaftar: payload.updatedPendaftar ?? 0,
+        updatedGelombang: payload.updatedGelombang ?? 0,
+        pulledPendaftar: payload.pulledPendaftar ?? 0,
+        pulledGelombang: payload.pulledGelombang ?? 0,
+        supabaseSynced: payload.supabaseSynced ?? false,
+        sheetsConfig: payload.sheetsConfig,
+      };
+    } catch {
+      return {
+        ok: false,
+        error: 'Gagal menghubungi server saat menjalankan sinkronisasi Apps Script.',
+      };
+    }
   };
 
   const updateSekolahInfo: SimmContextValue['updateSekolahInfo'] = (patch) => {
@@ -678,12 +1552,36 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const incrementDokumenDownload = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      dokumenList: prev.dokumenList.map((d) =>
-        d.id === id ? { ...d, downloads: d.downloads + 1 } : d
-      ),
-    }));
+    setStateRaw((prev) => {
+      const next = {
+        ...prev,
+        dokumenList: prev.dokumenList.map((d) =>
+          d.id === id ? { ...d, downloads: d.downloads + 1 } : d
+        ),
+      };
+      stateRef.current = next;
+      return next;
+    });
+    void fetch('/api/public/dokumen-download', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, sourceClientId: clientIdRef.current }),
+    })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const payload = (await res.json()) as { version?: number };
+        if (payload.version) {
+          serverVersionRef.current = Math.max(serverVersionRef.current, payload.version);
+          broadcastRef.current?.postMessage({
+            type: 'state_updated',
+            version: payload.version,
+            sourceClientId: clientIdRef.current,
+          });
+        }
+      })
+      .catch(() => {
+        // Abaikan jika gagal terhubung
+      });
   };
 
   const tambahSiswa: SimmContextValue['tambahSiswa'] = (siswa) => {
@@ -1069,6 +1967,22 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         updateStatusPpdb,
         terimaDanMasukKelas1,
         updatePpdbGelombang,
+        ppdbIntegrationStatus,
+        googleSheetsConnected,
+        googleSheetsEmail,
+        sheetsAutoSyncConfirmedSession,
+        sheetsAutoSyncBusy,
+        sheetsAutoSyncError,
+        getPpdbIntegrationStatus,
+        savePpdbSheetsConfig,
+        connectGoogleSheetsAccount,
+        disconnectGoogleSheetsAccount,
+        enableSheetsAutoSyncSession,
+        disableSheetsAutoSync,
+        syncAllPpdbToSheetsNow,
+        syncPpdbWithSupabase,
+        importPpdbFromSheets,
+        syncPpdbWithAppsScript,
         updateSekolahInfo,
         tambahBerita,
         editBerita,

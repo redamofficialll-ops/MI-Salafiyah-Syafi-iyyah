@@ -18,6 +18,44 @@ import { SiswaPortal } from './portals/SiswaPortal';
 import { TataUsahaPortal } from './portals/TataUsahaPortal';
 import { WaliKelasPortal } from './portals/WaliKelasPortal';
 
+class AppErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return {
+      hasError: true,
+      message: error?.message || 'Terjadi kendala saat menampilkan halaman.',
+    };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 shadow-lg p-6 text-center space-y-4">
+            <h1 className="text-lg font-bold text-[#0F172A]">Terjadi Gangguan Tampilan</h1>
+            <p className="text-sm text-slate-600 leading-relaxed">{this.state.message}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-5 py-2.5 rounded-xl bg-[#123B66] hover:bg-[#0D2B4B] text-white text-sm font-semibold cursor-pointer"
+            >
+              Muat Ulang Aplikasi
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const SimmWorkspace: React.FC = () => {
   const {
     activeRole,
@@ -73,8 +111,10 @@ const SimmWorkspace: React.FC = () => {
 
 export default function App() {
   return (
-    <SimmProvider>
-      <SimmWorkspace />
-    </SimmProvider>
+    <AppErrorBoundary>
+      <SimmProvider>
+        <SimmWorkspace />
+      </SimmProvider>
+    </AppErrorBoundary>
   );
 }

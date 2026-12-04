@@ -2177,7 +2177,7 @@ export const PublicWebsitePortal: React.FC = () => {
           <section className="max-w-[1240px] mx-auto px-4 sm:px-6 py-8 lg:py-12 space-y-7">
             {/* Bar Filter Kategori & Kolom Pencarian */}
             <div className="bg-white rounded-2xl border border-[#DFE7E2] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs">
-              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none max-w-full pb-1 lg:pb-0">
+              <div className="flex items-center flex-nowrap gap-1.5 overflow-x-auto scrollbar-none w-full lg:w-auto pb-0.5 lg:pb-0">
                 {['Semua', 'Pengumuman', 'Prestasi', 'Kegiatan', 'PPDB'].map((kat) => {
                   const isActive = kategoriBerita === kat;
                   return (
@@ -2185,9 +2185,9 @@ export const PublicWebsitePortal: React.FC = () => {
                       key={kat}
                       type="button"
                       onClick={() => setKategoriBerita(kat)}
-                      className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer active:scale-95 ${
+                      className={`shrink-0 px-3 sm:px-3.5 py-2 min-h-[38px] sm:min-h-[36px] rounded-xl text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#123B66]/40 ${
                         isActive
-                          ? 'bg-[#123B66] text-white shadow-xs'
+                          ? 'bg-[#123B66] text-white border border-[#123B66] shadow-xs'
                           : 'bg-[#F8FBFA] text-slate-600 hover:bg-[#EDF6F2] hover:text-[#0E2440] border border-[#DFE7E2]'
                       }`}
                     >
@@ -4381,15 +4381,15 @@ export const PublicWebsitePortal: React.FC = () => {
                       </motion.div>
                     </AnimatePresence>
 
-                    {/* Scrim Gradien untuk Keterbacaan Teks Overlay */}
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#091829]/95 via-[#091829]/25 to-[#091829]/15 z-[1]" />
+                    {/* Scrim Gradien Ringan untuk Keterbacaan Teks Overlay */}
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#091829]/85 via-[#091829]/10 to-transparent z-[1]" />
 
-                    {/* Penanda Legalitas Resmi di Sudut Kanan Atas Bingkai */}
-                    <div className="pointer-events-none absolute top-3.5 right-3.5 z-10 bg-[#091829]/75 backdrop-blur-md border border-white/20 rounded-lg px-2.5 py-1 text-right text-white">
-                      <p className="text-[10px] font-medium text-sky-200 tabular-nums">
+                    {/* Penanda Legalitas Resmi Ringkas di Sudut Kanan Atas Bingkai */}
+                    <div className="pointer-events-none absolute top-2.5 right-2.5 z-10 bg-[#091829]/70 backdrop-blur-sm border border-white/15 rounded-md px-2 py-0.5 text-right text-white">
+                      <p className="text-[9px] font-medium text-sky-200 tabular-nums leading-tight">
                         NPSN {sekolahInfo.npsn}
                       </p>
-                      <p className="text-[11px] font-bold text-[#F3C653]">
+                      <p className="text-[10px] font-bold text-[#F3C653] leading-tight">
                         Terakreditasi {sekolahInfo.akreditasi.split('·')[0].trim()}
                       </p>
                     </div>
@@ -4401,7 +4401,7 @@ export const PublicWebsitePortal: React.FC = () => {
                           type="button"
                           onClick={prevHeroSlide}
                           aria-label="Slide gambar sebelumnya"
-                          className="absolute left-3 top-[42%] -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-[#091829]/65 hover:bg-[#091829]/90 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-md transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer opacity-90 sm:opacity-75 sm:group-hover:opacity-100 focus-visible:opacity-100"
+                          className="absolute left-2.5 top-[42%] -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-[#091829]/60 hover:bg-[#091829]/90 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-md transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer opacity-90 sm:opacity-75 sm:group-hover:opacity-100 focus-visible:opacity-100"
                         >
                           <ChevronLeft className="w-4 h-4" />
                         </button>
@@ -4409,16 +4409,16 @@ export const PublicWebsitePortal: React.FC = () => {
                           type="button"
                           onClick={nextHeroSlide}
                           aria-label="Slide gambar berikutnya"
-                          className="absolute right-3 top-[42%] -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-[#091829]/65 hover:bg-[#091829]/90 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-md transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer opacity-90 sm:opacity-75 sm:group-hover:opacity-100 focus-visible:opacity-100"
+                          className="absolute right-2.5 top-[42%] -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-[#091829]/60 hover:bg-[#091829]/90 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-md transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer opacity-90 sm:opacity-75 sm:group-hover:opacity-100 focus-visible:opacity-100"
                         >
                           <ChevronRight className="w-4 h-4" />
                         </button>
                       </>
                     )}
 
-                    {/* Sorotan Terintegrasi & Indikator Slide di Bagian Bawah Foto */}
-                    <div className="absolute bottom-0 inset-x-0 z-10 p-3.5 sm:p-4">
-                      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-2">
+                    {/* Sorotan Ringkas & Indikator Slide di Bagian Paling Bawah Foto */}
+                    <div className="absolute bottom-0 inset-x-0 z-10 p-2.5 sm:p-3">
+                      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 mb-1.5">
                         <AnimatePresence mode="wait">
                           <motion.div
                             key={currentHeroSlide.id}
@@ -4428,10 +4428,10 @@ export const PublicWebsitePortal: React.FC = () => {
                             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
                             className="min-w-0"
                           >
-                            <p className="text-[11px] font-semibold text-[#F3C653] tracking-wide">
+                            <p className="text-[10px] font-semibold text-[#F3C653] tracking-wide leading-tight">
                               {currentHeroSlide.kicker}
                             </p>
-                            <p className="text-xs sm:text-[13px] font-medium text-white/95 truncate">
+                            <p className="text-[11px] sm:text-xs font-medium text-white/95 truncate leading-snug">
                               {currentHeroSlide.caption}
                             </p>
                           </motion.div>
@@ -4451,8 +4451,8 @@ export const PublicWebsitePortal: React.FC = () => {
                                   aria-current={isActive ? 'true' : undefined}
                                   className={`relative h-1.5 rounded-full overflow-hidden transition-all duration-300 cursor-pointer ${
                                     isActive
-                                      ? 'w-8 bg-white/30'
-                                      : 'w-2.5 bg-white/35 hover:bg-white/65'
+                                      ? 'w-7 bg-white/30'
+                                      : 'w-2 bg-white/35 hover:bg-white/65'
                                   }`}
                                 >
                                   {isActive && (
@@ -4475,22 +4475,22 @@ export const PublicWebsitePortal: React.FC = () => {
                         )}
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 bg-white/10 backdrop-blur-md border border-white/20 rounded-lg px-3 py-2 text-white">
-                        <div>
-                          <p className="text-[10px] text-sky-200">Tahfidz</p>
-                          <p className="text-xs font-bold mt-0.5">Target Juz 30</p>
+                      <div className="grid grid-cols-4 gap-1.5 sm:gap-2 bg-[#091829]/55 backdrop-blur-sm border border-white/15 rounded-lg px-2 py-1 sm:px-2.5 sm:py-1.5 text-white">
+                        <div className="min-w-0">
+                          <p className="text-[8.5px] sm:text-[9.5px] text-sky-200 leading-none truncate">Tahfidz</p>
+                          <p className="text-[9.5px] sm:text-[11px] font-bold mt-0.5 leading-tight truncate">Target Juz 30</p>
                         </div>
-                        <div>
-                          <p className="text-[10px] text-sky-200">Kurikulum</p>
-                          <p className="text-xs font-bold mt-0.5">Merdeka MI</p>
+                        <div className="min-w-0">
+                          <p className="text-[8.5px] sm:text-[9.5px] text-sky-200 leading-none truncate">Kurikulum</p>
+                          <p className="text-[9.5px] sm:text-[11px] font-bold mt-0.5 leading-tight truncate">Merdeka MI</p>
                         </div>
-                        <div>
-                          <p className="text-[10px] text-sky-200">Ibadah</p>
-                          <p className="text-xs font-bold mt-0.5">Dhuha Harian</p>
+                        <div className="min-w-0">
+                          <p className="text-[8.5px] sm:text-[9.5px] text-sky-200 leading-none truncate">Ibadah</p>
+                          <p className="text-[9.5px] sm:text-[11px] font-bold mt-0.5 leading-tight truncate">Dhuha Harian</p>
                         </div>
-                        <div>
-                          <p className="text-[10px] text-sky-200">Rombel</p>
-                          <p className="text-xs font-bold mt-0.5 tabular-nums">Maks 28 Anak</p>
+                        <div className="min-w-0">
+                          <p className="text-[8.5px] sm:text-[9.5px] text-sky-200 leading-none truncate">Rombel</p>
+                          <p className="text-[9.5px] sm:text-[11px] font-bold mt-0.5 leading-tight truncate tabular-nums">Maks 28 Anak</p>
                         </div>
                       </div>
                     </div>
@@ -4649,27 +4649,36 @@ export const PublicWebsitePortal: React.FC = () => {
                 </h2>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
-                <div className="flex items-center gap-1 p-1 bg-[#E7EFEA] rounded-xl overflow-x-auto scrollbar-none max-w-full">
-                  {['Semua', 'Pengumuman', 'Prestasi', 'Kegiatan', 'PPDB'].map((kat) => (
-                    <button
-                      key={kat}
-                      type="button"
-                      onClick={() => setKategoriBerita(kat)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95 ${
-                        kategoriBerita === kat
-                          ? 'bg-white text-[#0E2440] shadow-2xs'
-                          : 'text-slate-600 hover:text-[#0E2440]'
-                      }`}
-                    >
-                      {kat}
-                    </button>
-                  ))}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 min-w-0">
+                <div
+                  role="tablist"
+                  aria-label="Filter kategori kabar madrasah"
+                  className="w-full sm:w-auto flex items-center justify-between sm:justify-start flex-nowrap gap-1 p-1 bg-[#EDF4F0] border border-[#DCE7E1] rounded-2xl overflow-x-auto scrollbar-none"
+                >
+                  {['Semua', 'Pengumuman', 'Prestasi', 'Kegiatan', 'PPDB'].map((kat) => {
+                    const isActive = kategoriBerita === kat;
+                    return (
+                      <button
+                        key={kat}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => setKategoriBerita(kat)}
+                        className={`shrink-0 px-2.5 sm:px-3.5 py-2 min-h-[38px] sm:min-h-[34px] rounded-xl text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#123B66]/40 ${
+                          isActive
+                            ? 'bg-[#123B66] text-white shadow-xs'
+                            : 'text-[#334155] hover:bg-white/80 hover:text-[#0E2440]'
+                        }`}
+                      >
+                        {kat}
+                      </button>
+                    );
+                  })}
                 </div>
                 <button
                   type="button"
                   onClick={() => handleNavClick('berita')}
-                  className="px-3.5 py-2 rounded-xl border border-[#DFE7E2] bg-white hover:bg-[#F8FBFA] text-xs font-bold text-[#123B66] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                  className="self-start sm:self-auto px-3.5 py-2 min-h-[38px] rounded-xl border border-[#DFE7E2] bg-white hover:bg-[#F8FBFA] text-xs font-bold text-[#123B66] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#123B66]/40"
                 >
                   <span>Lihat Semua Berita</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -6513,22 +6522,27 @@ export const PublicWebsitePortal: React.FC = () => {
       )}
 
       {/* 17. MODAL LOGIN SYAFI'IYAH CBT */}
-      {showLoginModal && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-          <div className="relative w-full max-w-6xl my-auto animate-in zoom-in-95 duration-200 rounded-3xl overflow-hidden shadow-2xl border border-sky-500/30">
-            <button
-              type="button"
-              onClick={() => setShowLoginModal(false)}
-              className="absolute top-4 right-4 sm:top-6 sm:right-6 z-50 p-2.5 rounded-full bg-black/60 text-slate-300 hover:text-white hover:bg-black/90 cursor-pointer border border-sky-500/40 transition-colors"
-              aria-label="Tutup Layar Login"
-              title="Tutup Layar Login"
-            >
-              <X className="w-5 h-5" />
-            </button>
+      {showLoginModal &&
+        (!isDesktop ? (
+          <div className="fixed inset-0 z-50 bg-[#F4F7FA] overflow-y-auto">
             <LoginPortal onClose={() => setShowLoginModal(false)} isModal={true} />
           </div>
-        </div>
-      )}
+        ) : (
+          <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+            <div className="relative w-full max-w-6xl my-auto animate-in zoom-in-95 duration-200 rounded-3xl overflow-hidden shadow-2xl border border-sky-500/30">
+              <button
+                type="button"
+                onClick={() => setShowLoginModal(false)}
+                className="absolute top-4 right-4 sm:top-6 sm:right-6 z-50 p-2.5 rounded-full bg-black/60 text-slate-300 hover:text-white hover:bg-black/90 cursor-pointer border border-sky-500/40 transition-colors"
+                aria-label="Tutup Layar Login"
+                title="Tutup Layar Login"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <LoginPortal onClose={() => setShowLoginModal(false)} isModal={true} />
+            </div>
+          </div>
+        ))}
 
       <MobilePublicMenuSheet
         isOpen={mobileMenuSheetOpen}

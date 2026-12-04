@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Award,
   BookOpen,
@@ -48,9 +48,40 @@ type CmsSection =
 const readImageAsDataUrl = (file: File, onLoad: (url: string) => void) => {
   const reader = new FileReader();
   reader.onload = () => {
-    if (typeof reader.result === 'string') {
-      onLoad(reader.result);
+    const rawResult = reader.result;
+    if (typeof rawResult !== 'string') return;
+    if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') {
+      onLoad(rawResult);
+      return;
     }
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 1280;
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width >= height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        onLoad(rawResult);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      const outputType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+      const compressed = canvas.toDataURL(outputType, 0.82);
+      onLoad(compressed.length < rawResult.length ? compressed : rawResult);
+    };
+    img.onerror = () => onLoad(rawResult);
+    img.src = rawResult;
   };
   reader.readAsDataURL(file);
 };
@@ -126,6 +157,33 @@ export const CmsUpdateCenter: React.FC = () => {
     hero_image: sekolahInfo.hero_image,
     kepala_image: sekolahInfo.kepala_image,
   });
+
+  useEffect(() => {
+    setProfilForm({
+      nama_madrasah: sekolahInfo.nama_madrasah,
+      yayasan: sekolahInfo.yayasan ?? 'Yayasan Pendidikan Islam Al-Fadly',
+      nsm: sekolahInfo.nsm,
+      npsn: sekolahInfo.npsn,
+      akreditasi: sekolahInfo.akreditasi,
+      tagline: sekolahInfo.tagline,
+      alamat: sekolahInfo.alamat,
+      telepon: sekolahInfo.telepon,
+      email: sekolahInfo.email,
+      website: sekolahInfo.website,
+      kepala_madrasah: sekolahInfo.kepala_madrasah,
+      nip_kepala: sekolahInfo.nip_kepala,
+      hero_eyebrow: sekolahInfo.hero_eyebrow ?? "Madrasah Ibtidaiyah · Salafiyah Syafi'iyyah",
+      hero_headline: sekolahInfo.hero_headline ?? 'Berilmu, Berakhlak, Berprestasi',
+      hero_subheadline: sekolahInfo.hero_subheadline ?? '',
+      visi: sekolahInfo.visi,
+      misiText: sekolahInfo.misi.join('\n'),
+      sambutan: sekolahInfo.sambutan ?? '',
+      sejarah: sekolahInfo.sejarah ?? '',
+      logo_url: sekolahInfo.logo_url ?? '/assets/aistudio/Dokumen_dari_Gilang_langgi07__ce34cc8e',
+      hero_image: sekolahInfo.hero_image,
+      kepala_image: sekolahInfo.kepala_image,
+    });
+  }, [sekolahInfo]);
 
   // 2. Berita State
   const [editingBerita, setEditingBerita] = useState<BeritaSekolah | null>(null);
@@ -422,10 +480,10 @@ export const CmsUpdateCenter: React.FC = () => {
     });
   };
 
-  const handleChangePassword = (e: React.FormEvent) => {
+  const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser) return;
-    const res = ubahPasswordAkun(currentUser.userId, oldPass, newPass);
+    const res = await ubahPasswordAkun(currentUser.userId, oldPass, newPass);
     if (!res.ok) {
       showToast(res.message);
       return;
@@ -1708,7 +1766,14 @@ export const CmsUpdateCenter: React.FC = () => {
 
       {/* SECTION 9: GELOMBANG PPDB */}
       {section === 'ppdb' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="space-y-4">
+          <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-4 py-3 text-xs text-sky-900">
+            Seluruh perubahan jadwal, kuota, jalur, dan status Gelombang PPDB di bawah ini{' '}
+            <strong>otomatis tersinkron</strong> ke Supabase (<span className="font-mono">ppdb_gelombang</span>)
+            serta ke Google Spreadsheet (tab <span className="font-mono">Gelombang PPDB</span>) bila
+            Auto-Sync aktif.
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {ppdbGelombang.map((g) => {
             const fallbackGambar =
               g.gambar ||
@@ -1904,6 +1969,7 @@ export const CmsUpdateCenter: React.FC = () => {
               </div>
             );
           })}
+          </div>
         </div>
       )}
 
