@@ -7,9 +7,11 @@ import {
   INITIAL_BUKU_TAMU,
   INITIAL_CATATAN_RAPOR,
   INITIAL_DOKUMEN,
+  INITIAL_FAQ,
   INITIAL_FASILITAS,
   INITIAL_GALERI,
   INITIAL_GURU_PENGGANTI,
+  INITIAL_INFO_LAINNYA_CONFIG,
   INITIAL_JADWAL,
   INITIAL_JURNAL,
   INITIAL_KARYA,
@@ -42,12 +44,15 @@ import {
   BeritaSekolah,
   BukuTamu,
   CatatanRapor,
+  DokumenKategoriKey,
   DokumenUnduhanItem,
   EkskulSiswa,
+  FaqItem,
   FasilitasItem,
   GaleriItem,
   GuruPengganti,
   HariSekolah,
+  InfoLainnyaConfig,
   JadwalPelajaran,
   JurnalMengajar,
   KaryaSiswaItem,
@@ -63,6 +68,7 @@ import {
   ProfileGtk,
   ProgramPilarItem,
   RoleId,
+  AdminMenuKey,
   SekolahInfo,
   Siswa,
   StatusAbsensi,
@@ -137,7 +143,9 @@ interface PersistedState {
   galeriList: GaleriItem[];
   fasilitasList: FasilitasItem[];
   dokumenList: DokumenUnduhanItem[];
+  infoLainnyaConfig: InfoLainnyaConfig;
   pilarProgramList: ProgramPilarItem[];
+  faqList: FaqItem[];
 }
 
 const buildDefaultPersistedState = (): PersistedState => ({
@@ -166,11 +174,28 @@ const buildDefaultPersistedState = (): PersistedState => ({
   galeriList: INITIAL_GALERI,
   fasilitasList: INITIAL_FASILITAS,
   dokumenList: INITIAL_DOKUMEN,
+  infoLainnyaConfig: INITIAL_INFO_LAINNYA_CONFIG,
   pilarProgramList: INITIAL_PILAR_PROGRAM,
+  faqList: INITIAL_FAQ,
 });
+
+const ALLOWED_DOK_KATEGORI: DokumenKategoriKey[] = [
+  'Kurikulum',
+  'Tata Tertib',
+  'Formulir',
+  'Brosur',
+  'Kalender Akademik',
+];
 
 const mergeServerPersistedState = (raw: Partial<PersistedState>): PersistedState => {
   const defaults = buildDefaultPersistedState();
+  const rawDocs = raw.dokumenList ?? defaults.dokumenList;
+  const sanitizedDocs: DokumenUnduhanItem[] = rawDocs.map((d) => ({
+    ...d,
+    kategori: ALLOWED_DOK_KATEGORI.includes(d.kategori) ? d.kategori : 'Brosur',
+  }));
+  const rawKatLabels: Partial<InfoLainnyaConfig['kategoriLabels']> =
+    raw.infoLainnyaConfig?.kategoriLabels ?? {};
   return {
     ...defaults,
     ...raw,
@@ -183,8 +208,30 @@ const mergeServerPersistedState = (raw: Partial<PersistedState>): PersistedState
     prestasiList: raw.prestasiList ?? defaults.prestasiList,
     galeriList: raw.galeriList ?? defaults.galeriList,
     fasilitasList: raw.fasilitasList ?? defaults.fasilitasList,
-    dokumenList: raw.dokumenList ?? defaults.dokumenList,
+    dokumenList: sanitizedDocs,
+    infoLainnyaConfig: {
+      heroBadge: raw.infoLainnyaConfig?.heroBadge ?? defaults.infoLainnyaConfig.heroBadge,
+      heroJudul: raw.infoLainnyaConfig?.heroJudul ?? defaults.infoLainnyaConfig.heroJudul,
+      heroDeskripsi:
+        raw.infoLainnyaConfig?.heroDeskripsi ?? defaults.infoLainnyaConfig.heroDeskripsi,
+      dokumenJudul: raw.infoLainnyaConfig?.dokumenJudul ?? defaults.infoLainnyaConfig.dokumenJudul,
+      dokumenDeskripsi:
+        raw.infoLainnyaConfig?.dokumenDeskripsi ?? defaults.infoLainnyaConfig.dokumenDeskripsi,
+      kategoriLabels: {
+        'Semua Kategori':
+          rawKatLabels['Semua Kategori'] ?? defaults.infoLainnyaConfig.kategoriLabels['Semua Kategori'],
+        Kurikulum: rawKatLabels.Kurikulum ?? defaults.infoLainnyaConfig.kategoriLabels.Kurikulum,
+        'Tata Tertib':
+          rawKatLabels['Tata Tertib'] ?? defaults.infoLainnyaConfig.kategoriLabels['Tata Tertib'],
+        Formulir: rawKatLabels.Formulir ?? defaults.infoLainnyaConfig.kategoriLabels.Formulir,
+        Brosur: rawKatLabels.Brosur ?? defaults.infoLainnyaConfig.kategoriLabels.Brosur,
+        'Kalender Akademik':
+          rawKatLabels['Kalender Akademik'] ??
+          defaults.infoLainnyaConfig.kategoriLabels['Kalender Akademik'],
+      },
+    },
     pilarProgramList: raw.pilarProgramList ?? defaults.pilarProgramList,
+    faqList: raw.faqList ?? defaults.faqList,
   };
 };
 
@@ -196,13 +243,24 @@ interface SimmContextValue extends PersistedState {
     username: string,
     password: string
   ) => Promise<{ ok: boolean; user?: AuthSession; error?: string }>;
-  logoutAccount: () => void;
+  logoutAccount: () => Promise<void>;
+  flushPendingChanges: () => Promise<boolean>;
   ubahPasswordAkun: (
     userId: string,
     oldPassword: string,
     newPassword: string
   ) => Promise<{ ok: boolean; message: string }>;
   toggleStatusAkun: (userId: string) => Promise<void>;
+  hapusAkun: (userId: string) => Promise<{ ok: boolean; message?: string }>;
+  tambahAkun: (data: {
+    username: string;
+    password: string;
+    nama: string;
+    jabatan?: string;
+    role?: RoleId;
+  }) => Promise<{ ok: boolean; message?: string }>;
+  adminMenu: AdminMenuKey;
+  setAdminMenu: (menu: AdminMenuKey) => void;
   state: PersistedState;
   setState: React.Dispatch<React.SetStateAction<PersistedState>>;
   toastMessage: string | null;
@@ -211,7 +269,7 @@ interface SimmContextValue extends PersistedState {
   menuDrawerOpen: boolean;
   setMenuDrawerOpen: (open: boolean) => void;
 
-  // PPDB & Publik
+  // SPMB & Publik
   daftarPpdbOnline: (
     data: Omit<PpdbPendaftar, 'id' | 'no_registrasi' | 'status_seleksi' | 'tanggal_daftar'>
   ) => PpdbPendaftar;
@@ -285,7 +343,7 @@ interface SimmContextValue extends PersistedState {
   }>;
 
   // CMS Update Seluruh Aplikasi & Website
-  updateSekolahInfo: (patch: Partial<SekolahInfo>) => void;
+  updateSekolahInfo: (patch: Partial<SekolahInfo>, options?: { silent?: boolean }) => void;
   tambahBerita: (berita: Omit<BeritaSekolah, 'id'>) => void;
   editBerita: (id: string, patch: Partial<Omit<BeritaSekolah, 'id'>>) => void;
   togglePublikasiBerita: (id: string) => void;
@@ -306,9 +364,23 @@ interface SimmContextValue extends PersistedState {
   editKarya: (id: string, patch: Partial<Omit<KaryaSiswaItem, 'id'>>) => void;
   hapusKarya: (id: string) => void;
   updateProgramPilar: (id: string, patch: Partial<Omit<ProgramPilarItem, 'id'>>) => void;
+  tambahFaq: (item: Omit<FaqItem, 'id'>) => void;
+  editFaq: (id: string, patch: Partial<Omit<FaqItem, 'id'>>) => void;
+  hapusFaq: (id: string) => void;
   tambahDokumen: (item: Omit<DokumenUnduhanItem, 'id'>) => void;
+  editDokumen: (id: string, patch: Partial<Omit<DokumenUnduhanItem, 'id'>>) => void;
   hapusDokumen: (id: string) => void;
+  uploadDokumenFile: (file: File) => Promise<{
+    ok: boolean;
+    fileUrl?: string;
+    fileName?: string;
+    ukuran?: string;
+    format?: DokumenUnduhanItem['format'];
+    fileMimeType?: string;
+    error?: string;
+  }>;
   incrementDokumenDownload: (id: string) => void;
+  updateInfoLainnyaConfig: (patch: Partial<InfoLainnyaConfig>) => void;
 
   // Siswa, GTK, Jadwal & Kas (Tata Usaha)
   tambahSiswa: (siswa: Omit<Siswa, 'id'>) => void;
@@ -373,6 +445,9 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const stateRef = useRef<PersistedState>(state);
   const [mutationTick, setMutationTick] = useState(0);
   const pendingMutationRef = useRef(false);
+  const saveTimerRef = useRef<number | null>(null);
+  const saveInFlightRef = useRef<Promise<boolean> | null>(null);
+  const saveQueuedRef = useRef(false);
   const serverVersionRef = useRef(0);
   const clientIdRef = useRef<string>(
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -383,7 +458,8 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [currentUser, setCurrentUser] = useState<AuthSession | null>(null);
   const authTokenRef = useRef<string | null>(null);
-  const [activeRole, setActiveRole] = useState<RoleId>('publik');
+  const [activeRole, setActiveRoleRaw] = useState<RoleId>('publik');
+  const [adminMenu, setAdminMenu] = useState<AdminMenuKey>('profil');
   const [deviceMode, setDeviceModeState] = useState<DeviceViewMode>(() => getSavedDeviceViewMode());
   const [windowWidth, setWindowWidth] = useState<number>(() =>
     typeof window !== 'undefined' ? window.innerWidth : 1200
@@ -406,7 +482,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
 
-  // State Integrasi & Sinkronisasi Otomatis PPDB (Global di Context)
+  // State Integrasi & Sinkronisasi Otomatis SPMB (Global di Context)
   const [ppdbIntegrationStatus, setPpdbIntegrationStatus] =
     useState<PpdbIntegrationStatusData | null>(null);
   const [googleSheetsConnected, setGoogleSheetsConnected] = useState<boolean>(() =>
@@ -421,11 +497,9 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const setState: React.Dispatch<React.SetStateAction<PersistedState>> = useCallback((updater) => {
     pendingMutationRef.current = true;
-    setStateRaw((prev) => {
-      const next = typeof updater === 'function' ? updater(prev) : updater;
-      stateRef.current = next;
-      return next;
-    });
+    const next = typeof updater === 'function' ? updater(stateRef.current) : updater;
+    stateRef.current = next;
+    setStateRaw(next);
     setMutationTick((t) => t + 1);
   }, []);
 
@@ -448,8 +522,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!payload?.data) return;
         if (
           !options?.force &&
-          pendingMutationRef.current &&
-          payload.version <= serverVersionRef.current
+          (pendingMutationRef.current || saveInFlightRef.current !== null)
         ) {
           return;
         }
@@ -568,6 +641,109 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [fetchLatestFromServer]);
 
+  const performPutState = useCallback(async (token: string): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/simm-state', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          data: stateRef.current,
+          sourceClientId: clientIdRef.current,
+        }),
+      });
+      if (res.status === 401) {
+        authTokenRef.current = null;
+        setCurrentUser(null);
+        setActiveRoleRaw('login');
+        setToastMessage(
+          'Sesi login Anda telah berakhir. Silakan login kembali untuk menyimpan perubahan.'
+        );
+        return false;
+      }
+      if (!res.ok) {
+        let errMessage = `Gagal menyimpan perubahan ke server (HTTP ${res.status}).`;
+        try {
+          const errPayload = (await res.json()) as { error?: string };
+          if (errPayload?.error) errMessage = errPayload.error;
+        } catch {
+          // Gunakan pesan default
+        }
+        setToastMessage(errMessage);
+        return false;
+      }
+      const result = (await res.json()) as { version?: number };
+      if (result.version) {
+        serverVersionRef.current = Math.max(serverVersionRef.current, result.version);
+      }
+      broadcastRef.current?.postMessage({
+        type: 'state_updated',
+        version: result.version ?? serverVersionRef.current,
+        sourceClientId: clientIdRef.current,
+      });
+      return true;
+    } catch {
+      setToastMessage('Koneksi gagal saat menyimpan perubahan. Periksa jaringan server.');
+      return false;
+    }
+  }, []);
+
+  const flushPendingChanges = useCallback(
+    async (tokenOverride?: string | null): Promise<boolean> => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      const token = tokenOverride !== undefined ? tokenOverride : authTokenRef.current;
+      if (!token) {
+        pendingMutationRef.current = false;
+        return false;
+      }
+      if (saveInFlightRef.current) {
+        saveQueuedRef.current = true;
+        await saveInFlightRef.current;
+        if (!pendingMutationRef.current && !saveQueuedRef.current) {
+          return true;
+        }
+      }
+      const runLoop = async (): Promise<boolean> => {
+        let lastOk = true;
+        do {
+          if (saveTimerRef.current !== null) {
+            window.clearTimeout(saveTimerRef.current);
+            saveTimerRef.current = null;
+          }
+          saveQueuedRef.current = false;
+          pendingMutationRef.current = false;
+          const activeTok = tokenOverride !== undefined ? tokenOverride : authTokenRef.current;
+          if (!activeTok) return false;
+          lastOk = await performPutState(activeTok);
+        } while (saveQueuedRef.current || pendingMutationRef.current);
+        return lastOk;
+      };
+      const promise = runLoop().finally(() => {
+        if (saveInFlightRef.current === promise) {
+          saveInFlightRef.current = null;
+        }
+      });
+      saveInFlightRef.current = promise;
+      return promise;
+    },
+    [performPutState]
+  );
+
+  const setActiveRole = useCallback(
+    (role: RoleId) => {
+      if (role !== 'tata_usaha' && (pendingMutationRef.current || saveTimerRef.current !== null)) {
+        void flushPendingChanges();
+      }
+      setActiveRoleRaw(role);
+    },
+    [flushPendingChanges]
+  );
+
   // Kirim setiap perubahan admin/staf ke server agar langsung tampil di semua perangkat
   useEffect(() => {
     if (mutationTick === 0) return;
@@ -576,12 +752,33 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    const timer = window.setTimeout(async () => {
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+    }
+
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null;
+      void flushPendingChanges();
+    }, 150);
+
+    return () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+    };
+  }, [mutationTick, flushPendingChanges]);
+
+  // Pastikan perubahan yang belum terkirim tetap dikirim jika tab ditutup/direfresh
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePageHide = () => {
+      const token = authTokenRef.current;
+      if (!token || (!pendingMutationRef.current && saveTimerRef.current === null)) return;
       try {
-        const token = authTokenRef.current;
-        if (!token) return;
-        const res = await fetch('/api/simm-state', {
+        void fetch('/api/simm-state', {
           method: 'PUT',
+          keepalive: true,
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
@@ -591,39 +788,19 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
             sourceClientId: clientIdRef.current,
           }),
         });
-        if (res.status === 401) {
-          authTokenRef.current = null;
-          setCurrentUser(null);
-          setActiveRole('login');
-          showToast('Sesi login Anda telah berakhir. Silakan login kembali untuk menyimpan perubahan.');
-          return;
-        }
-        if (res.ok) {
-          const result = (await res.json()) as { version?: number };
-          if (result.version) {
-            serverVersionRef.current = Math.max(serverVersionRef.current, result.version);
-          }
-          broadcastRef.current?.postMessage({
-            type: 'state_updated',
-            version: result.version ?? serverVersionRef.current,
-            sourceClientId: clientIdRef.current,
-          });
-        }
       } catch {
-        // Abaikan kegagalan jaringan sementara
-      } finally {
-        pendingMutationRef.current = false;
+        // Abaikan saat unload
       }
-    }, 150);
-
-    return () => window.clearTimeout(timer);
-  }, [mutationTick]);
+    };
+    window.addEventListener('pagehide', handlePageHide);
+    return () => window.removeEventListener('pagehide', handlePageHide);
+  }, []);
 
   // Sinkronkan judul tab peramban dengan nama madrasah terbaru
   useEffect(() => {
     if (typeof document === 'undefined') return;
     if (state.sekolahInfo.nama_madrasah) {
-      document.title = `${state.sekolahInfo.nama_madrasah} — Website Resmi, PPDB & Sistem Manajemen Madrasah`;
+      document.title = `${state.sekolahInfo.nama_madrasah} — Website Resmi, SPMB & Sistem Manajemen Madrasah`;
     }
   }, [state.sekolahInfo.nama_madrasah]);
 
@@ -708,14 +885,17 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const logoutAccount = () => {
+  const logoutAccount = async () => {
+    if (pendingMutationRef.current || saveTimerRef.current !== null || saveInFlightRef.current) {
+      await flushPendingChanges();
+    }
     authTokenRef.current = null;
     pendingMutationRef.current = false;
     setCurrentUser(null);
     setPpdbIntegrationStatus(null);
     setSheetsAutoSyncConfirmedSession(false);
-    setActiveRole('publik');
-    void fetchLatestFromServer({ token: null, force: true });
+    setActiveRoleRaw('publik');
+    await fetchLatestFromServer({ token: null, force: true });
     showToast('Anda telah keluar dari sesi login.');
   };
 
@@ -794,6 +974,124 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const hapusAkun = async (userId: string): Promise<{ ok: boolean; message?: string }> => {
+    const token = authTokenRef.current;
+    if (!token) {
+      showToast('Silakan login sebagai Admin terlebih dahulu.');
+      return { ok: false, message: 'Silakan login sebagai Admin terlebih dahulu.' };
+    }
+    if (currentUser?.userId === userId) {
+      showToast('Anda tidak dapat menghapus akun yang sedang Anda gunakan saat ini.');
+      return { ok: false, message: 'Tidak dapat menghapus akun yang sedang aktif digunakan.' };
+    }
+    try {
+      const res = await fetch('/api/auth/delete-account', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ userId, sourceClientId: clientIdRef.current }),
+      });
+      if (res.status === 401 || res.status === 403) {
+        showToast('Sesi admin tidak valid atau izin tidak mencukupi.');
+        return { ok: false, message: 'Sesi admin tidak valid.' };
+      }
+      const payload = (await res.json()) as {
+        ok?: boolean;
+        version?: number;
+        accounts?: AppUserAccount[];
+        message?: string;
+        error?: string;
+      };
+      if (res.ok && payload.ok) {
+        if (payload.version) {
+          serverVersionRef.current = Math.max(serverVersionRef.current, payload.version);
+        }
+        if (payload.accounts) {
+          setStateRaw((prev) => {
+            const next = { ...prev, accounts: payload.accounts! };
+            stateRef.current = next;
+            return next;
+          });
+        }
+        broadcastRef.current?.postMessage({
+          type: 'state_updated',
+          version: payload.version ?? serverVersionRef.current,
+          sourceClientId: clientIdRef.current,
+        });
+        showToast(payload.message || 'Akun pengguna berhasil dihapus.');
+        return { ok: true, message: payload.message };
+      } else {
+        showToast(payload.error || 'Gagal menghapus akun.');
+        return { ok: false, message: payload.error };
+      }
+    } catch {
+      showToast('Gagal menghubungi server saat menghapus akun. Periksa koneksi Anda.');
+      return { ok: false, message: 'Gagal menghubungi server saat menghapus akun.' };
+    }
+  };
+
+  const tambahAkun = async (data: {
+    username: string;
+    password: string;
+    nama: string;
+    jabatan?: string;
+    role?: RoleId;
+  }): Promise<{ ok: boolean; message?: string }> => {
+    const token = authTokenRef.current;
+    if (!token) {
+      showToast('Silakan login sebagai Admin terlebih dahulu.');
+      return { ok: false, message: 'Silakan login sebagai Admin terlebih dahulu.' };
+    }
+    try {
+      const res = await fetch('/api/auth/create-account', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ ...data, sourceClientId: clientIdRef.current }),
+      });
+      if (res.status === 401 || res.status === 403) {
+        showToast('Sesi admin tidak valid atau izin tidak mencukupi.');
+        return { ok: false, message: 'Sesi admin tidak valid.' };
+      }
+      const payload = (await res.json()) as {
+        ok?: boolean;
+        version?: number;
+        accounts?: AppUserAccount[];
+        message?: string;
+        error?: string;
+      };
+      if (res.ok && payload.ok) {
+        if (payload.version) {
+          serverVersionRef.current = Math.max(serverVersionRef.current, payload.version);
+        }
+        if (payload.accounts) {
+          setStateRaw((prev) => {
+            const next = { ...prev, accounts: payload.accounts! };
+            stateRef.current = next;
+            return next;
+          });
+        }
+        broadcastRef.current?.postMessage({
+          type: 'state_updated',
+          version: payload.version ?? serverVersionRef.current,
+          sourceClientId: clientIdRef.current,
+        });
+        showToast(payload.message || 'Akun baru berhasil ditambahkan.');
+        return { ok: true, message: payload.message };
+      } else {
+        showToast(payload.error || 'Gagal menambahkan akun baru.');
+        return { ok: false, message: payload.error };
+      }
+    } catch {
+      showToast('Gagal menghubungi server saat menambahkan akun baru. Periksa koneksi Anda.');
+      return { ok: false, message: 'Gagal menghubungi server saat menambahkan akun baru.' };
+    }
+  };
+
   const daftarPpdbOnline: SimmContextValue['daftarPpdbOnline'] = (data) => {
     const existingNumbers = stateRef.current.ppdbPendaftar
       .map((p) => {
@@ -802,7 +1100,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       })
       .filter((n) => Number.isFinite(n));
     const nextSeq = Math.max(45, ...existingNumbers) + 1;
-    const no_registrasi = `PPDB-2027-${String(nextSeq).padStart(4, '0')}`;
+    const no_registrasi = `SPMB-2027-${String(nextSeq).padStart(4, '0')}`;
     const newItem: PpdbPendaftar = {
       ...data,
       id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -818,7 +1116,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       stateRef.current = next;
       return next;
     });
-    void fetch('/api/public/ppdb', {
+    void fetch('/api/public/spmb', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...data, sourceClientId: clientIdRef.current }),
@@ -887,12 +1185,13 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     pendaftarId,
     targetKelasId = 'k-1a'
   ) => {
-    const target = state.ppdbPendaftar.find((p) => p.id === pendaftarId);
+    const current = stateRef.current;
+    const target = current.ppdbPendaftar.find((p) => p.id === pendaftarId);
     if (!target) return null;
 
-    const nisNum = 20270100 + state.siswa.filter((s) => s.kelas_id.startsWith('k-1')).length + 1;
+    const nisNum = 20270100 + current.siswa.filter((s) => s.kelas_id.startsWith('k-1')).length + 1;
     const newStudent: Siswa = {
-      id: `s-ppdb-${Date.now()}`,
+      id: `s-spmb-${Date.now()}`,
       nis: String(nisNum),
       nisn: `020${String(nisNum).slice(-7)}`,
       nama_lengkap: target.nama_lengkap,
@@ -907,7 +1206,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       status_aktif: 'Aktif',
     };
 
-    const kelasNama = state.kelas.find((k) => k.id === targetKelasId)?.nama_kelas ?? '1A';
+    const kelasNama = current.kelas.find((k) => k.id === targetKelasId)?.nama_kelas ?? '1A';
     const updatedPendaftar: PpdbPendaftar = {
       ...target,
       status_seleksi: 'Sudah Masuk Kelas',
@@ -931,14 +1230,14 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       ppdbGelombang: prev.ppdbGelombang.map((g) => (g.id === id ? { ...g, ...patch } : g)),
     }));
-    showToast('Informasi gelombang PPDB berhasil diperbarui.');
+    showToast('Informasi gelombang SPMB berhasil diperbarui.');
   };
 
   const getPpdbIntegrationStatus = useCallback(async (): Promise<PpdbIntegrationStatusData | null> => {
     const token = authTokenRef.current;
     if (!token) return null;
     try {
-      const res = await fetch('/api/ppdb/integrations/status', {
+      const res = await fetch('/api/spmb/integrations/status', {
         headers: { Authorization: `Bearer ${token}` },
         cache: 'no-store',
       });
@@ -956,7 +1255,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const token = authTokenRef.current;
       if (!token) return false;
       try {
-        const res = await fetch('/api/ppdb/sheets-config', {
+        const res = await fetch('/api/spmb/sheets-config', {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -1048,11 +1347,11 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const cfg = ppdbIntegrationStatus?.sheetsConfig;
       const targetSpreadsheetId = opts?.spreadsheetId || cfg?.spreadsheetId || '';
       if (!targetSpreadsheetId) {
-        throw new Error('ID Google Spreadsheet PPDB belum ditentukan.');
+        throw new Error('ID Google Spreadsheet SPMB belum ditentukan.');
       }
-      const targetSheetName = opts?.sheetName || cfg?.sheetName || 'Pendaftar PPDB';
+      const targetSheetName = opts?.sheetName || cfg?.sheetName || 'Pendaftar SPMB';
       const targetGelombangSheetName =
-        opts?.gelombangSheetName || cfg?.gelombangSheetName || 'Gelombang PPDB';
+        opts?.gelombangSheetName || cfg?.gelombangSheetName || 'Gelombang SPMB';
 
       setSheetsAutoSyncBusy(true);
       setSheetsAutoSyncError(null);
@@ -1128,7 +1427,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await savePpdbSheetsConfig({ autoSyncEnabled: false });
   };
 
-  // Sinkronisasi Otomatis Global ke Google Spreadsheet setiap ada perubahan Pendaftar / Gelombang PPDB
+  // Sinkronisasi Otomatis Global ke Google Spreadsheet setiap ada perubahan Pendaftar / Gelombang SPMB
   useEffect(() => {
     const cfg = ppdbIntegrationStatus?.sheetsConfig;
     if (
@@ -1169,7 +1468,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { ok: false, error: 'Silakan login sebagai Admin/Staf terlebih dahulu.' };
     }
     try {
-      const res = await fetch('/api/ppdb/supabase/sync', {
+      const res = await fetch('/api/spmb/supabase/sync', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1189,7 +1488,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         error?: string;
       };
       if (!res.ok || !payload.ok) {
-        return { ok: false, error: payload.error || 'Sinkronisasi Supabase PPDB gagal.' };
+        return { ok: false, error: payload.error || 'Sinkronisasi Supabase SPMB gagal.' };
       }
       if (payload.version) {
         serverVersionRef.current = Math.max(serverVersionRef.current, payload.version);
@@ -1223,7 +1522,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         gelombangPulledCount: payload.gelombangPulledCount ?? 0,
       };
     } catch {
-      return { ok: false, error: 'Gagal menghubungi server saat sinkronisasi Supabase PPDB.' };
+      return { ok: false, error: 'Gagal menghubungi server saat sinkronisasi Supabase SPMB.' };
     }
   };
 
@@ -1236,7 +1535,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { ok: false, error: 'Silakan login sebagai Admin/Staf terlebih dahulu.' };
     }
     try {
-      const res = await fetch('/api/ppdb/import', {
+      const res = await fetch('/api/spmb/import', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1259,7 +1558,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         error?: string;
       };
       if (!res.ok || !payload.ok) {
-        return { ok: false, error: payload.error || 'Gagal mengimpor data PPDB.' };
+        return { ok: false, error: payload.error || 'Gagal mengimpor data SPMB.' };
       }
       if (payload.version) {
         serverVersionRef.current = Math.max(serverVersionRef.current, payload.version);
@@ -1291,7 +1590,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         supabaseSynced: payload.supabaseSynced ?? false,
       };
     } catch {
-      return { ok: false, error: 'Gagal menghubungi server saat mengimpor PPDB.' };
+      return { ok: false, error: 'Gagal menghubungi server saat mengimpor SPMB.' };
     }
   };
 
@@ -1301,7 +1600,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { ok: false, error: 'Silakan login sebagai Admin/Staf terlebih dahulu.' };
     }
     try {
-      const res = await fetch('/api/ppdb/appscript/sync', {
+      const res = await fetch('/api/spmb/appscript/sync', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1342,7 +1641,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return {
           ok: false,
           sheetsConfig: payload.sheetsConfig,
-          error: payload.error || 'Sinkronisasi Google Apps Script PPDB gagal.',
+          error: payload.error || 'Sinkronisasi Google Apps Script SPMB gagal.',
         };
       }
       if (payload.version) {
@@ -1385,12 +1684,14 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const updateSekolahInfo: SimmContextValue['updateSekolahInfo'] = (patch) => {
+  const updateSekolahInfo: SimmContextValue['updateSekolahInfo'] = (patch, options) => {
     setState((prev) => ({
       ...prev,
       sekolahInfo: { ...prev.sekolahInfo, ...patch },
     }));
-    showToast('Identitas & profil madrasah berhasil diperbarui ke seluruh aplikasi.');
+    if (!options?.silent) {
+      showToast('Identitas & profil madrasah berhasil diperbarui ke seluruh aplikasi.');
+    }
   };
 
   const tambahBerita: SimmContextValue['tambahBerita'] = (berita) => {
@@ -1537,10 +1838,40 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     showToast('Program unggulan MI berhasil diperbarui.');
   };
 
+  const tambahFaq: SimmContextValue['tambahFaq'] = (item) => {
+    const newItem: FaqItem = { ...item, id: `faq-${Date.now()}` };
+    setState((prev) => ({ ...prev, faqList: [...prev.faqList, newItem] }));
+    showToast('Pertanyaan FAQ baru berhasil ditambahkan.');
+  };
+
+  const editFaq: SimmContextValue['editFaq'] = (id, patch) => {
+    setState((prev) => ({
+      ...prev,
+      faqList: prev.faqList.map((f) => (f.id === id ? { ...f, ...patch } : f)),
+    }));
+    showToast('Pertanyaan FAQ berhasil diperbarui.');
+  };
+
+  const hapusFaq = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      faqList: prev.faqList.filter((f) => f.id !== id),
+    }));
+    showToast('Pertanyaan FAQ dihapus.');
+  };
+
   const tambahDokumen: SimmContextValue['tambahDokumen'] = (item) => {
     const newItem: DokumenUnduhanItem = { ...item, id: `dok-${Date.now()}` };
     setState((prev) => ({ ...prev, dokumenList: [newItem, ...prev.dokumenList] }));
-    showToast('Dokumen unduhan baru berhasil ditambahkan.');
+    showToast('Dokumen Informasi lainnya berhasil ditambahkan.');
+  };
+
+  const editDokumen: SimmContextValue['editDokumen'] = (id, patch) => {
+    setState((prev) => ({
+      ...prev,
+      dokumenList: prev.dokumenList.map((d) => (d.id === id ? { ...d, ...patch } : d)),
+    }));
+    showToast('Dokumen Informasi lainnya berhasil diperbarui.');
   };
 
   const hapusDokumen = (id: string) => {
@@ -1548,7 +1879,102 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       dokumenList: prev.dokumenList.filter((d) => d.id !== id),
     }));
-    showToast('Dokumen unduhan dihapus.');
+    showToast('Dokumen Informasi lainnya dihapus.');
+  };
+
+  const uploadDokumenFile: SimmContextValue['uploadDokumenFile'] = async (file) => {
+    const token = authTokenRef.current;
+    if (!token) {
+      const msg = 'Sesi login tidak ditemukan. Silakan login kembali sebagai admin.';
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
+    const maxBytes = 15 * 1024 * 1024;
+    if (file.size <= 0) {
+      return { ok: false, error: 'File kosong dan tidak dapat diunggah.' };
+    }
+    if (file.size > maxBytes) {
+      return { ok: false, error: 'Ukuran file melebihi batas maksimum 15 MB.' };
+    }
+
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === 'string') {
+            resolve(reader.result);
+          } else {
+            reject(new Error('Gagal membaca file.'));
+          }
+        };
+        reader.onerror = () => reject(new Error('Gagal membaca file dari perangkat.'));
+        reader.readAsDataURL(file);
+      });
+
+      const res = await fetch('/api/dokumen/upload', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          fileName: file.name,
+          mimeType: file.type,
+          dataBase64: dataUrl,
+        }),
+      });
+
+      const payload = (await res.json()) as {
+        ok?: boolean;
+        fileUrl?: string;
+        fileName?: string;
+        fileSizeBytes?: number;
+        format?: DokumenUnduhanItem['format'];
+        mimeType?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !payload.ok || !payload.fileUrl) {
+        const errMsg = payload.error || `Gagal mengunggah file (HTTP ${res.status}).`;
+        showToast(errMsg);
+        return { ok: false, error: errMsg };
+      }
+
+      const bytes = Number(payload.fileSizeBytes || file.size);
+      const ukuran =
+        bytes >= 1024 * 1024
+          ? `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`
+          : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
+      showToast(`Berkas "${payload.fileName || file.name}" berhasil diunggah.`);
+      return {
+        ok: true,
+        fileUrl: payload.fileUrl,
+        fileName: payload.fileName || file.name,
+        ukuran,
+        format: payload.format || 'PDF',
+        fileMimeType: payload.mimeType || file.type,
+      };
+    } catch {
+      const errMsg = 'Gagal mengunggah berkas ke server. Periksa koneksi jaringan.';
+      showToast(errMsg);
+      return { ok: false, error: errMsg };
+    }
+  };
+
+  const updateInfoLainnyaConfig: SimmContextValue['updateInfoLainnyaConfig'] = (patch) => {
+    setState((prev) => ({
+      ...prev,
+      infoLainnyaConfig: {
+        ...prev.infoLainnyaConfig,
+        ...patch,
+        kategoriLabels: {
+          ...prev.infoLainnyaConfig.kategoriLabels,
+          ...(patch.kategoriLabels ?? {}),
+        },
+      },
+    }));
+    showToast('Label kategori & pengaturan menu Informasi lainnya berhasil disimpan.');
   };
 
   const incrementDokumenDownload = (id: string) => {
@@ -1605,7 +2031,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const hapusSiswa: SimmContextValue['hapusSiswa'] = (id) => {
-    const target = state.siswa.find((s) => s.id === id);
+    const target = stateRef.current.siswa.find((s) => s.id === id);
     setState((prev) => ({
       ...prev,
       siswa: prev.siswa.filter((s) => s.id !== id),
@@ -1638,7 +2064,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const hapusGtk: SimmContextValue['hapusGtk'] = (id) => {
-    const target = state.profiles.find((g) => g.id === id);
+    const target = stateRef.current.profiles.find((g) => g.id === id);
     setState((prev) => ({
       ...prev,
       profiles: prev.profiles.filter((g) => g.id !== id),
@@ -1662,19 +2088,20 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     guru_id,
     excludeId
   ) => {
-    return state.jadwal.find(
+    return stateRef.current.jadwal.find(
       (j) => j.hari === hari && j.jam_ke === jam_ke && j.guru_id === guru_id && j.id !== excludeId
     );
   };
 
   const tambahJadwal: SimmContextValue['tambahJadwal'] = (item) => {
-    const conflict = state.jadwal.find(
+    const current = stateRef.current;
+    const conflict = current.jadwal.find(
       (j) => j.hari === item.hari && j.jam_ke === item.jam_ke && j.guru_id === item.guru_id
     );
     if (conflict) {
       const kelasBentrok =
-        state.kelas.find((k) => k.id === conflict.kelas_id)?.nama_kelas ?? conflict.kelas_id;
-      const guruNama = state.profiles.find((g) => g.id === item.guru_id)?.nama ?? 'Guru tersebut';
+        current.kelas.find((k) => k.id === conflict.kelas_id)?.nama_kelas ?? conflict.kelas_id;
+      const guruNama = current.profiles.find((g) => g.id === item.guru_id)?.nama ?? 'Guru tersebut';
       return {
         ok: false,
         conflict,
@@ -1682,11 +2109,11 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
     }
 
-    const slotKelasTerisi = state.jadwal.find(
+    const slotKelasTerisi = current.jadwal.find(
       (j) => j.hari === item.hari && j.jam_ke === item.jam_ke && j.kelas_id === item.kelas_id
     );
     if (slotKelasTerisi) {
-      const kelasNama = state.kelas.find((k) => k.id === item.kelas_id)?.nama_kelas ?? '';
+      const kelasNama = current.kelas.find((k) => k.id === item.kelas_id)?.nama_kelas ?? '';
       return {
         ok: false,
         conflict: slotKelasTerisi,
@@ -1750,7 +2177,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
     });
 
-    const siswaNama = state.siswa.find((s) => s.id === log.siswa_id)?.nama_lengkap ?? 'Siswa';
+    const siswaNama = stateRef.current.siswa.find((s) => s.id === log.siswa_id)?.nama_lengkap ?? 'Siswa';
     showToast(
       `Catatan piket ${siswaNama} (${log.jenis_kejadian}) tersimpan & otomatis masuk ke absensi Wali Kelas dan Orang Tua.`
     );
@@ -1772,7 +2199,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     kelasId,
     tanggal = TODAY_ISO
   ) => {
-    const kelasStudents = state.siswa.filter((s) => s.kelas_id === kelasId && s.status_aktif === 'Aktif');
+    const kelasStudents = stateRef.current.siswa.filter((s) => s.kelas_id === kelasId && s.status_aktif === 'Aktif');
     let updatedCount = 0;
     let preservedPiket = 0;
 
@@ -1850,7 +2277,7 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     pts,
     pas,
   }) => {
-    const mapelObj = state.mapel.find((m) => m.id === mapelId);
+    const mapelObj = stateRef.current.mapel.find((m) => m.id === mapelId);
     const kkm = mapelObj?.kkm ?? 75;
     const namaMapel = mapelObj?.nama_mapel ?? 'Mata Pelajaran';
     const akhir = hitungNilaiAkhir(harian, pts, pas);
@@ -1900,8 +2327,8 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         nilai: nextNilai,
       };
     });
-    const kelasNama = state.kelas.find((k) => k.id === kelasId)?.nama_kelas ?? '';
-    const mapelNama = state.mapel.find((m) => m.id === mapelId)?.nama_mapel ?? '';
+    const kelasNama = stateRef.current.kelas.find((k) => k.id === kelasId)?.nama_kelas ?? '';
+    const mapelNama = stateRef.current.mapel.find((m) => m.id === mapelId)?.nama_mapel ?? '';
     showToast(`Nilai ${mapelNama} Kelas ${kelasNama} berhasil dikirim ke Wali Kelas.`);
     return count;
   };
@@ -1950,14 +2377,19 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setState,
         activeRole,
         setActiveRole,
+        adminMenu,
+        setAdminMenu,
         deviceMode,
         setDeviceMode,
         isDesktop,
         currentUser,
         loginWithCredentials,
         logoutAccount,
+        flushPendingChanges,
         ubahPasswordAkun,
         toggleStatusAkun,
+        hapusAkun,
+        tambahAkun,
         toastMessage,
         showToast,
         resetDemoData,
@@ -2004,9 +2436,15 @@ export const SimmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         editKarya,
         hapusKarya,
         updateProgramPilar,
+        tambahFaq,
+        editFaq,
+        hapusFaq,
         tambahDokumen,
+        editDokumen,
         hapusDokumen,
+        uploadDokumenFile,
         incrementDokumenDownload,
+        updateInfoLainnyaConfig,
         tambahSiswa,
         editSiswa,
         hapusSiswa,

@@ -4,7 +4,7 @@ import { useSimm } from '../context/SimmContext';
 import { RoleId } from '../types/simm';
 
 const ROLE_OPTIONS: { id: RoleId; label: string }[] = [
-  { id: 'publik', label: '1. Website Publik & PPDB' },
+  { id: 'publik', label: '1. Website Publik & SPMB' },
   { id: 'kepala_sekolah', label: '2. Kepala Sekolah' },
   { id: 'tata_usaha', label: '3. Tata Usaha' },
   { id: 'guru_piket', label: '4. Guru Piket' },

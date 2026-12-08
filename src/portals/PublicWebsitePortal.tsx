@@ -1,7 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, Variants } from 'motion/react';
 import {
-  Apple,
   ArrowRight,
   Award,
   BookOpen,
@@ -41,7 +40,6 @@ import {
   Search,
   Share2,
   ShieldCheck,
-  Smartphone,
   Sparkles,
   Star,
   Users,
@@ -54,8 +52,9 @@ import {
 import { ImageWithFallback } from '../components/ui/ImageWithFallback';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { useSimm } from '../context/SimmContext';
-import { BeritaSekolah } from '../types/simm';
+import { BeritaSekolah, DokumenUnduhanItem, InfoLainnyaKategoriKey } from '../types/simm';
 import { formatTanggalId } from '../utils/helpers';
+import { downloadUploadedDokumenFile } from '../utils/dokumenDownload';
 import { DeviceModeSwitcher } from '../components/DeviceModeSwitcher';
 import { LoginPortal } from './LoginPortal';
 
@@ -72,7 +71,9 @@ export const PublicWebsitePortal: React.FC = () => {
     galeriList,
     fasilitasList,
     dokumenList,
+    infoLainnyaConfig,
     pilarProgramList,
+    faqList,
     incrementDokumenDownload,
     currentUser,
     logoutAccount,
@@ -83,7 +84,7 @@ export const PublicWebsitePortal: React.FC = () => {
   const logoSrc =
     sekolahInfo.logo_url || '/assets/aistudio/Dokumen_dari_Gilang_langgi07__ce34cc8e';
 
-  // Active view: 'beranda', 'profil', 'program_mi', 'karya_siswa', 'berita', 'agenda', 'prestasi', 'galeri', 'fasilitas', 'ppdb', or 'unduhan'
+  // Active view: 'beranda', 'profil', 'program_mi', 'karya_siswa', 'berita', 'agenda', 'prestasi', 'galeri', 'fasilitas', 'spmb', or 'unduhan'
   const [activeView, setActiveView] = useState<
     | 'beranda'
     | 'profil'
@@ -94,7 +95,7 @@ export const PublicWebsitePortal: React.FC = () => {
     | 'prestasi'
     | 'galeri'
     | 'fasilitas'
-    | 'ppdb'
+    | 'spmb'
     | 'unduhan'
   >('beranda');
   type ProfilTabId = 'profil_sejarah' | 'visi_misi' | 'program_mi' | 'dewan_guru' | 'fasilitas' | 'kontak';
@@ -113,7 +114,7 @@ export const PublicWebsitePortal: React.FC = () => {
     | 'prestasi'
     | 'galeri'
     | 'fasilitas'
-    | 'ppdb'
+    | 'spmb'
     | 'unduhan';
 
   const [activeMenu, setActiveMenu] = useState<NavMenuId>('beranda');
@@ -168,8 +169,8 @@ export const PublicWebsitePortal: React.FC = () => {
     { id: 'prestasi', label: 'Prestasi' },
     { id: 'galeri', label: 'Galeri' },
     { id: 'fasilitas', label: 'Fasilitas' },
-    { id: 'ppdb', label: 'PPDB' },
-    { id: 'unduhan', label: 'Unduhan' },
+    { id: 'spmb', label: 'SPMB' },
+    { id: 'unduhan', label: 'Informasi lainnya' },
   ];
 
   const handleNavClick = (id: NavMenuId, event?: React.MouseEvent<HTMLButtonElement>) => {
@@ -244,8 +245,8 @@ export const PublicWebsitePortal: React.FC = () => {
       return;
     }
 
-    if (id === 'ppdb') {
-      setActiveView('ppdb');
+    if (id === 'spmb') {
+      setActiveView('spmb');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -256,18 +257,55 @@ export const PublicWebsitePortal: React.FC = () => {
     }
   };
 
-  // Category filter & search on download page
-  const [kategoriUnduhan, setKategoriUnduhan] = useState<
-    'Semua Kategori' | 'Aplikasi' | 'Kurikulum' | 'Tata Tertib' | 'Formulir' | 'Brosur' | 'Kalender Akademik'
-  >('Semua Kategori');
+  // Category filter & search on download / Informasi lainnya page
+  const [kategoriUnduhan, setKategoriUnduhan] =
+    useState<InfoLainnyaKategoriKey>('Semua Kategori');
   const [searchUnduhan, setSearchUnduhan] = useState<string>('');
-  const [downloadedDocName, setDownloadedDocName] = useState<string | null>(null);
+  const [downloadingDocId, setDownloadingDocId] = useState<string | null>(null);
+  const [downloadedDocNotice, setDownloadedDocNotice] = useState<{
+    type: 'success' | 'warning';
+    text: string;
+  } | null>(null);
+
+  const handleDownloadDokumen = async (dok: DokumenUnduhanItem) => {
+    if (!dok.fileUrl) {
+      setDownloadedDocNotice({
+        type: 'warning',
+        text: `File untuk "${dok.nama}" belum diunggah oleh Admin. Silakan unggah melalui Panel Admin pada menu Informasi lainnya.`,
+      });
+      return;
+    }
+
+    setDownloadingDocId(dok.id);
+    const result = await downloadUploadedDokumenFile({
+      fileUrl: dok.fileUrl,
+      fileName: dok.fileName,
+      fallbackTitle: dok.nama,
+      format: dok.format,
+      mimeType: dok.fileMimeType,
+    });
+    setDownloadingDocId(null);
+
+    if (!result.ok) {
+      setDownloadedDocNotice({
+        type: 'warning',
+        text: result.error || `Gagal mengunduh "${dok.nama}". Silakan coba lagi.`,
+      });
+      return;
+    }
+
+    incrementDokumenDownload(dok.id);
+    setDownloadedDocNotice({
+      type: 'success',
+      text: `Berkas "${dok.nama}" (${dok.ukuran}) berhasil diunduh ke perangkat Anda.`,
+    });
+  };
 
   // Berita, Agenda, Prestasi, Galeri, and Fasilitas filters & search
   const [kategoriBerita, setKategoriBerita] = useState<string>('Semua');
   const [searchBerita, setSearchBerita] = useState<string>('');
   const [selectedBerita, setSelectedBerita] = useState<BeritaSekolah | null>(null);
-  const [kategoriAgenda, setKategoriAgenda] = useState<'Semua' | 'Akademik' | 'Keagamaan' | 'PPDB & Kesiswaan'>('Semua');
+  const [kategoriAgenda, setKategoriAgenda] = useState<'Semua' | 'Akademik' | 'Keagamaan' | 'SPMB & Kesiswaan'>('Semua');
   const [searchAgenda, setSearchAgenda] = useState<string>('');
   const [kategoriPrestasi, setKategoriPrestasi] = useState<
     'Semua' | 'KSM & Sains' | 'Tahfidz & MTQ' | 'PORSENI & Seni' | 'Kelembagaan'
@@ -285,8 +323,6 @@ export const PublicWebsitePortal: React.FC = () => {
   // Modals for interactive experience
   const [mobileMenuSheetOpen, setMobileMenuSheetOpen] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
-  const [showApkModal, setShowApkModal] = useState(false);
-  const [showIosModal, setShowIosModal] = useState(false);
   const [showWaModal, setShowWaModal] = useState(false);
   const [showSambutanModal, setShowSambutanModal] = useState(false);
   const [ppdbPosterIdx, setPpdbPosterIdx] = useState(0);
@@ -508,45 +544,10 @@ export const PublicWebsitePortal: React.FC = () => {
   >('Semua');
   const [searchKarya, setSearchKarya] = useState('');
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
-  const [downloadProgress, setDownloadProgress] = useState(0);
-  const [copiedHash, setCopiedHash] = useState(false);
-
-  const hashString = 'b9ca7a191afca1c7d8e20f5431876e9921bda709';
 
   const KARYA_MI = karyaList;
 
-  const FAQ_MI = [
-    {
-      nomor: '01',
-      pertanyaan: 'Bagaimana cara mendaftar PPDB Online di Madrasah Ibtidaiyah?',
-      jawaban:
-        'Orang tua dapat menekan tombol "Daftar Santri Baru" atau "Daftar PPDB Online", memilih gelombang yang sedang dibuka, lalu mengisi biodata calon siswa serta mengunggah dokumen akta kelahiran dan kartu keluarga. Bukti pendaftaran akan langsung tersedia untuk dicetak.',
-    },
-    {
-      nomor: '02',
-      pertanyaan: 'Apa saja target hafalan Al-Qur’an dan pembiasaan ibadah siswa?',
-      jawaban:
-        'Setiap siswa kelas I–VI dibimbing secara bertahap menuntaskan hafalan Juz 30 (dan surat pilihan Juz 29 bagi kelas unggulan tahfidz) dengan murojaah pagi setiap hari sebelum KBM, ditambah pembiasaan sholat Dhuha, sholat Dhuhur berjamaah, dan hafalan doa harian.',
-    },
-    {
-      nomor: '03',
-      pertanyaan: 'Bagaimana orang tua memantau absensi dan nilai ananda melalui portal digital?',
-      jawaban:
-        'Wali murid dapat masuk melalui tombol "Masuk Syafi’iyahCBT" atau portal akun orang tua menggunakan NISN siswa untuk melihat kehadiran harian, catatan setoran tahfidz, jadwal pelajaran, serta ringkasan nilai rapor semester.',
-    },
-    {
-      nomor: '04',
-      pertanyaan: 'Saya lupa kata sandi akun portal wali murid atau siswa, bagaimana solusinya?',
-      jawaban:
-        'Silakan menghubungi wali kelas masing-masing atau admin Tata Usaha Madrasah melalui tombol Chat WhatsApp Resmi agar dilakukan verifikasi data dan pengaturan ulang kata sandi dengan cepat.',
-    },
-    {
-      nomor: '05',
-      pertanyaan: 'Apakah tersedia jalur beasiswa prestasi atau keringanan biaya pendidikan?',
-      jawaban:
-        'Ya, madrasah menyediakan jalur afirmasi dan beasiswa bagi siswa yatim/dhuafa serta potongan biaya bagi calon siswa berprestasi tahfidz maupun akademik sesuai ketentuan panitia PPDB.',
-    },
-  ];
+  const FAQ_MI = faqList ?? [];
 
   const PILAR_MI = pilarProgramList.map((p) => ({
     ...p,
@@ -565,7 +566,7 @@ export const PublicWebsitePortal: React.FC = () => {
   const AGENDA_RUTIN_MI: {
     id: string;
     jadwal: string;
-    kategori: 'Akademik' | 'Keagamaan' | 'PPDB & Kesiswaan';
+    kategori: 'Akademik' | 'Keagamaan' | 'SPMB & Kesiswaan';
     judul: string;
     lokasi: string;
     keterangan: string;
@@ -573,7 +574,7 @@ export const PublicWebsitePortal: React.FC = () => {
     {
       id: 'rutin-1',
       jadwal: 'Setiap Senin · 06.45 WIB',
-      kategori: 'PPDB & Kesiswaan',
+      kategori: 'SPMB & Kesiswaan',
       judul: 'Apel Pagi, Upacara Bendera & Pembinaan Adab Santri',
       lokasi: 'Halaman Utama Madrasah',
       keterangan: 'Pembiasaan kedisiplinan, pembacaan ikrar santri, dan amanat pembina apel.',
@@ -589,7 +590,7 @@ export const PublicWebsitePortal: React.FC = () => {
     {
       id: 'rutin-3',
       jadwal: 'Setiap Jumat · 13.30 – 15.00 WIB',
-      kategori: 'PPDB & Kesiswaan',
+      kategori: 'SPMB & Kesiswaan',
       judul: 'Latihan Pramuka Siaga, Penggalang & Ekstrakurikuler',
       lokasi: 'Lapangan & Ruang Kelas',
       keterangan: 'Pembinaan kemandirian barung Pramuka, seni kaligrafi, hadroh, serta klub KSM.',
@@ -611,6 +612,7 @@ export const PublicWebsitePortal: React.FC = () => {
   const FASILITAS_LENGKAP_MI = fasilitasList;
 
   const DOKUMEN_UNDUHAN = dokumenList;
+  const brosurDokumen = DOKUMEN_UNDUHAN.filter((d) => d.kategori === 'Brosur');
 
   const formatAgendaBadge = (isoDate: string) => {
     const months = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'];
@@ -623,25 +625,36 @@ export const PublicWebsitePortal: React.FC = () => {
     };
   };
 
-  const handleCopyHash = () => {
-    navigator.clipboard?.writeText(hashString);
-    setCopiedHash(true);
-    setTimeout(() => setCopiedHash(false), 2000);
-  };
+  const openedWaves = ppdbGelombang.filter((g) => g.status === 'Dibuka');
+  const activeWave = openedWaves[0] ?? ppdbGelombang[0];
+  const activeWaveBannerText =
+    openedWaves.length > 0
+      ? `${openedWaves.map((w) => w.nama).join(' · ')} Dibuka`
+      : activeWave
+        ? `${activeWave.nama} (${activeWave.status})`
+        : 'Informasi Gelombang SPMB Terbaru';
 
-  const handleStartDownload = () => {
-    setShowApkModal(true);
-    setDownloadProgress(10);
-    const interval = setInterval(() => {
-      setDownloadProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          return 100;
-        }
-        return prev + 25;
-      });
-    }, 350);
-  };
+  const ppdbPosterSlides = useMemo(() => {
+    const active = ppdbGelombang.filter((g) => g.status === 'Dibuka');
+    const source = active.length > 0 ? active : ppdbGelombang;
+    return source.map((gel) => ({
+      id: gel.id,
+      image:
+        gel.gambar ||
+        (gel.kode === 'G1'
+          ? '/src/assets/images/mi_ppdb_poster_1796119500473.jpg'
+          : gel.kode === 'G2'
+            ? '/src/assets/images/hero_madrasah_campus_1796029076128.jpg'
+            : '/src/assets/images/news_tahfidz_ceremony_1796029076247.jpg'),
+      kicker: `${gel.kode} · ${gel.jalur}`,
+      title: `${gel.nama} (${gel.status})`,
+      dateRange: `${formatTanggalId(gel.tanggal_buka)} s.d. ${formatTanggalId(gel.tanggal_tutup)}`,
+      keterangan: gel.keterangan,
+    }));
+  }, [ppdbGelombang]);
+
+  const safePosterIdx =
+    ppdbPosterSlides.length > 0 ? ppdbPosterIdx % ppdbPosterSlides.length : 0;
 
   const publishedBerita = berita.filter((b) => b.dipublikasikan);
   const filteredBerita =
@@ -651,13 +664,15 @@ export const PublicWebsitePortal: React.FC = () => {
 
   const filteredDokumen = DOKUMEN_UNDUHAN.filter((d) => {
     const matchKat =
-      kategoriUnduhan === 'Semua Kategori' || kategoriUnduhan === 'Aplikasi' || d.kategori === kategoriUnduhan;
+      kategoriUnduhan === 'Semua Kategori' || d.kategori === kategoriUnduhan;
     const q = searchUnduhan.trim().toLowerCase();
+    const customKatLabel = (infoLainnyaConfig.kategoriLabels[d.kategori] || d.kategori).toLowerCase();
     const matchSearch =
       !q ||
       d.nama.toLowerCase().includes(q) ||
       d.deskripsi.toLowerCase().includes(q) ||
-      d.kategori.toLowerCase().includes(q);
+      d.kategori.toLowerCase().includes(q) ||
+      customKatLabel.includes(q);
     return matchKat && matchSearch;
   });
 
@@ -686,9 +701,10 @@ export const PublicWebsitePortal: React.FC = () => {
               className="w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-center p-1 shrink-0 cursor-pointer hover:border-sky-300 active:scale-95 transition-all"
               aria-label="Beranda Sekolah"
             >
-              <img
+              <ImageWithFallback
                 src={logoSrc}
                 alt={`Logo ${sekolahInfo.nama_madrasah}`}
+                compact
                 className="w-full h-full object-contain"
               />
             </button>
@@ -701,7 +717,7 @@ export const PublicWebsitePortal: React.FC = () => {
                 {sekolahInfo.nama_madrasah}
               </button>
               <p className="text-[10px] font-semibold text-[#1F6FA8] tracking-wide uppercase truncate whitespace-nowrap tabular-nums">
-                NSM {sekolahInfo.nsm} · Terakreditasi {sekolahInfo.akreditasi.split('·')[0].trim()}
+                NSM {sekolahInfo.nsm} · Terakreditasi {(sekolahInfo.akreditasi || '').split('·')[0].trim()}
               </p>
             </div>
           </div>
@@ -727,15 +743,15 @@ export const PublicWebsitePortal: React.FC = () => {
             })}
           </nav>
 
-          {/* Tombol Aksi Desktop di Kanan (Daftar PPDB & Login CBT) */}
+          {/* Tombol Aksi Desktop di Kanan (Daftar SPMB & Login CBT) */}
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => setActiveRole('ppdb')}
+              onClick={() => setActiveRole('spmb')}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#EBB22E] hover:bg-[#d99f26] text-[#0F2C4A] text-[11px] font-bold cursor-pointer transition-all duration-150 active:scale-95 shadow-2xs whitespace-nowrap shrink-0"
             >
               <FilePenLine className="w-3.5 h-3.5 text-[#0F2C4A]" />
-              <span>Daftar PPDB</span>
+              <span>Daftar SPMB</span>
             </button>
             {currentUser ? (
               <button
@@ -753,7 +769,7 @@ export const PublicWebsitePortal: React.FC = () => {
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#0B2038] hover:bg-[#12395F] text-white text-[11px] font-bold cursor-pointer transition-all duration-150 active:scale-95 shadow-2xs whitespace-nowrap shrink-0"
               >
                 <LogIn className="w-3.5 h-3.5 text-white" />
-                <span>Login / CBT</span>
+                <span>Login Admin</span>
               </button>
             )}
           </div>
@@ -813,7 +829,7 @@ export const PublicWebsitePortal: React.FC = () => {
                           Status Akreditasi
                         </p>
                         <p className="text-sm font-bold text-white">
-                          Akreditasi {sekolahInfo.akreditasi.split('·')[0].trim()} (Kemenag)
+                          Akreditasi {(sekolahInfo.akreditasi || '').split('·')[0].trim()} (Kemenag)
                         </p>
                       </div>
                     </div>
@@ -827,7 +843,7 @@ export const PublicWebsitePortal: React.FC = () => {
                           Naungan Yayasan
                         </p>
                         <p className="text-sm font-bold text-white truncate">
-                          Yayasan Pendidikan Islam Al-Fadly
+                          {sekolahInfo.yayasan || 'Yayasan Pendidikan Islam Al-Fadly'}
                         </p>
                       </div>
                     </div>
@@ -845,9 +861,10 @@ export const PublicWebsitePortal: React.FC = () => {
                 {/* Banner Identitas Resmi di Dalam Kartu */}
                 <div className="rounded-2xl bg-gradient-to-r from-[#0D2A47] to-[#164C7A] text-white p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-7 border border-sky-800/40">
                   <div className="w-16 h-16 rounded-2xl bg-white p-1.5 flex items-center justify-center shrink-0 shadow-md">
-                    <img
+                    <ImageWithFallback
                       src={logoSrc}
                       alt={`Logo ${sekolahInfo.nama_madrasah}`}
+                      compact
                       className="w-full h-full object-contain"
                     />
                   </div>
@@ -862,7 +879,7 @@ export const PublicWebsitePortal: React.FC = () => {
                       Madrasah Ibtidaiyah Terpadu berbasis Pembinaan Tahfidz Qur&apos;an, Kurikulum Merdeka &amp; Akhlakul Karimah.
                     </p>
                     <p className="text-[11px] font-semibold text-sky-200 mt-2 tabular-nums">
-                      NSM : {sekolahInfo.nsm} · NPSN : {sekolahInfo.npsn} · Kurikulum Merdeka MI · Akreditasi {sekolahInfo.akreditasi.split('·')[0].trim()}
+                      NSM : {sekolahInfo.nsm} · NPSN : {sekolahInfo.npsn} · Kurikulum Merdeka MI · Akreditasi {(sekolahInfo.akreditasi || '').split('·')[0].trim()}
                     </p>
                   </div>
                 </div>
@@ -875,26 +892,28 @@ export const PublicWebsitePortal: React.FC = () => {
                       <h3>Sejarah {sekolahInfo.nama_madrasah}</h3>
                     </div>
 
-                    <p>
-                      {sekolahInfo.sejarah ||
-                        `${sekolahInfo.nama_madrasah} merupakan lembaga pendidikan dasar Islam setingkat Sekolah Dasar yang berada di bawah naungan ${sekolahInfo.yayasan ?? 'Yayasan Pendidikan Islam Al-Fadly'} dan berlandaskan ajaran Ahlussunnah Wal Jamaah An-Nahdliyah.`}
-                    </p>
-
-                    <p>
-                      Kegiatan pendidikan dasar di lingkungan yayasan dimulai dengan majelis mengaji anak-anak, Madrasah Diniyah Awaliyah, hingga berkembang menjadi lembaga formal Madrasah Ibtidaiyah terpadu. Dengan dukungan para tokoh masyarakat, ulama, serta orang tua wali santri, madrasah terus membenahi mutu pengajaran dan ruang kelas ramah anak.
-                    </p>
-
-                    <p>
-                      Secara resmi terdaftar di Kementerian Agama Republik Indonesia dan memiliki NPSN <strong>{sekolahInfo.npsn}</strong> serta status <strong>Terakreditasi {sekolahInfo.akreditasi.split('·')[0].trim()}</strong>, madrasah menerapkan Kurikulum Merdeka Kemenag yang diperkaya dengan program wajib Tahfidz Juz 30, pembiasaan Sholat Dhuha berjamaah sebelum jam pertama, serta pengenalan bahasa Arab dan bahasa Inggris dasar.
-                    </p>
-
-                    <p>
-                      Saat ini, {sekolahInfo.nama_madrasah} dipimpin oleh <strong>{sekolahInfo.kepala_madrasah}</strong> bersama lebih dari lima belas ustadz dan ustadzah berpengalaman. Seluruh guru kelas dan guru mata pelajaran agama berkomitmen mendampingi perkembangan karakter, kemandirian, dan potensi belajar setiap siswa kelas I hingga kelas VI secara personal.
-                    </p>
-
-                    <p>
-                      Sejalan dengan perkembangan zaman, madrasah juga menghadirkan layanan informasi digital terpadu melalui website resmi, sistem presensi harian, mutabaah setoran tahfidz, serta portal <strong>Syafi&apos;iyahCBT</strong> agar orang tua dapat memantau perkembangan belajar ananda secara transparan, cepat, dan mudah diakses kapan saja.
-                    </p>
+                    {sekolahInfo.sejarah?.trim() ? (
+                      sekolahInfo.sejarah
+                        .split(/\n+/)
+                        .map((p) => p.trim())
+                        .filter(Boolean)
+                        .map((paragraph, idx) => <p key={idx}>{paragraph}</p>)
+                    ) : (
+                      <>
+                        <p>
+                          {sekolahInfo.nama_madrasah} merupakan lembaga pendidikan dasar Islam setingkat Sekolah Dasar yang berada di bawah naungan {sekolahInfo.yayasan || 'Yayasan Pendidikan Islam Al-Fadly'} dan berlandaskan ajaran Ahlussunnah Wal Jamaah An-Nahdliyah.
+                        </p>
+                        <p>
+                          Kegiatan pendidikan dasar di lingkungan yayasan dimulai dengan majelis mengaji anak-anak, Madrasah Diniyah Awaliyah, hingga berkembang menjadi lembaga formal Madrasah Ibtidaiyah terpadu. Dengan dukungan para tokoh masyarakat, ulama, serta orang tua wali santri, madrasah terus membenahi mutu pengajaran dan ruang kelas ramah anak.
+                        </p>
+                        <p>
+                          Secara resmi terdaftar di Kementerian Agama Republik Indonesia dan memiliki NPSN <strong>{sekolahInfo.npsn}</strong> serta status <strong>Terakreditasi {(sekolahInfo.akreditasi || '').split('·')[0].trim()}</strong>, madrasah menerapkan Kurikulum Merdeka Kemenag yang diperkaya dengan program wajib Tahfidz Juz 30, pembiasaan Sholat Dhuha berjamaah sebelum jam pertama, serta pengenalan bahasa Arab dan bahasa Inggris dasar.
+                        </p>
+                        <p>
+                          Saat ini, {sekolahInfo.nama_madrasah} dipimpin oleh <strong>{sekolahInfo.kepala_madrasah}</strong> bersama dewan guru berpengalaman yang berkomitmen mendampingi perkembangan karakter, kemandirian, dan potensi belajar setiap siswa kelas I hingga kelas VI.
+                        </p>
+                      </>
+                    )}
 
                     {/* Tabel Ringkasan Data Pokok Madrasah */}
                     <div className="pt-4 border-t border-slate-100">
@@ -1064,31 +1083,40 @@ export const PublicWebsitePortal: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {profiles.map((guru) => (
-                        <div
-                          key={guru.id}
-                          className="rounded-2xl border border-[#DFE7E2] bg-[#F8FBFA] p-4 flex items-start gap-3.5"
-                        >
-                          <div className="w-11 h-11 rounded-xl bg-[#123B66] text-white font-bold text-sm flex items-center justify-center shrink-0">
-                            {guru.nama
-                              .split(' ')
-                              .filter(Boolean)
-                              .slice(0, 2)
-                              .map((part) => part[0])
-                              .join('')
-                              .toUpperCase()}
+                    {profiles.length === 0 ? (
+                      <div className="rounded-2xl border border-[#DFE7E2] bg-[#F8FBFA] p-6 text-center text-xs text-slate-500">
+                        Belum ada data dewan guru yang terdaftar.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {profiles.map((guru) => (
+                          <div
+                            key={guru.id}
+                            className="rounded-2xl border border-[#DFE7E2] bg-[#F8FBFA] p-4 flex items-start gap-3.5"
+                          >
+                            <div className="w-11 h-11 rounded-xl bg-[#123B66] text-white font-bold text-sm flex items-center justify-center shrink-0">
+                              {(guru.nama || '')
+                                .split(' ')
+                                .filter(Boolean)
+                                .slice(0, 2)
+                                .map((part) => part[0])
+                                .join('')
+                                .toUpperCase() || 'GR'}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <h4 className="text-sm font-bold text-[#0E2440] truncate">{guru.nama}</h4>
+                              <p className="text-xs font-semibold text-[#1F6FA8] mt-0.5">{guru.jabatan}</p>
+                              <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
+                                {guru.peran}
+                                {guru.nip_nuptk?.trim() && guru.nip_nuptk.trim() !== '-'
+                                  ? ` · NIP/NUPTK ${guru.nip_nuptk}`
+                                  : ''}
+                              </p>
+                            </div>
                           </div>
-                          <div className="min-w-0 flex-1">
-                            <h4 className="text-sm font-bold text-[#0E2440] truncate">{guru.nama}</h4>
-                            <p className="text-xs font-semibold text-[#1F6FA8] mt-0.5">{guru.jabatan}</p>
-                            <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
-                              {guru.peran} · NIP/NUPTK {guru.nip_nuptk}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -1100,7 +1128,7 @@ export const PublicWebsitePortal: React.FC = () => {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      {FASILITAS_MI.map((fas) => (
+                      {FASILITAS_LENGKAP_MI.map((fas) => (
                         <article
                           key={fas.id}
                           className="rounded-2xl border border-[#DFE7E2] bg-[#F8FBFA] overflow-hidden flex flex-col"
@@ -1259,7 +1287,7 @@ export const PublicWebsitePortal: React.FC = () => {
                 </div>
               </div>
 
-              {/* KOLOM KANAN (4 cols): Navigasi Profil + PPDB Card + Helpdesk */}
+              {/* KOLOM KANAN (4 cols): Navigasi Profil + SPMB Card + Helpdesk */}
               <aside className="lg:col-span-4 space-y-5">
                 {/* 1. Kartu Navigasi Profil */}
                 <div className="bg-white rounded-2xl border border-[#DFE7E2] p-4 sm:p-5 shadow-xs">
@@ -1309,10 +1337,10 @@ export const PublicWebsitePortal: React.FC = () => {
                   </div>
                 </div>
 
-                {/* 2. Kartu Banner PPDB Hijau Gelap */}
+                {/* 2. Kartu Banner SPMB Hijau Gelap */}
                 <div className="rounded-2xl bg-gradient-to-br from-[#0D2A47] to-[#164C7A] text-white p-5 shadow-md border border-sky-800/40 space-y-3">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-[#F3C653]">
-                    PPDB 2027/2028
+                    SPMB 2027/2028
                   </p>
                   <h3 className="text-base font-bold text-white leading-snug">Penerimaan Siswa Baru</h3>
                   <p className="text-xs text-sky-100/90 leading-relaxed">
@@ -1320,7 +1348,7 @@ export const PublicWebsitePortal: React.FC = () => {
                   </p>
                   <button
                     type="button"
-                    onClick={() => setActiveRole('ppdb')}
+                    onClick={() => setActiveRole('spmb')}
                     className="w-full py-2.5 px-4 rounded-xl bg-[#EBB22E] hover:bg-[#d99f26] text-[#0E2440] text-xs font-extrabold flex items-center justify-between transition-all active:scale-95 cursor-pointer shadow-xs"
                   >
                     <span>Informasi &amp; Daftar</span>
@@ -1440,9 +1468,10 @@ export const PublicWebsitePortal: React.FC = () => {
                 {/* Banner Ringkas di Dalam Kartu */}
                 <div className="rounded-2xl bg-gradient-to-r from-[#0D2A47] to-[#164C7A] text-white p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-7 border border-sky-800/40">
                   <div className="w-14 h-14 rounded-2xl bg-white p-1.5 flex items-center justify-center shrink-0 shadow-md">
-                    <img
+                    <ImageWithFallback
                       src={logoSrc}
                       alt={`Logo ${sekolahInfo.nama_madrasah}`}
+                      compact
                       className="w-full h-full object-contain"
                     />
                   </div>
@@ -1747,7 +1776,7 @@ export const PublicWebsitePortal: React.FC = () => {
                 </div>
               </div>
 
-              {/* KOLOM KANAN (4 cols): Navigasi Program MI + PPDB Card + Helpdesk */}
+              {/* KOLOM KANAN (4 cols): Navigasi Program MI + SPMB Card + Helpdesk */}
               <aside className="lg:col-span-4 space-y-5">
                 <div className="bg-white rounded-2xl border border-[#DFE7E2] p-4 sm:p-5 shadow-xs">
                   <div className="flex items-center gap-2 mb-3.5 pb-2.5 border-b border-slate-100">
@@ -1795,10 +1824,10 @@ export const PublicWebsitePortal: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Banner PPDB Hijau Gelap */}
+                {/* Banner SPMB Hijau Gelap */}
                 <div className="rounded-2xl bg-gradient-to-br from-[#0D2A47] to-[#164C7A] text-white p-5 shadow-md border border-sky-800/40 space-y-3">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-[#F3C653]">
-                    PPDB 2027/2028
+                    SPMB 2027/2028
                   </p>
                   <h3 className="text-base font-bold text-white leading-snug">
                     Pendaftaran Kelas 1 Dibuka
@@ -1808,10 +1837,10 @@ export const PublicWebsitePortal: React.FC = () => {
                   </p>
                   <button
                     type="button"
-                    onClick={() => setActiveRole('ppdb')}
+                    onClick={() => setActiveRole('spmb')}
                     className="w-full py-2.5 px-4 rounded-xl bg-[#EBB22E] hover:bg-[#d99f26] text-[#0E2440] text-xs font-extrabold flex items-center justify-between transition-all active:scale-95 cursor-pointer shadow-xs"
                   >
-                    <span>Daftar PPDB Online</span>
+                    <span>Daftar SPMB Online</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -2084,10 +2113,10 @@ export const PublicWebsitePortal: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveRole('ppdb')}
+                  onClick={() => setActiveRole('spmb')}
                   className="px-4 py-2.5 rounded-xl bg-[#EBB22E] hover:bg-[#d99f26] text-[#0E2440] text-xs font-extrabold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
                 >
-                  <span>Daftar PPDB Online</span>
+                  <span>Daftar SPMB Online</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -2149,7 +2178,7 @@ export const PublicWebsitePortal: React.FC = () => {
                           Kategori Liputan
                         </p>
                         <p className="text-sm font-bold text-white">
-                          Pengumuman · Prestasi · Kegiatan · PPDB
+                          Pengumuman · Prestasi · Kegiatan · SPMB
                         </p>
                       </div>
                     </div>
@@ -2178,7 +2207,7 @@ export const PublicWebsitePortal: React.FC = () => {
             {/* Bar Filter Kategori & Kolom Pencarian */}
             <div className="bg-white rounded-2xl border border-[#DFE7E2] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs">
               <div className="flex items-center flex-nowrap gap-1.5 overflow-x-auto scrollbar-none w-full lg:w-auto pb-0.5 lg:pb-0">
-                {['Semua', 'Pengumuman', 'Prestasi', 'Kegiatan', 'PPDB'].map((kat) => {
+                {['Semua', 'Pengumuman', 'Prestasi', 'Kegiatan', 'SPMB'].map((kat) => {
                   const isActive = kategoriBerita === kat;
                   return (
                     <button
@@ -2391,7 +2420,7 @@ export const PublicWebsitePortal: React.FC = () => {
                   Informasi Resmi {sekolahInfo.nama_madrasah}
                 </p>
                 <h3 className="text-base sm:text-lg font-bold text-white">
-                  Butuh Informasi PPDB atau Konsultasi Langsung dengan Tata Usaha?
+                  Butuh Informasi SPMB atau Konsultasi Langsung dengan Tata Usaha?
                 </h3>
               </div>
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -2404,10 +2433,10 @@ export const PublicWebsitePortal: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveRole('ppdb')}
+                  onClick={() => setActiveRole('spmb')}
                   className="px-4 py-2.5 rounded-xl bg-[#EBB22E] hover:bg-[#d99f26] text-[#0E2440] text-xs font-extrabold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
                 >
-                  <span>Daftar PPDB Online</span>
+                  <span>Daftar SPMB Online</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -2504,7 +2533,7 @@ export const PublicWebsitePortal: React.FC = () => {
             {/* Bar Filter Kategori & Pencarian Agenda */}
             <div className="bg-white rounded-2xl border border-[#DFE7E2] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs">
               <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none max-w-full pb-1 lg:pb-0">
-                {(['Semua', 'Akademik', 'Keagamaan', 'PPDB & Kesiswaan'] as const).map((kat) => {
+                {(['Semua', 'Akademik', 'Keagamaan', 'SPMB & Kesiswaan'] as const).map((kat) => {
                   const isActive = kategoriAgenda === kat;
                   return (
                     <button
@@ -2554,6 +2583,16 @@ export const PublicWebsitePortal: React.FC = () => {
               {(() => {
                 const q = searchAgenda.trim().toLowerCase();
                 const filteredAg = agenda.filter((ag) => {
+                  const text = `${ag.judul} ${ag.keterangan} ${ag.lokasi}`.toLowerCase();
+                  const matchKat =
+                    kategoriAgenda === 'Semua'
+                      ? true
+                      : kategoriAgenda === 'Akademik'
+                        ? /ujian|pas|pts|pat|rapor|akademik|kurikulum|kbm|belajar|evaluasi|pelajaran|kelas|olimpiade|ksm|matematika|sains/.test(text)
+                        : kategoriAgenda === 'Keagamaan'
+                          ? /tahfidz|munaqosah|sholat|dhuha|dhuhur|isra|maulid|ramadhan|pesantren|alqur|qur'?an|ngaji|dzikir|doa|istighotsah|hadroh|mtq|keagamaan|ibadah/.test(text)
+                          : /spmb|daftar|pendaftaran|santri|siswa|pramuka|upacara|apel|kesiswaan|ekskul|lomba|porseni|study|wisuda|orientasi|matsama/.test(text);
+                  if (!matchKat) return false;
                   if (!q) return true;
                   return (
                     ag.judul.toLowerCase().includes(q) ||
@@ -2975,10 +3014,10 @@ export const PublicWebsitePortal: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveRole('ppdb')}
+                  onClick={() => setActiveRole('spmb')}
                   className="px-4 py-2.5 rounded-xl bg-[#EBB22E] hover:bg-[#d99f26] text-[#0E2440] text-xs font-extrabold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
                 >
-                  <span>Daftar PPDB Online</span>
+                  <span>Daftar SPMB Online</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -3551,12 +3590,12 @@ export const PublicWebsitePortal: React.FC = () => {
             </div>
           </section>
         </div>
-      ) : activeView === 'ppdb' ? (
+      ) : activeView === 'spmb' ? (
         /* ======================================================== */
-        /* KONDISIONAL: TAMPILAN PPDB TERPISAH                      */
+        /* KONDISIONAL: TAMPILAN SPMB TERPISAH                      */
         /* ======================================================== */
         <div className="flex-1 bg-[#F5F8F6]">
-          {/* Header Banner Hijau Gelap PPDB Online */}
+          {/* Header Banner Hijau Gelap SPMB Online */}
           <section className="bg-gradient-to-r from-[#0B2038] via-[#123B66] to-[#164C7A] text-white border-b border-sky-900/50">
             <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-8 sm:py-10">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
@@ -3567,12 +3606,12 @@ export const PublicWebsitePortal: React.FC = () => {
                       <span>Penerimaan Santri Baru 2027/2028</span>
                     </span>
                     <span className="px-2.5 py-0.5 rounded bg-white/10 border border-white/15 text-sky-100">
-                      Gelombang 1 Dibuka
+                      {activeWaveBannerText}
                     </span>
                   </div>
 
                   <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-white">
-                    Informasi &amp; Pendaftaran PPDB Online
+                    Informasi &amp; Pendaftaran SPMB Online
                   </h1>
                   <p className="text-xs sm:text-sm text-sky-100/90 max-w-2xl">
                     Panduan lengkap jadwal gelombang pendaftaran, persyaratan berkas calon siswa kelas I, jalur beasiswa tahfidz/afirmasi, dan formulir daring resmi {sekolahInfo.nama_madrasah}.
@@ -3615,7 +3654,7 @@ export const PublicWebsitePortal: React.FC = () => {
                       </div>
                       <div className="min-w-0">
                         <p className="text-[10px] font-semibold uppercase tracking-wider text-sky-200">
-                          Hotline Panitia PPDB
+                          Hotline Panitia SPMB
                         </p>
                         <p className="text-sm font-bold text-white tabular-nums">
                           {sekolahInfo.telepon}
@@ -3628,7 +3667,7 @@ export const PublicWebsitePortal: React.FC = () => {
             </div>
           </section>
 
-          {/* Konten Utama PPDB Terpisah */}
+          {/* Konten Utama SPMB Terpisah */}
           <section className="max-w-[1240px] mx-auto px-4 sm:px-6 py-8 lg:py-12 space-y-8">
             {/* Callout Aksi Cepat Pendaftaran */}
             <div className="rounded-3xl bg-gradient-to-br from-[#0D2A47] via-[#123B66] to-[#164C7A] text-white p-6 sm:p-8 shadow-md border border-sky-800/40">
@@ -3648,11 +3687,11 @@ export const PublicWebsitePortal: React.FC = () => {
                 <div className="lg:col-span-5 flex flex-col gap-3">
                   <button
                     type="button"
-                    onClick={() => setActiveRole('ppdb')}
+                    onClick={() => setActiveRole('spmb')}
                     className="w-full py-3.5 px-5 rounded-xl bg-[#EBB22E] hover:bg-[#d99f26] text-[#0E2440] text-sm font-extrabold flex items-center justify-between gap-2 transition-all active:scale-95 cursor-pointer shadow-sm"
                   >
                     <div className="text-left">
-                      <span className="block leading-tight">Isi Formulir PPDB Online Sekarang</span>
+                      <span className="block leading-tight">Isi Formulir SPMB Online Sekarang</span>
                       <span className="block text-[11px] font-semibold text-[#0E2440]/80">
                         Buka Portal Formulir &amp; Cek Status Pendaftar
                       </span>
@@ -3692,7 +3731,7 @@ export const PublicWebsitePortal: React.FC = () => {
                   Jadwal &amp; Kuota Penerimaan
                 </p>
                 <h2 className="font-serif text-2xl font-bold text-[#0E2440]">
-                  Gelombang Pendaftaran PPDB 2027/2028
+                  Gelombang Pendaftaran SPMB 2027/2028
                 </h2>
               </div>
 
@@ -3721,9 +3760,9 @@ export const PublicWebsitePortal: React.FC = () => {
                         }`}
                       >
                         <div>
-                          {/* Banner Gelombang PPDB */}
+                          {/* Banner Gelombang SPMB */}
                           <div className="relative aspect-[16/9] w-full bg-[#0D2A47] overflow-hidden">
-                            <img
+                            <ImageWithFallback
                               src={fallbackImg}
                               alt={gel.nama}
                               className="w-full h-full object-cover"
@@ -3768,14 +3807,14 @@ export const PublicWebsitePortal: React.FC = () => {
                         </div>
                         <button
                           type="button"
-                          onClick={() => setActiveRole('ppdb')}
+                          onClick={() => setActiveRole('spmb')}
                           className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
                             isOpen
                               ? 'bg-[#123B66] text-white hover:bg-[#195A8C]'
                               : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                           }`}
                         >
-                          <span>{isOpen ? 'Daftar di Gelombang Ini' : 'Buka Formulir PPDB'}</span>
+                          <span>{isOpen ? 'Daftar di Gelombang Ini' : 'Buka Formulir SPMB'}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
@@ -3803,7 +3842,7 @@ export const PublicWebsitePortal: React.FC = () => {
                     {
                       no: '01',
                       judul: 'Isi Formulir Daring',
-                      ket: 'Lengkapi biodata calon siswa dan data orang tua pada Portal PPDB Online.',
+                      ket: 'Lengkapi biodata calon siswa dan data orang tua pada Portal SPMB Online.',
                     },
                     {
                       no: '02',
@@ -3868,7 +3907,7 @@ export const PublicWebsitePortal: React.FC = () => {
             <div className="rounded-2xl bg-gradient-to-r from-[#0D2A47] to-[#164C7A] text-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-sky-800/40">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#F3C653] mb-1">
-                  Panitia PPDB {sekolahInfo.nama_madrasah}
+                  Panitia SPMB {sekolahInfo.nama_madrasah}
                 </p>
                 <h3 className="text-base sm:text-lg font-bold text-white">
                   Siap Mendaftarkan Ananda untuk Tahun Ajaran Baru?
@@ -3884,10 +3923,10 @@ export const PublicWebsitePortal: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveRole('ppdb')}
+                  onClick={() => setActiveRole('spmb')}
                   className="px-4 py-2.5 rounded-xl bg-[#EBB22E] hover:bg-[#d99f26] text-[#0E2440] text-xs font-extrabold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
                 >
-                  <span>Buka Formulir PPDB</span>
+                  <span>Buka Formulir SPMB</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -3907,18 +3946,19 @@ export const PublicWebsitePortal: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#EBB22E] text-[#0E2440]">
                       <FileDown className="w-3.5 h-3.5" />
-                      <span>Pusat Unduhan Resmi</span>
+                      <span>{infoLainnyaConfig.heroBadge || 'Informasi lainnya'}</span>
                     </span>
                     <span className="px-2.5 py-0.5 rounded bg-white/10 border border-white/15 text-sky-100">
-                      Dokumen &amp; Aplikasi Madrasah
+                      Dokumen &amp; Berkas Madrasah
                     </span>
                   </div>
 
                   <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-white">
-                    Pusat Unduhan &amp; Berkas Madrasah
+                    {infoLainnyaConfig.heroJudul || 'Informasi lainnya & Berkas Madrasah'}
                   </h1>
                   <p className="text-xs sm:text-sm text-sky-100/90 max-w-2xl">
-                    Akses gratis brosur PPDB, kalender pendidikan Kemenag, panduan Kurikulum Merdeka MI, buku tata tertib santri, serta layanan digital {sekolahInfo.nama_madrasah}.
+                    {infoLainnyaConfig.heroDeskripsi ||
+                      `Akses gratis brosur SPMB, kalender pendidikan Kemenag, panduan Kurikulum Merdeka MI, dan buku tata tertib santri ${sekolahInfo.nama_madrasah}.`}
                   </p>
                 </div>
 
@@ -3940,14 +3980,14 @@ export const PublicWebsitePortal: React.FC = () => {
 
                     <div className="flex items-center gap-3 pb-2.5 border-b border-white/10">
                       <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-                        <Smartphone className="w-4 h-4 text-[#F3C653]" />
+                        <BookOpen className="w-4 h-4 text-[#F3C653]" />
                       </div>
                       <div className="min-w-0">
                         <p className="text-[10px] font-semibold uppercase tracking-wider text-sky-200">
-                          Portal Layanan Mobile
+                          Panduan Akademik
                         </p>
                         <p className="text-sm font-bold text-white">
-                          Syafi&apos;iyahCBT &amp; Pantauan Wali
+                          Kurikulum, Tata Tertib &amp; Kalender
                         </p>
                       </div>
                     </div>
@@ -3975,39 +4015,30 @@ export const PublicWebsitePortal: React.FC = () => {
             {/* Bar Filter Kategori & Pencarian Dokumen */}
             <div className="bg-white rounded-2xl border border-[#DFE7E2] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs">
               <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none max-w-full pb-1 lg:pb-0">
-                {[
-                  'Semua Kategori',
-                  'Aplikasi',
-                  'Kurikulum',
-                  'Tata Tertib',
-                  'Formulir',
-                  'Brosur',
-                  'Kalender Akademik',
-                ].map((kat) => {
+                {(
+                  [
+                    'Semua Kategori',
+                    'Kurikulum',
+                    'Tata Tertib',
+                    'Formulir',
+                    'Brosur',
+                    'Kalender Akademik',
+                  ] as InfoLainnyaKategoriKey[]
+                ).map((kat) => {
                   const isActive = kategoriUnduhan === kat;
+                  const labelText = infoLainnyaConfig.kategoriLabels[kat] || kat;
                   return (
                     <button
                       key={kat}
                       type="button"
-                      onClick={() =>
-                        setKategoriUnduhan(
-                          kat as
-                            | 'Semua Kategori'
-                            | 'Aplikasi'
-                            | 'Kurikulum'
-                            | 'Tata Tertib'
-                            | 'Formulir'
-                            | 'Brosur'
-                            | 'Kalender Akademik'
-                        )
-                      }
+                      onClick={() => setKategoriUnduhan(kat)}
                       className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer active:scale-95 ${
                         isActive
                           ? 'bg-[#123B66] text-white shadow-xs'
                           : 'bg-[#F8FBFA] text-slate-600 hover:bg-[#EDF6F2] hover:text-[#0E2440] border border-[#DFE7E2]'
                       }`}
                     >
-                      {kat}
+                      {labelText}
                     </button>
                   );
                 })}
@@ -4025,153 +4056,30 @@ export const PublicWebsitePortal: React.FC = () => {
               </div>
             </div>
 
-            {downloadedDocName && (
-              <div className="rounded-xl bg-sky-50 border border-sky-200 px-4 py-3 flex items-center justify-between gap-3 text-xs text-sky-900">
+            {downloadedDocNotice && (
+              <div
+                className={`rounded-xl px-4 py-3 flex items-center justify-between gap-3 text-xs border ${
+                  downloadedDocNotice.type === 'warning'
+                    ? 'bg-amber-50 border-amber-200 text-amber-900'
+                    : 'bg-sky-50 border-sky-200 text-sky-900'
+                }`}
+              >
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-sky-600 shrink-0" />
-                  <span>
-                    Berkas <strong>{downloadedDocName}</strong> sedang dipersiapkan untuk diunduh.
-                  </span>
+                  <CheckCircle2
+                    className={`w-4 h-4 shrink-0 ${
+                      downloadedDocNotice.type === 'warning' ? 'text-amber-600' : 'text-sky-600'
+                    }`}
+                  />
+                  <span>{downloadedDocNotice.text}</span>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setDownloadedDocName(null)}
-                  className="text-sky-700 hover:text-sky-950 font-bold cursor-pointer"
+                  onClick={() => setDownloadedDocNotice(null)}
+                  className="font-bold cursor-pointer hover:underline"
                 >
                   Tutup
                 </button>
               </div>
-            )}
-
-            {/* Preview Layanan Portal & Mobile Madrasah */}
-            {(kategoriUnduhan === 'Semua Kategori' || kategoriUnduhan === 'Aplikasi') && (
-              <section className="space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#1F6FA8]">
-                      Ekosistem Layanan Digital
-                    </p>
-                    <h2 className="font-serif text-2xl font-bold text-[#0E2440] tracking-tight">
-                      Akses Portal Syafi&apos;iyahCBT &amp; Wali Santri
-                    </h2>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleStartDownload}
-                      className="px-3.5 py-2 rounded-xl bg-[#123B66] hover:bg-[#195A8C] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Smartphone className="w-3.5 h-3.5 text-[#F3C653]" />
-                      <span>Unduh Panduan Aplikasi</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowIosModal(true)}
-                      className="px-3.5 py-2 rounded-xl border border-[#DFE7E2] bg-white hover:bg-[#F8FBFA] text-[#0E2440] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Apple className="w-3.5 h-3.5" />
-                      <span>Panduan iOS / WebApp</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {/* Card 1: Otentikasi Resmi */}
-                  <div className="bg-white rounded-2xl border border-[#DFE7E2] shadow-2xs p-6 flex flex-col justify-between">
-                    <div>
-                      <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md mb-3">
-                        OTENTIKASI RESMI
-                      </span>
-                      <h3 className="text-lg font-bold text-[#0E2440] mb-2">
-                        Layar Login &amp; Keamanan Terpusat
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-600 mb-5 leading-relaxed">
-                        Single Sign-On untuk Siswa, Ustadz/ah, dan Wali Murid dengan kontrol akses per peran madrasah.
-                      </p>
-                    </div>
-
-                    <div
-                      onClick={() => setShowLoginModal(true)}
-                      className="rounded-xl bg-[#F8FBFA] border border-[#DFE7E2] p-4 space-y-3 cursor-pointer hover:border-sky-500 transition-all"
-                      title="Buka Layar Login Syafi'iyahCBT"
-                    >
-                      <div className="flex items-center justify-between pb-2 border-b border-slate-200 text-xs text-slate-500">
-                        <span className="font-semibold text-[#123B66]">Masuk Syafi&apos;iyahCBT</span>
-                        <Lock className="w-3.5 h-3.5 text-[#123B66]" />
-                      </div>
-                      <div className="space-y-2 text-xs">
-                        <div className="p-2 rounded bg-white border border-slate-200 text-slate-500">
-                          NISN / NIP GTK
-                        </div>
-                        <div className="p-2 rounded bg-white border border-slate-200 text-slate-400">
-                          •••••••• (Kata Sandi)
-                        </div>
-                      </div>
-                      <div className="w-full py-2 rounded-lg bg-[#123B66] hover:bg-[#195A8C] text-white text-xs font-bold text-center transition-colors">
-                        Buka Layar Login Portal
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card 2: Role Santri / Siswa */}
-                  <div className="bg-white rounded-2xl border border-[#DFE7E2] shadow-2xs p-6 flex flex-col justify-between">
-                    <div>
-                      <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-sky-800 bg-sky-100 px-2.5 py-1 rounded-md mb-3">
-                        PORTAL SANTRI MI
-                      </span>
-                      <h3 className="text-lg font-bold text-[#0E2440] mb-2">
-                        Jadwal KBM &amp; Mutabaah Harian
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-600 mb-5 leading-relaxed">
-                        Jadwal pelajaran kelas I–VI, catatan setoran Juz 30, dan absensi harian sholat dhuha siswa.
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl bg-[#F8FBFA] border border-[#DFE7E2] p-4 space-y-2 text-xs">
-                      <div className="flex items-center justify-between text-slate-500 pb-1 border-b border-slate-200">
-                        <span className="font-semibold text-slate-700">Senin, Jam Ke-1</span>
-                        <span className="text-[#123B66] font-bold">07:15 WIB</span>
-                      </div>
-                      <div className="p-2 rounded bg-white border border-slate-200">
-                        <p className="font-bold text-[#0E2440]">Tahfidz Qur’an Juz 30</p>
-                        <p className="text-[11px] text-slate-500">Ust. Muhammad Ridwan · Kelas 4A</p>
-                      </div>
-                      <div className="p-2 rounded bg-sky-50 border border-sky-200 text-sky-900 flex items-center justify-between">
-                        <span>Status Kehadiran</span>
-                        <span className="font-bold text-sky-700">✓ Hadir Sholat Dhuha</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card 3: Pantauan Wali Murid */}
-                  <div className="bg-white rounded-2xl border border-[#DFE7E2] shadow-2xs p-6 flex flex-col justify-between">
-                    <div>
-                      <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-2.5 py-1 rounded-md mb-3">
-                        WALI SANTRI &amp; RAPOR
-                      </span>
-                      <h3 className="text-lg font-bold text-[#0E2440] mb-2">
-                        Pantauan Perkembangan Anak
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-600 mb-5 leading-relaxed">
-                        Orang tua memantau hasil asesmen Syafi&apos;iyahCBT, nilai rapor semester, dan catatan adab harian ananda.
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl bg-[#F8FBFA] border border-[#DFE7E2] p-4 space-y-2 text-xs">
-                      <div className="p-2 rounded bg-white border border-slate-200 text-slate-700">
-                        <p className="text-[10px] text-slate-400 mb-0.5">Ringkasan Hafalan Juz 30:</p>
-                        <p className="font-semibold text-[#0E2440]">An-Naba s.d. At-Tariq · Predikat Mumtaz</p>
-                      </div>
-                      <div className="p-2 rounded bg-amber-50 border border-amber-200 text-amber-950">
-                        <p className="text-[10px] text-amber-700 font-bold mb-0.5">Catatan Wali Kelas:</p>
-                        <p className="text-[11px] leading-tight">
-                          Ananda aktif berdiskusi di kelas dan tertib mengikuti sholat dhuha berjamaah.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </section>
             )}
 
             {/* Daftar Berkas Dokumen Unduhan Resmi */}
@@ -4179,10 +4087,11 @@ export const PublicWebsitePortal: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 mb-6">
                 <div>
                   <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#0E2440]">
-                    Berkas &amp; Dokumen Resmi Madrasah
+                    {infoLainnyaConfig.dokumenJudul || 'Berkas & Dokumen Resmi Madrasah'}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                    Silabus kurikulum, tata tertib, kalender akademik, dan formulir pendaftaran resmi yang dapat diunduh bebas.
+                    {infoLainnyaConfig.dokumenDeskripsi ||
+                      'Silabus kurikulum, tata tertib, kalender akademik, dan formulir pendaftaran resmi yang dapat diunduh bebas.'}
                   </p>
                 </div>
                 <div className="text-xs font-bold text-[#123B66] bg-[#EDF6F2] px-3.5 py-2 rounded-xl shrink-0 tabular-nums">
@@ -4218,13 +4127,19 @@ export const PublicWebsitePortal: React.FC = () => {
                           <FileText className="w-5 h-5" />
                         </div>
                         <div>
-                          <div className="flex items-center gap-2 mb-1">
+                          <div className="flex flex-wrap items-center gap-2 mb-1">
                             <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#EDF6F2] text-[#123B66]">
-                              {dok.kategori}
+                              {infoLainnyaConfig.kategoriLabels[dok.kategori] || dok.kategori}
                             </span>
                             <span className="text-xs text-slate-400 font-mono">
                               {dok.format} · {dok.ukuran} · {dok.tanggal}
                             </span>
+                            {dok.fileUrl && (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <FileCheck2 className="w-3 h-3" />
+                                <span>Siap Unduh</span>
+                              </span>
+                            )}
                           </div>
                           <h4 className="text-base font-bold text-[#0E2440] leading-snug">
                             {dok.nama}
@@ -4239,14 +4154,28 @@ export const PublicWebsitePortal: React.FC = () => {
                         </span>
                         <button
                           type="button"
-                          onClick={() => {
-                            incrementDokumenDownload(dok.id);
-                            setDownloadedDocName(`${dok.nama} (${dok.ukuran})`);
-                          }}
-                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#123B66] hover:bg-[#195A8C] text-white text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+                          disabled={downloadingDocId === dok.id}
+                          onClick={() => void handleDownloadDokumen(dok)}
+                          className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer shadow-2xs disabled:opacity-70 ${
+                            dok.fileUrl
+                              ? 'bg-[#123B66] hover:bg-[#195A8C] text-white'
+                              : 'bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300'
+                          }`}
                         >
-                          <FileDown className="w-4 h-4 text-[#F3C653]" />
-                          <span>Unduh Dokumen</span>
+                          <FileDown
+                            className={`w-4 h-4 ${
+                              dok.fileUrl ? 'text-[#F3C653]' : 'text-slate-500'
+                            }`}
+                          />
+                          <span>
+                            {downloadingDocId === dok.id
+                              ? 'Mengunduh...'
+                              : dok.fileUrl
+                                ? dok.kategori === 'Brosur'
+                                  ? 'Unduh Brosur'
+                                  : 'Unduh Dokumen'
+                                : 'Belum Ada File'}
+                          </span>
                         </button>
                       </div>
                     </div>
@@ -4315,7 +4244,7 @@ export const PublicWebsitePortal: React.FC = () => {
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
                     <button
                       type="button"
-                      onClick={() => setActiveRole('ppdb')}
+                      onClick={() => setActiveRole('spmb')}
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#123B66] hover:bg-[#195A8C] text-white font-bold text-sm transition-all duration-150 active:scale-[0.98] cursor-pointer shadow-xs min-h-[46px]"
                     >
                       <FilePenLine className="w-4 h-4 text-[#F3C653] shrink-0" />
@@ -4390,7 +4319,7 @@ export const PublicWebsitePortal: React.FC = () => {
                         NPSN {sekolahInfo.npsn}
                       </p>
                       <p className="text-[10px] font-bold text-[#F3C653] leading-tight">
-                        Terakreditasi {sekolahInfo.akreditasi.split('·')[0].trim()}
+                        Terakreditasi {(sekolahInfo.akreditasi || '').split('·')[0].trim()}
                       </p>
                     </div>
 
@@ -4502,7 +4431,7 @@ export const PublicWebsitePortal: React.FC = () => {
               <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                 <button
                   type="button"
-                  onClick={() => setActiveRole('ppdb')}
+                  onClick={() => setActiveRole('spmb')}
                   className="group flex items-center justify-between gap-2 p-3.5 rounded-xl bg-[#F8FBFA] hover:bg-[#EDF6F2] border border-[#DFE7E2] text-left transition-all duration-150 active:scale-95 cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -4510,7 +4439,9 @@ export const PublicWebsitePortal: React.FC = () => {
                       <FileCheck2 className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#0F2C4A] truncate">PPDB 2027</p>
+                      <p className="text-xs font-bold text-[#0F2C4A] truncate">
+                        {activeWave ? `SPMB ${activeWave.kode}` : 'SPMB Online'}
+                      </p>
                       <p className="text-[11px] text-slate-500 truncate">Daftar Siswa Baru</p>
                     </div>
                   </div>
@@ -4527,8 +4458,8 @@ export const PublicWebsitePortal: React.FC = () => {
                       <Lock className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#0F2C4A] truncate">Syafi&apos;iyahCBT</p>
-                      <p className="text-[11px] text-slate-500 truncate">Portal &amp; Rapor</p>
+                      <p className="text-xs font-bold text-[#0F2C4A] truncate">Portal Admin</p>
+                      <p className="text-[11px] text-slate-500 truncate">Kelola Website &amp; SPMB</p>
                     </div>
                   </div>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#123B66] shrink-0" />
@@ -4595,7 +4526,9 @@ export const PublicWebsitePortal: React.FC = () => {
                     <Users className="w-4 h-4 text-[#C58B1B]" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm sm:text-lg font-bold leading-tight tabular-nums text-[#0E2440] truncate">15+ Ustadz/ah</p>
+                    <p className="text-sm sm:text-lg font-bold leading-tight tabular-nums text-[#0E2440] truncate">
+                      {profiles.length > 0 ? `${profiles.length} Ustadz/ah` : 'Pendidik Resmi'}
+                    </p>
                     <p className="text-[10px] sm:text-[11px] text-[#1F6FA8] font-medium truncate">Pendidik Resmi</p>
                   </div>
                 </div>
@@ -4628,14 +4561,20 @@ export const PublicWebsitePortal: React.FC = () => {
                     <p className="text-sm sm:text-lg font-bold leading-tight tabular-nums text-[#0E2440] truncate">
                       {ppdbPendaftar.length} Pendaftar
                     </p>
-                    <p className="text-[10px] sm:text-[11px] text-[#1F6FA8] font-medium truncate">PPDB 2027/2028</p>
+                    <p className="text-[10px] sm:text-[11px] text-[#1F6FA8] font-medium truncate">
+                      {openedWaves.length > 0
+                        ? `${openedWaves[0].kode} Dibuka`
+                        : activeWave
+                          ? `${activeWave.kode} · ${activeWave.status}`
+                          : 'SPMB Online'}
+                    </p>
                   </div>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* SECTION 2: KABAR TERKINI, PRESTASI, SAMBUTAN, POSTER PPDB & AGENDA */}
+          {/* SECTION 2: KABAR TERKINI, PRESTASI, SAMBUTAN, POSTER SPMB & AGENDA */}
           <section id="berita-madrasah" className="max-w-[1240px] mx-auto px-4 sm:px-6 py-8 sm:py-12 lg:py-14">
             {/* Header Section + Filter Berita */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7">
@@ -4655,7 +4594,7 @@ export const PublicWebsitePortal: React.FC = () => {
                   aria-label="Filter kategori kabar madrasah"
                   className="w-full sm:w-auto flex items-center justify-between sm:justify-start flex-nowrap gap-1 p-1 bg-[#EDF4F0] border border-[#DCE7E1] rounded-2xl overflow-x-auto scrollbar-none"
                 >
-                  {['Semua', 'Pengumuman', 'Prestasi', 'Kegiatan', 'PPDB'].map((kat) => {
+                  {['Semua', 'Pengumuman', 'Prestasi', 'Kegiatan', 'SPMB'].map((kat) => {
                     const isActive = kategoriBerita === kat;
                     return (
                       <button
@@ -4848,7 +4787,9 @@ export const PublicWebsitePortal: React.FC = () => {
                           Prestasi Terbaru Santri &amp; Madrasah
                         </h3>
                         <p className="text-[11px] text-slate-500">
-                          Capaian kejuaraan KSM, MHQ Tahfidz, dan PORSENI Tahun 2026
+                          {prestasiList.length > 0
+                            ? `Capaian kejuaraan santri dan prestasi kelembagaan (${Array.from(new Set(prestasiList.map((p) => p.tahun).filter(Boolean))).slice(0, 3).join(', ')})`
+                            : 'Capaian kejuaraan santri dan prestasi kelembagaan terbaru'}
                         </p>
                       </div>
                     </div>
@@ -4894,10 +4835,10 @@ export const PublicWebsitePortal: React.FC = () => {
                     </div>
                     <div>
                       <p className="text-[11px] font-semibold text-sky-300">
-                        Layanan Akademik &amp; Asesmen Digital
+                        Akses Khusus Administrator Madrasah
                       </p>
                       <h3 className="text-sm sm:text-base font-bold text-white">
-                        Portal Syafi&apos;iyahCBT &amp; Pantauan Wali Santri Aktif
+                        Panel Administrasi &amp; Update Konten Website
                       </h3>
                     </div>
                   </div>
@@ -4912,62 +4853,68 @@ export const PublicWebsitePortal: React.FC = () => {
                 </div>
               </div>
 
-              {/* Kolom Kanan (4 cols): Poster PPDB + Sambutan Kepala Madrasah + Agenda Terdekat */}
+              {/* Kolom Kanan (4 cols): Poster SPMB + Sambutan Kepala Madrasah + Agenda Terdekat */}
               <div className="lg:col-span-4 flex flex-col gap-6">
                 {/* 1. Poster Penerimaan Siswa Baru Interaktif */}
                 <div className="bg-white rounded-2xl border border-[#DFE7E2] p-4 shadow-2xs">
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <div>
-                      <p className="text-[11px] font-semibold text-[#1F6FA8]">Informasi Resmi PPDB</p>
-                      <h3 className="text-sm font-bold text-[#0E2440]">Penerimaan Santri Baru 2027/2028</h3>
+                      <p className="text-[11px] font-semibold text-[#1F6FA8]">Informasi Resmi SPMB</p>
+                      <h3 className="text-sm font-bold text-[#0E2440]">
+                        {activeWave ? activeWave.nama : 'Penerimaan Santri Baru'}
+                      </h3>
                     </div>
-                    <div className="flex items-center gap-1">
-                      {[0, 1].map((idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => setPpdbPosterIdx(idx)}
-                          aria-label={`Slide Info PPDB ${idx + 1}`}
-                          className={`h-2 rounded-full transition-all cursor-pointer ${
-                            ppdbPosterIdx === idx ? 'w-5 bg-[#123B66]' : 'w-2 bg-slate-300'
-                          }`}
-                        />
-                      ))}
-                    </div>
+                    {ppdbPosterSlides.length > 1 && (
+                      <div className="flex items-center gap-1">
+                        {ppdbPosterSlides.map((slide, idx) => (
+                          <button
+                            key={slide.id}
+                            type="button"
+                            onClick={() => setPpdbPosterIdx(idx)}
+                            aria-label={`Slide Info SPMB ${idx + 1}`}
+                            className={`h-2 rounded-full transition-all cursor-pointer ${
+                              safePosterIdx === idx ? 'w-5 bg-[#123B66]' : 'w-2 bg-slate-300'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
 
-                  <div className="relative rounded-xl overflow-hidden aspect-[4/4] bg-[#0D2A47] border border-slate-200">
-                    <ImageWithFallback
-                      src={
-                        ppdbPosterIdx === 0
-                          ? '/src/assets/images/mi_ppdb_poster_1796119500473.jpg'
-                          : '/src/assets/images/mi_gallery_tahfidz_1796119501095.jpg'
-                      }
-                      alt="Poster PPDB Madrasah Ibtidaiyah"
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#081527]/95 via-[#081527]/30 to-transparent" />
-                    <div className="absolute bottom-0 inset-x-0 p-4 text-white">
-                      <p className="text-[11px] font-bold text-[#F3C653] mb-1">
-                        {ppdbPosterIdx === 0
-                          ? 'Gelombang 1 · Jalur Tahfidz & Prestasi'
-                          : 'Program Unggulan · Kelas 1A & 1B'}
-                      </p>
-                      <p className="text-sm font-bold leading-snug mb-3">
-                        {ppdbPosterIdx === 0
-                          ? 'Pendaftaran Online Telah Dibuka Hingga 20 Desember 2026'
-                          : 'Bimbingan Hafalan Juz 30 & Pembiasaan Ibadah Sejak Dini'}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setActiveRole('ppdb')}
-                        className="w-full py-2.5 px-3 rounded-lg bg-[#EBB22E] hover:bg-[#d99f26] text-[#0E2440] text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
-                      >
-                        <span>Daftar Sekarang</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
+                  {(() => {
+                    const currentPoster = ppdbPosterSlides[safePosterIdx];
+                    return (
+                      <div className="relative rounded-xl overflow-hidden aspect-[4/4] bg-[#0D2A47] border border-slate-200">
+                        <ImageWithFallback
+                          src={currentPoster?.image || sekolahInfo.hero_image}
+                          alt={currentPoster?.title || `Poster SPMB ${sekolahInfo.nama_madrasah}`}
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#081527]/95 via-[#081527]/30 to-transparent" />
+                        <div className="absolute bottom-0 inset-x-0 p-4 text-white">
+                          <p className="text-[11px] font-bold text-[#F3C653] mb-1">
+                            {currentPoster ? currentPoster.kicker : 'Penerimaan Santri Baru'}
+                          </p>
+                          <p className="text-sm font-bold leading-snug mb-1">
+                            {currentPoster ? currentPoster.title : `SPMB ${sekolahInfo.nama_madrasah}`}
+                          </p>
+                          {currentPoster && (
+                            <p className="text-[11px] text-sky-100/90 leading-relaxed mb-3 line-clamp-2">
+                              {currentPoster.dateRange} · {currentPoster.keterangan}
+                            </p>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setActiveRole('spmb')}
+                            className="w-full py-2.5 px-3 rounded-lg bg-[#EBB22E] hover:bg-[#d99f26] text-[#0E2440] text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                          >
+                            <span>Daftar Sekarang</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* 2. Sambutan Kepala Madrasah */}
@@ -5062,6 +5009,231 @@ export const PublicWebsitePortal: React.FC = () => {
               </div>
             </div>
           </section>
+
+          {/* SECTION 2B: TAMPILAN BROSUR RESMI MADRASAH & SPMB DI BERANDA */}
+          {brosurDokumen.length > 0 && (
+            <section id="brosur-madrasah" className="max-w-[1240px] mx-auto px-4 sm:px-6 pb-8 sm:pb-12">
+              <div className="bg-white rounded-2xl border border-[#DFE7E2] p-5 sm:p-7 shadow-2xs space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-slate-100">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="w-6 h-[2px] bg-[#D99B26] rounded-full" aria-hidden="true" />
+                      <p className="text-xs font-semibold text-[#1F6FA8]">
+                        {infoLainnyaConfig.kategoriLabels.Brosur || 'Brosur'} &amp; Panduan Resmi
+                      </p>
+                    </div>
+                    <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#0E2440] tracking-tight">
+                      Brosur Informasi &amp; Penerimaan Santri Baru
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                      Unduh brosur resmi madrasah beserta informasi jadwal seleksi, syarat pendaftaran, dan program unggulan.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setKategoriUnduhan('Brosur');
+                      handleNavClick('unduhan');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#DFE7E2] bg-[#F8FBFA] hover:bg-[#EDF6F2] text-[#123B66] text-xs font-bold transition-colors cursor-pointer self-start sm:self-auto shrink-0"
+                  >
+                    <span>Lihat Semua di Informasi lainnya</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {downloadedDocNotice && (
+                  <div
+                    className={`rounded-xl px-4 py-3 flex items-center justify-between gap-3 text-xs border ${
+                      downloadedDocNotice.type === 'warning'
+                        ? 'bg-amber-50 border-amber-200 text-amber-900'
+                        : 'bg-sky-50 border-sky-200 text-sky-900'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2
+                        className={`w-4 h-4 shrink-0 ${
+                          downloadedDocNotice.type === 'warning' ? 'text-amber-600' : 'text-sky-600'
+                        }`}
+                      />
+                      <span>{downloadedDocNotice.text}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDownloadedDocNotice(null)}
+                      className="font-bold cursor-pointer hover:underline"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                )}
+
+                {brosurDokumen.length === 1 ? (
+                  (() => {
+                    const brosur = brosurDokumen[0];
+                    const isImageBrosur =
+                      Boolean(brosur.fileUrl) &&
+                      (brosur.format === 'JPG' ||
+                        brosur.format === 'PNG' ||
+                        brosur.format === 'WEBP');
+                    return (
+                      <article className="rounded-2xl border border-[#DFE7E2] bg-[#F8FBFA] p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0 flex-1">
+                          {isImageBrosur && brosur.fileUrl ? (
+                            <div className="w-full sm:w-36 h-44 sm:h-28 rounded-xl overflow-hidden border border-[#DFE7E2] bg-white shrink-0">
+                              <ImageWithFallback
+                                src={brosur.fileUrl}
+                                alt={brosur.nama}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          ) : (
+                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-[#0D2A47] to-[#164C7A] text-white flex flex-col items-center justify-center shrink-0 shadow-xs border border-sky-800/30">
+                              <FileText className="w-6 h-6 text-[#F3C653] mb-1" />
+                              <span className="text-[10px] font-extrabold tracking-wider uppercase">
+                                {brosur.format}
+                              </span>
+                            </div>
+                          )}
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-[#EDF6F2] text-[#123B66] border border-[#D4E6DD]">
+                                {infoLainnyaConfig.kategoriLabels[brosur.kategori] || brosur.kategori}
+                              </span>
+                              <span className="text-xs text-slate-500 font-mono">
+                                {brosur.format} · {brosur.ukuran} · {brosur.tanggal}
+                              </span>
+                              {brosur.fileUrl && (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <FileCheck2 className="w-3 h-3" />
+                                  <span>Siap Unduh</span>
+                                </span>
+                              )}
+                            </div>
+
+                            <h3 className="text-base sm:text-lg font-bold text-[#0E2440] leading-snug">
+                              {brosur.nama}
+                            </h3>
+                            <p className="text-xs sm:text-[13px] text-slate-600 mt-1 leading-relaxed max-w-2xl">
+                              {brosur.deskripsi}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2.5 shrink-0">
+                          <button
+                            type="button"
+                            disabled={downloadingDocId === brosur.id}
+                            onClick={() => void handleDownloadDokumen(brosur)}
+                            className={`inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer shadow-xs disabled:opacity-70 ${
+                              brosur.fileUrl
+                                ? 'bg-[#123B66] hover:bg-[#195A8C] text-white'
+                                : 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-300'
+                            }`}
+                          >
+                            <FileDown
+                              className={`w-4 h-4 ${
+                                brosur.fileUrl ? 'text-[#F3C653]' : 'text-slate-500'
+                              }`}
+                            />
+                            <span>
+                              {downloadingDocId === brosur.id
+                                ? 'Mengunduh...'
+                                : brosur.fileUrl
+                                  ? 'Unduh Brosur'
+                                  : 'Belum Ada File'}
+                            </span>
+                          </button>
+                          <span className="text-[11px] text-slate-500 tabular-nums text-center lg:text-right">
+                            Telah diunduh {brosur.downloads}x
+                          </span>
+                        </div>
+                      </article>
+                    );
+                  })()
+                ) : (
+                  <div
+                    className={`grid grid-cols-1 gap-5 ${
+                      brosurDokumen.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-3'
+                    }`}
+                  >
+                    {brosurDokumen.map((brosur) => {
+                      const isImageBrosur =
+                        Boolean(brosur.fileUrl) &&
+                        (brosur.format === 'JPG' ||
+                          brosur.format === 'PNG' ||
+                          brosur.format === 'WEBP');
+                      return (
+                        <article
+                          key={brosur.id}
+                          className="rounded-2xl border border-[#DFE7E2] bg-[#F8FBFA] overflow-hidden flex flex-col justify-between p-5 gap-4"
+                        >
+                          <div className="space-y-3">
+                            {isImageBrosur && brosur.fileUrl && (
+                              <div className="aspect-[16/9] rounded-xl overflow-hidden border border-[#DFE7E2] bg-white">
+                                <ImageWithFallback
+                                  src={brosur.fileUrl}
+                                  alt={brosur.nama}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                            )}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#EDF6F2] text-[#123B66]">
+                                {brosur.format} · {brosur.ukuran}
+                              </span>
+                              {brosur.fileUrl && (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <FileCheck2 className="w-3 h-3" />
+                                  <span>Siap Unduh</span>
+                                </span>
+                              )}
+                            </div>
+                            <h3 className="text-sm sm:text-base font-bold text-[#0E2440] leading-snug">
+                              {brosur.nama}
+                            </h3>
+                            <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                              {brosur.deskripsi}
+                            </p>
+                          </div>
+
+                          <div className="pt-3 border-t border-[#DFE7E2] flex items-center justify-between gap-3">
+                            <span className="text-[11px] text-slate-500 tabular-nums">
+                              {brosur.downloads}x diunduh
+                            </span>
+                            <button
+                              type="button"
+                              disabled={downloadingDocId === brosur.id}
+                              onClick={() => void handleDownloadDokumen(brosur)}
+                              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-70 ${
+                                brosur.fileUrl
+                                  ? 'bg-[#123B66] hover:bg-[#195A8C] text-white'
+                                  : 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-300'
+                              }`}
+                            >
+                              <FileDown
+                                className={`w-3.5 h-3.5 ${
+                                  brosur.fileUrl ? 'text-[#F3C653]' : 'text-slate-500'
+                                }`}
+                              />
+                              <span>
+                                {downloadingDocId === brosur.id
+                                  ? 'Mengunduh...'
+                                  : brosur.fileUrl
+                                    ? 'Unduh Brosur'
+                                    : 'Belum Ada File'}
+                              </span>
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
 
           {/* SECTION 3: 4 PILAR PENDIDIKAN MADRASAH IBTIDAIYAH */}
           <section id="program-unggulan" className="bg-white border-y border-[#DFE7E2] py-8 sm:py-12 lg:py-14">
@@ -5366,8 +5538,8 @@ export const PublicWebsitePortal: React.FC = () => {
             </div>
           </section>
 
-          {/* SECTION 7: SUARA WALI SANTRI, BANNER PPDB TERPADU & INFORMASI GELOMBANG */}
-          <section id="portal-ppdb" className="bg-[#F5F8F6] pb-12 lg:pb-14">
+          {/* SECTION 7: SUARA WALI SANTRI, BANNER SPMB TERPADU & INFORMASI GELOMBANG */}
+          <section id="portal-spmb" className="bg-[#F5F8F6] pb-12 lg:pb-14">
             <div className="max-w-[1240px] mx-auto px-4 sm:px-6 space-y-8">
               {/* Suara Wali Santri (Bukti Kepercayaan Keluarga) */}
               <div className="bg-white rounded-2xl border border-[#DFE7E2] p-6 sm:p-8">
@@ -5419,7 +5591,7 @@ export const PublicWebsitePortal: React.FC = () => {
                 </div>
               </div>
 
-              {/* Banner Callout PPDB Gelap Hijau Zamrud */}
+              {/* Banner Callout SPMB Gelap Hijau Zamrud */}
               <div className="rounded-3xl bg-gradient-to-br from-[#0D2A47] via-[#123B66] to-[#164C7A] text-white p-6 sm:p-9 lg:p-10 shadow-lg border border-sky-800/40">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                   {/* Kiri Banner */}
@@ -5428,7 +5600,7 @@ export const PublicWebsitePortal: React.FC = () => {
                       <span className="px-3 py-1 rounded-md bg-white/10 border border-white/15 text-[#F3C653]">
                         Penerimaan Santri Baru 2027/2028
                       </span>
-                      <span className="text-sky-200">· Gelombang 1 Dibuka</span>
+                      <span className="text-sky-200">· {activeWaveBannerText}</span>
                     </div>
 
                     <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight text-white [text-wrap:balance]">
@@ -5468,11 +5640,11 @@ export const PublicWebsitePortal: React.FC = () => {
 
                       <button
                         type="button"
-                        onClick={() => setActiveRole('ppdb')}
+                        onClick={() => setActiveRole('spmb')}
                         className="w-full py-3.5 px-4 rounded-xl bg-[#EBB22E] hover:bg-[#d99f26] text-[#0E2440] text-sm font-extrabold flex items-center justify-between gap-2 transition-all active:scale-95 cursor-pointer shadow-sm"
                       >
                         <div className="text-left">
-                          <span className="block leading-tight">Daftar PPDB Online</span>
+                          <span className="block leading-tight">Daftar SPMB Online</span>
                           <span className="block text-[11px] font-semibold text-[#0E2440]/80">
                             Formulir Daring &amp; Cetak Kartu Resmi
                           </span>
@@ -5492,11 +5664,11 @@ export const PublicWebsitePortal: React.FC = () => {
                       <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
                         <button
                           type="button"
-                          onClick={() => handleNavClick('ppdb')}
+                          onClick={() => handleNavClick('spmb')}
                           className="py-2 px-3 rounded-lg bg-white/5 hover:bg-white/15 text-sky-100 font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <FileText className="w-3.5 h-3.5 text-[#F3C653]" />
-                          <span>Info &amp; Syarat PPDB</span>
+                          <span>Info &amp; Syarat SPMB</span>
                         </button>
                         <button
                           type="button"
@@ -5546,9 +5718,9 @@ export const PublicWebsitePortal: React.FC = () => {
                         }`}
                       >
                         <div>
-                          {/* Banner Gelombang PPDB */}
+                          {/* Banner Gelombang SPMB */}
                           <div className="relative aspect-[16/9] w-full bg-[#0D2A47] overflow-hidden">
-                            <img
+                            <ImageWithFallback
                               src={fallbackImg}
                               alt={gel.nama}
                               className="w-full h-full object-cover"
@@ -5593,7 +5765,7 @@ export const PublicWebsitePortal: React.FC = () => {
                         </div>
                         <button
                           type="button"
-                          onClick={() => setActiveRole('ppdb')}
+                          onClick={() => setActiveRole('spmb')}
                           className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
                             isOpen
                               ? 'bg-[#123B66] text-white hover:bg-[#195A8C]'
@@ -5644,7 +5816,7 @@ export const PublicWebsitePortal: React.FC = () => {
                       </div>
                     </div>
                     <p className="text-xs text-slate-600 leading-relaxed">
-                      Tim panitia PPDB dan wali kelas siap memberikan penjelasan lengkap secara ramah melalui WhatsApp resmi madrasah.
+                      Tim panitia SPMB dan wali kelas siap memberikan penjelasan lengkap secara ramah melalui WhatsApp resmi madrasah.
                     </p>
 
                     <div className="pt-3 border-t border-[#DFE7E2] space-y-1.5 text-[11px]">
@@ -5672,7 +5844,7 @@ export const PublicWebsitePortal: React.FC = () => {
                       onClick={() => handleNavClick('unduhan')}
                       className="w-full pt-2 border-t border-[#DFE7E2] inline-flex items-center justify-center gap-1.5 text-xs font-bold text-[#123B66] hover:text-[#1D6CA4] cursor-pointer"
                     >
-                      <span>Buka Pusat Unduhan &amp; Panduan</span>
+                      <span>Buka Informasi lainnya &amp; Panduan</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -5680,17 +5852,22 @@ export const PublicWebsitePortal: React.FC = () => {
 
                 {/* Kolom Kanan Accordion FAQ */}
                 <div className="lg:col-span-8 flex flex-col justify-between gap-3">
-                  {FAQ_MI.map((item, idx) => {
-                    const isOpen = openFaqIdx === idx;
-                    return (
-                      <div
-                        key={item.nomor}
-                        className={`rounded-2xl border transition-colors ${
-                          isOpen
-                            ? 'bg-[#F8FBFA] border-sky-300 shadow-2xs'
-                            : 'bg-white border-[#DFE7E2] hover:border-sky-200'
-                        }`}
-                      >
+                  {FAQ_MI.length === 0 ? (
+                    <div className="p-8 text-center text-slate-400 text-sm rounded-2xl border border-[#DFE7E2] bg-white">
+                      Belum ada tanya jawab FAQ yang dipublikasikan.
+                    </div>
+                  ) : (
+                    FAQ_MI.map((item, idx) => {
+                      const isOpen = openFaqIdx === idx;
+                      return (
+                        <div
+                          key={item.id || item.nomor || idx}
+                          className={`rounded-2xl border transition-colors ${
+                            isOpen
+                              ? 'bg-[#F8FBFA] border-sky-300 shadow-2xs'
+                              : 'bg-white border-[#DFE7E2] hover:border-sky-200'
+                          }`}
+                        >
                         <button
                           type="button"
                           onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
@@ -5726,7 +5903,8 @@ export const PublicWebsitePortal: React.FC = () => {
                         )}
                       </div>
                     );
-                  })}
+                  })
+                )}
                 </div>
               </div>
             </div>
@@ -5743,9 +5921,10 @@ export const PublicWebsitePortal: React.FC = () => {
             <div className="lg:col-span-3 space-y-4">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow-md">
-                  <img
+                  <ImageWithFallback
                     src={logoSrc}
                     alt={`Logo ${sekolahInfo.nama_madrasah}`}
+                    compact
                     className="w-full h-full object-contain"
                   />
                 </div>
@@ -5757,7 +5936,8 @@ export const PublicWebsitePortal: React.FC = () => {
                 </div>
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Lembaga Pendidikan Dasar Islam Terpadu yang memadukan pembinaan tahfidz Al-Qur&apos;an, Kurikulum Merdeka Madrasah, serta penanaman akhlakul karimah sejak dini.
+                {sekolahInfo.hero_subheadline ||
+                  "Lembaga Pendidikan Dasar Islam Terpadu yang memadukan pembinaan tahfidz Al-Qur'an, Kurikulum Merdeka Madrasah, serta penanaman akhlakul karimah sejak dini."}
               </p>
             </div>
 
@@ -5873,17 +6053,17 @@ export const PublicWebsitePortal: React.FC = () => {
                     className="hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <span className="text-sky-400 font-bold">›</span>
-                    <span>Portal Syafi&apos;iyahCBT</span>
+                    <span>Portal Login Administrator</span>
                   </button>
                 </li>
                 <li>
                   <button
                     type="button"
-                    onClick={() => handleNavClick('ppdb')}
+                    onClick={() => handleNavClick('spmb')}
                     className="hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <span className="text-sky-400 font-bold">›</span>
-                    <span>Informasi PPDB Online</span>
+                    <span>Informasi SPMB Online</span>
                   </button>
                 </li>
                 <li>
@@ -5903,7 +6083,7 @@ export const PublicWebsitePortal: React.FC = () => {
                     className="hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <span className="text-sky-400 font-bold">›</span>
-                    <span>Download Dokumen</span>
+                    <span>Informasi lainnya</span>
                   </button>
                 </li>
                 <li>
@@ -5981,9 +6161,9 @@ export const PublicWebsitePortal: React.FC = () => {
           </div>
 
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-            <p>© 2026 {sekolahInfo.nama_madrasah} · Seluruh Hak Cipta Dilindungi.</p>
+            <p>© {new Date().getFullYear()} {sekolahInfo.nama_madrasah} · Seluruh Hak Cipta Dilindungi.</p>
             <p className="text-slate-400">
-              Sistem Informasi Manajemen Madrasah Ibtidaiyah &amp; Syafi&apos;iyahCBT
+              Sistem Informasi Profil &amp; SPMB {sekolahInfo.nama_madrasah}
             </p>
           </div>
         </div>
@@ -5995,142 +6175,14 @@ export const PublicWebsitePortal: React.FC = () => {
           type="button"
           onClick={() => setShowWaModal(true)}
           className="flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full bg-[#22A7E0] hover:bg-[#1E93C4] text-white font-bold text-xs sm:text-sm shadow-xl transition-transform hover:scale-105 cursor-pointer"
-          aria-label="Chat Panitia PPDB"
+          aria-label="Chat Panitia SPMB"
         >
           <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 fill-white shrink-0" />
-          <span>Chat Panitia PPDB</span>
+          <span>Chat Panitia SPMB</span>
         </button>
       </div>
 
-      {/* 10. MODAL SIMULASI UNDUH APK */}
-      {showApkModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <Smartphone className="w-5 h-5 text-sky-600" />
-                <h3 className="font-bold text-base text-[#0F172A]">Mengunduh Al-Falah Mobile</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowApkModal(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="py-5 space-y-4">
-              <div>
-                <div className="flex justify-between text-xs font-semibold mb-1">
-                  <span className="text-slate-600">AlFalah-Mobile-v2.4.0.apk (64.7 MB)</span>
-                  <span className="text-sky-700 font-bold">{downloadProgress}%</span>
-                </div>
-                <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-sky-500 rounded-full transition-all duration-300"
-                    style={{ width: `${downloadProgress}%` }}
-                  />
-                </div>
-              </div>
-
-              {downloadProgress >= 100 ? (
-                <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900 flex items-start gap-2.5">
-                  <CheckCircle2 className="w-5 h-5 text-sky-600 shrink-0 mt-0.5" />
-                  <div>
-                    <strong className="block font-bold">Unduhan Selesai!</strong>
-                    File APK siap dipasang. Jika ada peringatan Google Play Protect, pilih &quot;Tetap instal&quot; untuk melanjutkan.
-                  </div>
-                </div>
-              ) : (
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Menghubungkan langsung ke server repositori resmi {sekolahInfo.nama_madrasah}...
-                </p>
-              )}
-
-              <div className="rounded-lg bg-slate-50 p-3 text-[11px] font-mono text-slate-600 space-y-1">
-                <p>Checksum: SHA-256 Terverifikasi</p>
-                <p className="truncate text-slate-400">{hashString}</p>
-              </div>
-            </div>
-
-            <div className="pt-2 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setShowApkModal(false)}
-                className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
-              >
-                Tutup
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 11. MODAL PANDUAN PWA iOS */}
-      {showIosModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <Apple className="w-5 h-5 text-[#0F172A]" />
-                <h3 className="font-bold text-base text-[#0F172A]">Panduan Pasang PWA iPhone & iPad</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowIosModal(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="py-4 space-y-3.5 text-xs text-slate-700">
-              <div className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <span className="w-6 h-6 rounded-full bg-sky-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">
-                  1
-                </span>
-                <div>
-                  <strong className="text-slate-900">Buka di Browser Safari</strong>
-                  <p className="text-slate-500 mt-0.5">Buka tautan website resmi madrasah ini melalui aplikasi Safari di iPhone/iPad Anda.</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <span className="w-6 h-6 rounded-full bg-sky-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">
-                  2
-                </span>
-                <div>
-                  <strong className="text-slate-900">Tekan Tombol Bagikan (Share)</strong>
-                  <p className="text-slate-500 mt-0.5">Tekan ikon persegi dengan panah mengarah ke atas di bagian bawah layar Safari.</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <span className="w-6 h-6 rounded-full bg-sky-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">
-                  3
-                </span>
-                <div>
-                  <strong className="text-slate-900">Pilih &quot;Tambah ke Layar Utama&quot;</strong>
-                  <p className="text-slate-500 mt-0.5">Gulir ke bawah dan pilih opsi <em>&quot;Add to Home Screen&quot;</em>. Ikon Al-Falah Mobile akan langsung terpasang di layar utama Anda tanpa melalui App Store.</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-2 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setShowIosModal(false)}
-                className="px-4 py-2 rounded-lg bg-sky-600 text-white text-xs font-semibold hover:bg-sky-700"
-              >
-                Saya Mengerti
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 12. MODAL KONSULTASI WHATSAPP PANITIA PPDB */}
+      {/* 12. MODAL KONSULTASI WHATSAPP PANITIA SPMB */}
       {showWaModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl animate-in zoom-in-95 duration-150">
@@ -6140,7 +6192,7 @@ export const PublicWebsitePortal: React.FC = () => {
                   <MessageCircle className="w-4 h-4 fill-white" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-[#0F172A]">Panitia PPDB Madrasah</h3>
+                  <h3 className="font-bold text-sm text-[#0F172A]">Panitia SPMB Madrasah</h3>
                   <p className="text-[11px] text-sky-600">Online · Layanan Konsultasi Cepat</p>
                 </div>
               </div>
@@ -6170,7 +6222,7 @@ export const PublicWebsitePortal: React.FC = () => {
               </div>
 
               <div className="p-3 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-900">
-                Pesan otomatis disiapkan: <em>&quot;Assalamu&apos;alaikum Panitia PPDB {sekolahInfo.nama_madrasah}, saya ingin bertanya tentang pendaftaran siswa baru...&quot;</em>
+                Pesan otomatis disiapkan: <em>&quot;Assalamu&apos;alaikum Panitia SPMB {sekolahInfo.nama_madrasah}, saya ingin bertanya tentang pendaftaran siswa baru...&quot;</em>
               </div>
             </div>
 
@@ -6183,7 +6235,7 @@ export const PublicWebsitePortal: React.FC = () => {
                 Batal
               </button>
               <a
-                href={`https://wa.me/62${sekolahInfo.telepon.replace(/^0/, '').replace(/\D/g, '')}?text=Assalamu%27alaikum%20Panitia%20PPDB%20${encodeURIComponent(sekolahInfo.nama_madrasah)}`}
+                href={`https://wa.me/62${(sekolahInfo.telepon || '').replace(/^0/, '').replace(/\D/g, '')}?text=Assalamu%27alaikum%20Panitia%20PPDB%20${encodeURIComponent(sekolahInfo.nama_madrasah || 'Madrasah')}`}
                 target="_blank"
                 rel="noreferrer"
                 onClick={() => setShowWaModal(false)}
@@ -6548,10 +6600,11 @@ export const PublicWebsitePortal: React.FC = () => {
         isOpen={mobileMenuSheetOpen}
         onClose={() => setMobileMenuSheetOpen(false)}
         sekolahInfo={sekolahInfo}
+        ppdbGelombang={ppdbGelombang}
         logoSrc={logoSrc}
         activeView={activeView}
         onNavigate={(id) => handleNavClick(id)}
-        onOpenPpdbPortal={() => setActiveRole('ppdb')}
+        onOpenPpdbPortal={() => setActiveRole('spmb')}
         onOpenLogin={() => setShowLoginModal(true)}
         onLogout={logoutAccount}
         currentUser={currentUser}

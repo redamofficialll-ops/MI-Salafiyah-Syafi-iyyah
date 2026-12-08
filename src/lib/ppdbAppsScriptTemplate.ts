@@ -29,23 +29,23 @@ export function isValidAppsScriptWebAppUrl(rawUrl: string): boolean {
 
 export function buildPpdbAppsScriptCode(params: PpdbAppsScriptTemplateParams = {}): string {
   const appOrigin = sanitizeJsString(params.appOrigin || '', 'https://URL-APLIKASI-ANDA');
-  const sheetPendaftar = sanitizeJsString(params.pendaftarSheetName || '', 'Pendaftar PPDB');
-  const sheetGelombang = sanitizeJsString(params.gelombangSheetName || '', 'Gelombang PPDB');
+  const sheetPendaftar = sanitizeJsString(params.pendaftarSheetName || '', 'Pendaftar SPMB');
+  const sheetGelombang = sanitizeJsString(params.gelombangSheetName || '', 'Gelombang SPMB');
   const madrasahName = sanitizeJsString(params.madrasahName || '', 'MI Syafi\'iyah');
 
   return `/**
  * ============================================================================
- * GOOGLE APPS SCRIPT - SINKRONISASI OTOMATIS SELURUH PPDB (${madrasahName})
+ * GOOGLE APPS SCRIPT - SINKRONISASI OTOMATIS SELURUH SPMB (${madrasahName})
  * ============================================================================
  * Petunjuk Pemasangan di Google Spreadsheet:
- * 1. Buka Google Spreadsheet PPDB Anda -> klik menu: Ekstensi -> Apps Script.
+ * 1. Buka Google Spreadsheet SPMB Anda -> klik menu: Ekstensi -> Apps Script.
  * 2. Hapus seluruh isi editor, tempel script ini, lalu klik Simpan (Ctrl+S).
  * 3. Klik "Terapkan" (Deploy) -> "Deployment baru" (New deployment).
  * 4. Pilih Jenis: "Aplikasi Web" (Web app).
  *    - Jalankan sebagai (Execute as): Saya (Me)
  *    - Yang memiliki akses (Who has access): Siapa saja (Anyone)
  * 5. Klik Terapkan -> Izinkan akses -> Salin "URL Aplikasi Web" (/exec).
- * 6. Tempel URL tersebut di panel Integrasi PPDB aplikasi lalu klik Simpan & Uji.
+ * 6. Tempel URL tersebut di panel Integrasi SPMB aplikasi lalu klik Simpan & Uji.
  * ============================================================================
  */
 
@@ -101,8 +101,8 @@ const HEADERS_GELOMBANG = [
 
 function onOpen() {
   SpreadsheetApp.getUi()
-    .createMenu('SIMM PPDB')
-    .addItem('Siapkan Tab & Header PPDB', 'setupPpdbSheets')
+    .createMenu('SIMM SPMB')
+    .addItem('Siapkan Tab & Header SPMB', 'setupPpdbSheets')
     .addSeparator()
     .addItem('Tarik Data Terbaru dari Aplikasi', 'pullFromSimmApp')
     .addItem('Kirim Perubahan ke Aplikasi', 'pushToSimmApp')
@@ -138,7 +138,7 @@ function doGet(e) {
 
     return jsonResponse_({
       ok: true,
-      service: 'SIMM PPDB Apps Script',
+      service: 'SIMM SPMB Apps Script',
       spreadsheetTitle: ss.getName(),
       pendaftarSheetName: SHEET_PENDAFTAR,
       gelombangSheetName: SHEET_GELOMBANG,
@@ -171,7 +171,7 @@ function doPost(e) {
       ensureSheetWithHeaders_(ss, SHEET_GELOMBANG, HEADERS_GELOMBANG);
       return jsonResponse_({
         ok: true,
-        service: 'SIMM PPDB Apps Script',
+        service: 'SIMM SPMB Apps Script',
         spreadsheetTitle: ss.getName(),
         pendaftarSheetName: SHEET_PENDAFTAR,
         gelombangSheetName: SHEET_GELOMBANG,
@@ -222,7 +222,7 @@ function pullFromSimmApp() {
     ui.alert('APP_BASE_URL belum diisi URL aplikasi SIMM Anda.');
     return;
   }
-  const url = APP_BASE_URL.replace(/\\/+$/, '') + '/api/ppdb/appscript/pull';
+  const url = APP_BASE_URL.replace(/\\/+$/, '') + '/api/spmb/appscript/pull';
   const res = UrlFetchApp.fetch(url, {
     method: 'post',
     contentType: 'application/json',
@@ -253,7 +253,7 @@ function pushToSimmApp() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const pendaftar = readPendaftarSheet_(ss);
   const gelombang = readGelombangSheet_(ss);
-  const url = APP_BASE_URL.replace(/\\/+$/, '') + '/api/ppdb/appscript/webhook';
+  const url = APP_BASE_URL.replace(/\\/+$/, '') + '/api/spmb/appscript/webhook';
   const res = UrlFetchApp.fetch(url, {
     method: 'post',
     contentType: 'application/json',

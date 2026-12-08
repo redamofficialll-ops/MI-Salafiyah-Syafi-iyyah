@@ -1,6 +1,6 @@
 export type RoleId =
   | 'publik'
-  | 'ppdb'
+  | 'spmb'
   | 'login'
   | 'kepala_sekolah'
   | 'tata_usaha'
@@ -9,6 +9,24 @@ export type RoleId =
   | 'guru_mapel'
   | 'orang_tua'
   | 'siswa';
+
+export type AdminMenuKey =
+  | 'profil'
+  | 'guru'
+  | 'berita'
+  | 'agenda'
+  | 'prestasi'
+  | 'galeri'
+  | 'fasilitas'
+  | 'karya'
+  | 'program'
+  | 'faq'
+  | 'spmb'
+  | 'unduhan'
+  | 'akun'
+  | 'verif_ppdb'
+  | 'jadwal'
+  | 'kas';
 
 export interface SekolahInfo {
   id: string;
@@ -39,7 +57,7 @@ export interface SekolahInfo {
 export interface BeritaSekolah {
   id: string;
   judul: string;
-  kategori: 'Pengumuman' | 'Prestasi' | 'Kegiatan' | 'PPDB';
+  kategori: 'Pengumuman' | 'Prestasi' | 'Kegiatan' | 'SPMB';
   tanggal: string;
   penulis: string;
   ringkasan: string;
@@ -330,15 +348,36 @@ export interface FasilitasItem {
   gambar: string;
 }
 
+export type DokumenKategoriKey =
+  | 'Kurikulum'
+  | 'Tata Tertib'
+  | 'Formulir'
+  | 'Brosur'
+  | 'Kalender Akademik';
+
+export type InfoLainnyaKategoriKey = 'Semua Kategori' | DokumenKategoriKey;
+
 export interface DokumenUnduhanItem {
   id: string;
   nama: string;
-  kategori: 'Kurikulum' | 'Tata Tertib' | 'Formulir' | 'Brosur' | 'Kalender Akademik';
+  kategori: DokumenKategoriKey;
   ukuran: string;
-  format: 'PDF' | 'DOCX' | 'XLSX';
+  format: 'PDF' | 'DOCX' | 'XLSX' | 'JPG' | 'PNG' | 'WEBP';
   tanggal: string;
   deskripsi: string;
   downloads: number;
+  fileUrl?: string;
+  fileName?: string;
+  fileMimeType?: string;
+}
+
+export interface InfoLainnyaConfig {
+  heroBadge: string;
+  heroJudul: string;
+  heroDeskripsi: string;
+  dokumenJudul: string;
+  dokumenDeskripsi: string;
+  kategoriLabels: Record<InfoLainnyaKategoriKey, string>;
 }
 
 export interface ProgramPilarItem {
@@ -349,4 +388,11 @@ export interface ProgramPilarItem {
   highlights: string;
   iconKey: 'book' | 'compass' | 'languages' | 'award';
   kategoriTarget: 'Kurikulum' | 'Tata Tertib';
+}
+
+export interface FaqItem {
+  id: string;
+  nomor: string;
+  pertanyaan: string;
+  jawaban: string;
 }

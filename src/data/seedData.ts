@@ -6,9 +6,11 @@ import type {
   BukuTamu,
   CatatanRapor,
   DokumenUnduhanItem,
+  FaqItem,
   FasilitasItem,
   GaleriItem,
   GuruPengganti,
+  InfoLainnyaConfig,
   JadwalPelajaran,
   JurnalMengajar,
   KaryaSiswaItem,
@@ -84,7 +86,7 @@ export const INITIAL_PROFILES: ProfileGtk[] = [
     nama: 'Siti Aminah, S.E.',
     nip_nuptk: '198803122014022003',
     peran: 'Tata Usaha',
-    jabatan: 'Kepala Urusan Tata Usaha & Operator EMIS',
+    jabatan: 'Kepala Urusan Tata Usaha & Administrasi',
     no_hp: '0813-9200-4410',
     email: 'tu@mialfalah-terpadu.sch.id',
     status_kehadiran_hari_ini: 'Hadir',
@@ -522,7 +524,7 @@ export const INITIAL_PPDB_GELOMBANG: PpdbGelombang[] = [
 export const INITIAL_PPDB_PENDAFTAR: PpdbPendaftar[] = [
   {
     id: 'p-1',
-    no_registrasi: 'PPDB-2027-0041',
+    no_registrasi: 'SPMB-2027-0041',
     gelombang_id: 'gel-1',
     nama_lengkap: 'Rayyan Al-Ghifari',
     nik: '3404091505190002',
@@ -549,7 +551,7 @@ export const INITIAL_PPDB_PENDAFTAR: PpdbPendaftar[] = [
   },
   {
     id: 'p-2',
-    no_registrasi: 'PPDB-2027-0042',
+    no_registrasi: 'SPMB-2027-0042',
     gelombang_id: 'gel-1',
     nama_lengkap: 'Zahra Maulida Husna',
     nik: '3404095208190004',
@@ -576,7 +578,7 @@ export const INITIAL_PPDB_PENDAFTAR: PpdbPendaftar[] = [
   },
   {
     id: 'p-3',
-    no_registrasi: 'PPDB-2027-0043',
+    no_registrasi: 'SPMB-2027-0043',
     gelombang_id: 'gel-1',
     nama_lengkap: 'Faruq Abdillah',
     nik: '3404091103200001',
@@ -602,7 +604,7 @@ export const INITIAL_PPDB_PENDAFTAR: PpdbPendaftar[] = [
   },
   {
     id: 'p-4',
-    no_registrasi: 'PPDB-2027-0044',
+    no_registrasi: 'SPMB-2027-0044',
     gelombang_id: 'gel-1',
     nama_lengkap: 'Salma Nafisa Azhari',
     nik: '3404096106190003',
@@ -632,31 +634,31 @@ export const INITIAL_PPDB_PENDAFTAR: PpdbPendaftar[] = [
 export const INITIAL_BERITA: BeritaSekolah[] = [
   {
     id: 'b-1',
-    judul: 'Wisuda Tahfidz Juz 30 Angkatan VIII: 42 Siswa MI Al-Falah Lulus Munaqosah',
+    judul: "Wisuda Tahfidz Juz 30 Angkatan VIII: 42 Siswa MI Salafiyah Syafi'iyyah Lulus Munaqosah",
     kategori: 'Prestasi',
     tanggal: '2026-11-24',
     penulis: 'Siti Aminah, S.E.',
     ringkasan:
       'Sebanyak 42 siswa kelas IV hingga VI berhasil menuntaskan hafalan Juz 30 dengan predikat Mumtaz dan Jayyid Jiddan di hadapan orang tua.',
-    isi: 'Alhamdulillah, MI Al-Falah Terpadu kembali menyelenggarakan Khotmil Qur’an dan Wisuda Tahfidz Juz 30 Angkatan VIII di Aula Utama Madrasah. Para peserta melewati ujian munaqosah tertutup bersama penguji eksternal dari Lembaga Tahfidz Yogyakarta. Kepala Madrasah H. Ahmad Fauzan menyampaikan apresiasi setinggi-tingginya kepada orang tua yang selalu mendampingi murojaah di rumah.',
+    isi: "Alhamdulillah, MI Salafiyah Syafi'iyyah kembali menyelenggarakan Khotmil Qur’an dan Wisuda Tahfidz Juz 30 Angkatan VIII di Aula Utama Madrasah. Para peserta melewati ujian munaqosah tertutup bersama penguji eksternal dari Lembaga Tahfidz Yogyakarta. Kepala Madrasah menyampaikan apresiasi setinggi-tingginya kepada orang tua yang selalu mendampingi murojaah di rumah.",
     gambar_url: '/src/assets/images/news_tahfidz_ceremony_1796029076247.jpg',
     dipublikasikan: true,
   },
   {
     id: 'b-2',
-    judul: 'Tim Sains MI Al-Falah Raih Medali Perak Kompetisi Sains Madrasah (KSM) Provinsi',
+    judul: "Tim Sains MI Salafiyah Syafi'iyyah Raih Medali Perak Kompetisi Sains Madrasah (KSM) Provinsi",
     kategori: 'Prestasi',
     tanggal: '2026-11-18',
     penulis: 'Budi Santoso, M.Pd.',
     ringkasan:
       'Siswa kelas 5 dan 6 membawa pulang medali perak cabang Matematika Terintegrasi dan IPA Terintegrasi tingkat Provinsi D.I. Yogyakarta.',
-    isi: 'Tim Olimpiade Sains dan Matematika MI Al-Falah Terpadu sukses mengharumkan nama madrasah dalam ajang Kompetisi Sains Madrasah (KSM). Pembinaan intensif selama tiga bulan yang memadukan konsep sains modern dengan nilai-nilai keislaman membuahkan hasil membanggakan.',
+    isi: "Tim Olimpiade Sains dan Matematika MI Salafiyah Syafi'iyyah sukses mengharumkan nama madrasah dalam ajang Kompetisi Sains Madrasah (KSM). Pembinaan intensif selama tiga bulan yang memadukan konsep sains modern dengan nilai-nilai keislaman membuahkan hasil membanggakan.",
     gambar_url: '/src/assets/images/news_science_olympiad_1796029076829.jpg',
     dipublikasikan: true,
   },
   {
     id: 'b-3',
-    judul: 'Persami & Latihan Kepemimpinan Penggalang Gugus Depan MI Al-Falah',
+    judul: "Persami & Latihan Kepemimpinan Penggalang Gugus Depan MI Salafiyah Syafi'iyyah",
     kategori: 'Kegiatan',
     tanggal: '2026-11-10',
     penulis: 'Rizky Pratama, S.Pd.',
@@ -668,13 +670,13 @@ export const INITIAL_BERITA: BeritaSekolah[] = [
   },
   {
     id: 'b-4',
-    judul: 'Penerimaan Peserta Didik Baru (PPDB) Tahun Ajaran 2027/2028 Gelombang 1 Resmi Dibuka',
-    kategori: 'PPDB',
+    judul: 'Penerimaan Peserta Didik Baru (SPMB) Tahun Ajaran 2027/2028 Gelombang 1 Resmi Dibuka',
+    kategori: 'SPMB',
     tanggal: '2026-11-01',
-    penulis: 'Panitia PPDB',
+    penulis: 'Panitia SPMB',
     ringkasan:
-      'Pendaftaran Jalur Prestasi & Tahfidz dibuka hingga 20 Desember 2026 secara daring melalui portal PPDB resmi madrasah.',
-    isi: 'Orang tua calon siswa dapat mendaftarkan putra-putrinya secara mudah dari rumah melalui formulir PPDB Online. Siapkan pindaian Akta Kelahiran, Kartu Keluarga, dan pas foto terbaru untuk mendapatkan Nomor Registrasi otomatis.',
+      'Pendaftaran Jalur Prestasi & Tahfidz dibuka hingga 20 Desember 2026 secara daring melalui portal SPMB resmi madrasah.',
+    isi: 'Orang tua calon siswa dapat mendaftarkan putra-putrinya secara mudah dari rumah melalui formulir SPMB Online. Siapkan pindaian Akta Kelahiran, Kartu Keluarga, dan pas foto terbaru untuk mendapatkan Nomor Registrasi otomatis.',
     gambar_url: '/src/assets/images/hero_madrasah_campus_1796029076128.jpg',
     dipublikasikan: true,
   },
@@ -722,9 +724,9 @@ export const INITIAL_AGENDA: AgendaAkademik[] = [
   {
     id: 'ag-3',
     tanggal: '2026-12-20',
-    judul: 'Penutupan PPDB Gelombang 1',
+    judul: 'Penutupan SPMB Gelombang 1',
     keterangan: 'Batas akhir unggah berkas Jalur Prestasi & Tahfidz.',
-    lokasi: 'Portal PPDB Online',
+    lokasi: 'Portal SPMB Online',
   },
 ];
 
@@ -768,7 +770,7 @@ export const INITIAL_BUKU_TAMU: BukuTamu[] = [
     tanggal: TODAY_ISO,
     waktu: '09:30',
     nama_tamu: 'Ibu Kartini',
-    instansi: 'Wali Calon Siswa PPDB',
+    instansi: 'Wali Calon Siswa SPMB',
     keperluan: 'Konsultasi verifikasi berkas Jalur Tahfidz Gelombang 1',
     bertemu_dengan: 'Siti Aminah, S.E.',
   },
@@ -982,7 +984,7 @@ export const INITIAL_KAS: KasAdministrasi[] = [
   {
     id: 'kas-1',
     tanggal: '2026-11-28',
-    uraian: 'Biaya Pendaftaran PPDB Gelombang 1 (12 Berkas Terkonfirmasi)',
+    uraian: 'Biaya Pendaftaran SPMB Gelombang 1 (12 Berkas Terkonfirmasi)',
     kategori: 'Pemasukan',
     nominal: 2400000,
     penanggung_jawab: 'Siti Aminah, S.E.',
@@ -1051,24 +1053,6 @@ export const INITIAL_ACCOUNTS: AppUserAccount[] = [
     nama: 'Administrator Madrasah',
     jabatan: 'Admin Website & Tata Usaha',
     role: 'tata_usaha',
-    aktif: true,
-  },
-  {
-    id: 'acc-kepala',
-    username: 'kepala',
-    password: 'kepala123',
-    nama: 'K.H. Syamsul Arifin, S.Kom., M.M.',
-    jabatan: 'Kepala Madrasah',
-    role: 'kepala_sekolah',
-    aktif: true,
-  },
-  {
-    id: 'acc-wali',
-    username: 'walikelas',
-    password: 'guru123',
-    nama: 'Nurul Hidayah, S.Pd.',
-    jabatan: 'Wali Kelas 4A',
-    role: 'wali_kelas',
     aktif: true,
   },
 ];
@@ -1420,7 +1404,7 @@ export const INITIAL_FASILITAS: FasilitasItem[] = [
 export const INITIAL_DOKUMEN: DokumenUnduhanItem[] = [
   {
     id: 'dok-1',
-    nama: "Brosur Resmi PPDB MI Salafiyah Syafi'iyyah Tahun 2027/2028",
+    nama: "Brosur Resmi SPMB MI Salafiyah Syafi'iyyah Tahun 2027/2028",
     kategori: 'Brosur',
     ukuran: '6,5 MB',
     format: 'PDF',
@@ -1539,3 +1523,59 @@ export const INITIAL_PILAR_PROGRAM: ProgramPilarItem[] = [
     kategoriTarget: 'Tata Tertib',
   },
 ];
+
+export const INITIAL_FAQ: FaqItem[] = [
+  {
+    id: 'faq-1',
+    nomor: '01',
+    pertanyaan: 'Bagaimana cara mendaftar SPMB Online di Madrasah Ibtidaiyah?',
+    jawaban:
+      'Orang tua dapat menekan tombol "Daftar Santri Baru" atau "Daftar SPMB Online", memilih gelombang yang sedang dibuka, lalu mengisi biodata calon siswa serta mengunggah dokumen akta kelahiran dan kartu keluarga. Bukti pendaftaran akan langsung tersedia untuk dicetak.',
+  },
+  {
+    id: 'faq-2',
+    nomor: '02',
+    pertanyaan: 'Apa saja target hafalan Al-Qur’an dan pembiasaan ibadah siswa?',
+    jawaban:
+      'Setiap siswa kelas I–VI dibimbing secara bertahap menuntaskan hafalan Juz 30 (dan surat pilihan Juz 29 bagi kelas unggulan tahfidz) dengan murojaah pagi setiap hari sebelum KBM, ditambah pembiasaan sholat Dhuha, sholat Dhuhur berjamaah, dan hafalan doa harian.',
+  },
+  {
+    id: 'faq-3',
+    nomor: '03',
+    pertanyaan: 'Bagaimana orang tua memantau absensi dan nilai ananda melalui portal digital?',
+    jawaban:
+      'Wali murid dapat masuk melalui tombol "Masuk Syafi’iyahCBT" atau portal akun orang tua menggunakan NISN siswa untuk melihat kehadiran harian, catatan setoran tahfidz, jadwal pelajaran, serta ringkasan nilai rapor semester.',
+  },
+  {
+    id: 'faq-4',
+    nomor: '04',
+    pertanyaan: 'Saya lupa kata sandi akun portal wali murid atau siswa, bagaimana solusinya?',
+    jawaban:
+      'Silakan menghubungi wali kelas masing-masing atau admin Tata Usaha Madrasah melalui tombol Chat WhatsApp Resmi agar dilakukan verifikasi data dan pengaturan ulang kata sandi dengan cepat.',
+  },
+  {
+    id: 'faq-5',
+    nomor: '05',
+    pertanyaan: 'Apakah tersedia jalur beasiswa prestasi atau keringanan biaya pendidikan?',
+    jawaban:
+      'Ya, madrasah menyediakan jalur afirmasi dan beasiswa bagi siswa yatim/dhuafa serta potongan biaya bagi calon siswa berprestasi tahfidz maupun akademik sesuai ketentuan panitia SPMB.',
+  },
+];
+
+export const INITIAL_INFO_LAINNYA_CONFIG: InfoLainnyaConfig = {
+  heroBadge: 'Informasi lainnya',
+  heroJudul: 'Informasi lainnya & Berkas Madrasah',
+  heroDeskripsi:
+    'Akses gratis brosur SPMB, kalender pendidikan Kemenag, panduan Kurikulum Merdeka MI, dan buku tata tertib santri madrasah.',
+  dokumenJudul: 'Berkas & Dokumen Resmi Madrasah',
+  dokumenDeskripsi:
+    'Silabus kurikulum, tata tertib, kalender akademik, dan formulir pendaftaran resmi yang dapat diunduh bebas.',
+  kategoriLabels: {
+    'Semua Kategori': 'Semua Kategori',
+    Kurikulum: 'Kurikulum',
+    'Tata Tertib': 'Tata Tertib',
+    Formulir: 'Formulir',
+    Brosur: 'Brosur',
+    'Kalender Akademik': 'Kalender Akademik',
+  },
+};

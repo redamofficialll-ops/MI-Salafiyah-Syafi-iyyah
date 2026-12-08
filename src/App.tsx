@@ -7,16 +7,10 @@ import React from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { SidebarNavigation } from './components/SidebarNavigation';
 import { SimmProvider, useSimm } from './context/SimmContext';
-import { GuruMapelPortal } from './portals/GuruMapelPortal';
-import { GuruPiketPortal } from './portals/GuruPiketPortal';
-import { KepalaSekolahPortal } from './portals/KepalaSekolahPortal';
-import { OrangTuaPortal } from './portals/OrangTuaPortal';
 import { PpdbPortal } from './portals/PpdbPortal';
 import { LoginPortal } from './portals/LoginPortal';
 import { PublicWebsitePortal } from './portals/PublicWebsitePortal';
-import { SiswaPortal } from './portals/SiswaPortal';
 import { TataUsahaPortal } from './portals/TataUsahaPortal';
-import { WaliKelasPortal } from './portals/WaliKelasPortal';
 
 class AppErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -66,28 +60,14 @@ const SimmWorkspace: React.FC = () => {
   const renderActivePortal = () => {
     if (activeRole === 'publik') return <PublicWebsitePortal />;
     if (activeRole === 'login') return <LoginPortal />;
-    if (activeRole === 'ppdb') return <PpdbPortal />;
-
-    if (!currentUser) {
-      return <LoginPortal />;
+    if (activeRole === 'spmb') return <PpdbPortal />;
+    if (activeRole === 'tata_usaha') {
+      if (!currentUser) {
+        return <LoginPortal />;
+      }
+      return <TataUsahaPortal />;
     }
-
-    switch (activeRole) {
-      case 'kepala_sekolah':
-        return <KepalaSekolahPortal />;
-      case 'tata_usaha':
-        return <TataUsahaPortal />;
-      case 'guru_piket':
-        return <GuruPiketPortal />;
-      case 'wali_kelas':
-        return <WaliKelasPortal />;
-      case 'guru_mapel':
-        return <GuruMapelPortal />;
-      case 'orang_tua':
-        return <OrangTuaPortal />;
-      case 'siswa':
-        return <SiswaPortal />;
-    }
+    return <PublicWebsitePortal />;
   };
 
   return (

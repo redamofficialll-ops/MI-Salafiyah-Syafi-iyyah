@@ -1,20 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
-  Download,
   Edit3,
   FileText,
   Plus,
   Save,
-  Search,
   Trash2,
   Upload,
-  UserPlus,
   X,
 } from 'lucide-react';
 import { CmsUpdateCenter } from '../components/CmsUpdateCenter';
 import { PpdbIntegrationsPanel } from '../components/PpdbIntegrationsPanel';
+import { ImageWithFallback } from '../components/ui/ImageWithFallback';
 import { getToneForPpdb, StatusBadge } from '../components/ui/StatusBadge';
 import { TODAY_ISO } from '../data/seedData';
 import { useSimm } from '../context/SimmContext';
@@ -23,12 +21,8 @@ import {
   HariSekolah,
   PpdbPendaftar,
   PpdbStatus,
-  ProfileGtk,
-  Siswa,
 } from '../types/simm';
-import { downloadCsvFile, formatRupiah, formatTanggalId } from '../utils/helpers';
-
-type TuTab = 'cms' | 'ppdb' | 'induk' | 'jadwal' | 'kas_berita';
+import { formatRupiah, formatTanggalId } from '../utils/helpers';
 
 const HARI_LIST: HariSekolah[] = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const JAM_WAKTU_MAP: Record<number, string> = {
@@ -38,24 +32,57 @@ const JAM_WAKTU_MAP: Record<number, string> = {
   4: '11:05 - 12:15',
 };
 
+const readCompressedImageDataUrl = (file: File, onLoad: (url: string) => void) => {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const rawResult = reader.result;
+    if (typeof rawResult !== 'string') return;
+    if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') {
+      onLoad(rawResult);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 1280;
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width >= height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        onLoad(rawResult);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      const outputType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+      const compressed = canvas.toDataURL(outputType, 0.82);
+      onLoad(compressed.length < rawResult.length ? compressed : rawResult);
+    };
+    img.onerror = () => onLoad(rawResult);
+    img.src = rawResult;
+  };
+  reader.readAsDataURL(file);
+};
+
 export const TataUsahaPortal: React.FC = () => {
   const {
     ppdbPendaftar,
     ppdbGelombang,
     updateStatusPpdb,
     terimaDanMasukKelas1,
-    siswa,
     kelas,
     profiles,
     mapel,
     jadwal,
-    tambahSiswa,
-    editSiswa,
-    hapusSiswa,
-    tambahGtk,
-    editGtk,
-    hapusGtk,
-    updateKehadiranGtk,
     cekBentrokJadwal,
     tambahJadwal,
     hapusJadwal,
@@ -67,9 +94,26 @@ export const TataUsahaPortal: React.FC = () => {
     togglePublikasiBerita,
     hapusBerita,
     showToast,
+    adminMenu,
+    setAdminMenu,
   } = useSimm();
 
-  const [tab, setTab] = useState<TuTab>('cms');
+  const isCmsMenu = [
+    'profil',
+    'guru',
+    'berita',
+    'agenda',
+    'prestasi',
+    'galeri',
+    'fasilitas',
+    'karya',
+    'program',
+    'faq',
+    'spmb',
+    'unduhan',
+    'akun',
+  ].includes(adminMenu);
+
   const [selectedBerkas, setSelectedBerkas] = useState<PpdbPendaftar | null>(null);
   const [verifStatus, setVerifStatus] = useState<PpdbStatus>('Menunggu Verifikasi');
   const [verifNilai, setVerifNilai] = useState<string>('');
@@ -83,31 +127,6 @@ export const TataUsahaPortal: React.FC = () => {
     setVerifCatatan(p.catatan_verifikator ?? '');
   };
 
-  // Data Induk state
-  const [filterKelasSiswa, setFilterKelasSiswa] = useState<string>('Semua');
-  const [cariSiswa, setCariSiswa] = useState<string>('');
-  const [showFormSiswa, setShowFormSiswa] = useState(false);
-  const [newSiswaNama, setNewSiswaNama] = useState('');
-  const [newSiswaNis, setNewSiswaNis] = useState('');
-  const [newSiswaNisn, setNewSiswaNisn] = useState('');
-  const [newSiswaJk, setNewSiswaJk] = useState<'L' | 'P'>('L');
-  const [newSiswaKelas, setNewSiswaKelas] = useState('k-1a');
-  const [newSiswaAyah, setNewSiswaAyah] = useState('');
-  const [newSiswaHp, setNewSiswaHp] = useState('');
-  const [editingSiswa, setEditingSiswa] = useState<Siswa | null>(null);
-  const [confirmDeleteSiswa, setConfirmDeleteSiswa] = useState<Siswa | null>(null);
-
-  const [cariGtk, setCariGtk] = useState<string>('');
-  const [showFormGtk, setShowFormGtk] = useState(false);
-  const [newGtkNama, setNewGtkNama] = useState('');
-  const [newGtkNip, setNewGtkNip] = useState('');
-  const [newGtkPeran, setNewGtkPeran] = useState<ProfileGtk['peran']>('Guru Mapel');
-  const [newGtkJabatan, setNewGtkJabatan] = useState('');
-  const [newGtkHp, setNewGtkHp] = useState('');
-  const [newGtkEmail, setNewGtkEmail] = useState('');
-  const [editingGtk, setEditingGtk] = useState<ProfileGtk | null>(null);
-  const [confirmDeleteGtk, setConfirmDeleteGtk] = useState<ProfileGtk | null>(null);
-
   // Jadwal state
   const [jadwalKelasId, setJadwalKelasId] = useState<string>('k-4a');
   const [jHari, setJHari] = useState<HariSekolah>('Senin');
@@ -116,75 +135,47 @@ export const TataUsahaPortal: React.FC = () => {
   const [jGuruId, setJGuruId] = useState<string>('gtk-6');
   const [jadwalAlert, setJadwalAlert] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (kelas.length > 0 && !kelas.some((k) => k.id === jadwalKelasId)) {
+      setJadwalKelasId(kelas[0].id);
+    }
+  }, [kelas, jadwalKelasId]);
+
+  useEffect(() => {
+    if (mapel.length > 0 && !mapel.some((m) => m.id === jMapelId)) {
+      setJMapelId(mapel[0].id);
+    }
+  }, [mapel, jMapelId]);
+
+  useEffect(() => {
+    if (profiles.length > 0 && !profiles.some((g) => g.id === jGuruId)) {
+      setJGuruId(profiles[0].id);
+    } else if (profiles.length === 0 && jGuruId !== '') {
+      setJGuruId('');
+    }
+  }, [profiles, jGuruId]);
+
   // Kas & Berita state
+  const [showTambahKasModal, setShowTambahKasModal] = useState(false);
   const [kasUraian, setKasUraian] = useState('');
   const [kasKategori, setKasKategori] = useState<'Pemasukan' | 'Pengeluaran'>('Pemasukan');
   const [kasNominal, setKasNominal] = useState('');
   const [beritaJudul, setBeritaJudul] = useState('');
   const [beritaKategori, setBeritaKategori] = useState<
-    'Pengumuman' | 'Prestasi' | 'Kegiatan' | 'PPDB'
+    'Pengumuman' | 'Prestasi' | 'Kegiatan' | 'SPMB'
   >('Pengumuman');
   const [beritaRingkasan, setBeritaRingkasan] = useState('');
   const [beritaIsi, setBeritaIsi] = useState('');
   const [editingBerita, setEditingBerita] = useState<BeritaSekolah | null>(null);
 
-  const filteredSiswa = siswa.filter((s) => {
-    const matchKelas = filterKelasSiswa === 'Semua' || s.kelas_id === filterKelasSiswa;
-    const matchQuery =
-      s.nama_lengkap.toLowerCase().includes(cariSiswa.toLowerCase()) ||
-      s.nis.includes(cariSiswa) ||
-      s.nisn.includes(cariSiswa);
-    return matchKelas && matchQuery;
-  });
-
-  const filteredGtk = profiles.filter((g) => {
-    const q = cariGtk.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      g.nama.toLowerCase().includes(q) ||
-      g.nip_nuptk.toLowerCase().includes(q) ||
-      g.jabatan.toLowerCase().includes(q) ||
-      g.peran.toLowerCase().includes(q)
-    );
-  });
-
-  const handleUnduhEmis = () => {
-    const headers = [
-      'NIS',
-      'NISN',
-      'Nama Lengkap',
-      'L/P',
-      'Tempat Lahir',
-      'Tanggal Lahir',
-      'Kelas',
-      'Nama Ayah',
-      'Nama Ibu',
-      'No HP Orang Tua',
-      'Alamat',
-      'Status Aktif',
-    ];
-    const rows = siswa.map((s) => [
-      s.nis,
-      s.nisn,
-      s.nama_lengkap,
-      s.jenis_kelamin,
-      s.tempat_lahir,
-      s.tanggal_lahir,
-      kelas.find((k) => k.id === s.kelas_id)?.nama_kelas ?? '-',
-      s.nama_ayah,
-      s.nama_ibu,
-      s.no_hp_ortu,
-      s.alamat,
-      s.status_aktif,
-    ]);
-    downloadCsvFile(`EMIS_Siswa_MI_AlFalah_${TODAY_ISO}.csv`, headers, rows);
-    showToast('Berkas Data Induk format EMIS (.CSV) berhasil diunduh.');
-  };
-
-  const liveConflict = cekBentrokJadwal(jHari, jJam, jGuruId);
+  const liveConflict = jGuruId ? cekBentrokJadwal(jHari, jJam, jGuruId) : undefined;
 
   const handleTambahJadwal = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!jadwalKelasId || !jMapelId || !jGuruId) {
+      setJadwalAlert('Pastikan data kelas, mata pelajaran, dan guru pengampu tersedia.');
+      return;
+    }
     const res = tambahJadwal({
       kelas_id: jadwalKelasId,
       hari: jHari,
@@ -200,93 +191,6 @@ export const TataUsahaPortal: React.FC = () => {
     }
   };
 
-  const handleTambahSiswa = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newSiswaNama.trim() || !newSiswaNis.trim()) return;
-    tambahSiswa({
-      nis: newSiswaNis.trim(),
-      nisn: newSiswaNisn.trim() || '-',
-      nama_lengkap: newSiswaNama.trim(),
-      jenis_kelamin: newSiswaJk,
-      tempat_lahir: 'Sleman',
-      tanggal_lahir: '2018-01-15',
-      kelas_id: newSiswaKelas,
-      nama_ayah: newSiswaAyah.trim() || '-',
-      nama_ibu: '-',
-      no_hp_ortu: newSiswaHp.trim() || '-',
-      alamat: 'Sleman, D.I. Yogyakarta',
-      status_aktif: 'Aktif',
-    });
-    setNewSiswaNama('');
-    setNewSiswaNis('');
-    setNewSiswaNisn('');
-    setNewSiswaAyah('');
-    setNewSiswaHp('');
-    setShowFormSiswa(false);
-  };
-
-  const handleTambahGtk = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newGtkNama.trim()) return;
-    tambahGtk({
-      nama: newGtkNama.trim(),
-      nip_nuptk: newGtkNip.trim() || '-',
-      peran: newGtkPeran,
-      jabatan: newGtkJabatan.trim() || 'Guru Mata Pelajaran',
-      no_hp: newGtkHp.trim() || '-',
-      email: newGtkEmail.trim() || '-',
-      status_kehadiran_hari_ini: 'Hadir',
-    });
-    setNewGtkNama('');
-    setNewGtkNip('');
-    setNewGtkPeran('Guru Mapel');
-    setNewGtkJabatan('');
-    setNewGtkHp('');
-    setNewGtkEmail('');
-    setShowFormGtk(false);
-  };
-
-  const handleSimpanEditSiswa = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingSiswa) return;
-    if (!editingSiswa.nama_lengkap.trim() || !editingSiswa.nis.trim()) {
-      showToast('Nama lengkap dan NIS siswa wajib diisi.');
-      return;
-    }
-    const { id, ...patch } = editingSiswa;
-    editSiswa(id, {
-      ...patch,
-      nama_lengkap: patch.nama_lengkap.trim(),
-      nis: patch.nis.trim(),
-      nisn: patch.nisn.trim() || '-',
-      nama_ayah: patch.nama_ayah.trim() || '-',
-      nama_ibu: patch.nama_ibu.trim() || '-',
-      no_hp_ortu: patch.no_hp_ortu.trim() || '-',
-      tempat_lahir: patch.tempat_lahir.trim() || '-',
-      alamat: patch.alamat.trim() || '-',
-    });
-    setEditingSiswa(null);
-  };
-
-  const handleSimpanEditGtk = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingGtk) return;
-    if (!editingGtk.nama.trim()) {
-      showToast('Nama lengkap GTK wajib diisi.');
-      return;
-    }
-    const { id, ...patch } = editingGtk;
-    editGtk(id, {
-      ...patch,
-      nama: patch.nama.trim(),
-      nip_nuptk: patch.nip_nuptk.trim() || '-',
-      jabatan: patch.jabatan.trim() || '-',
-      no_hp: patch.no_hp.trim() || '-',
-      email: patch.email.trim() || '-',
-    });
-    setEditingGtk(null);
-  };
-
   const handleTambahKas = (e: React.FormEvent) => {
     e.preventDefault();
     const nom = Number(kasNominal);
@@ -300,6 +204,7 @@ export const TataUsahaPortal: React.FC = () => {
     });
     setKasUraian('');
     setKasNominal('');
+    setShowTambahKasModal(false);
   };
 
   const handleTambahBerita = (e: React.FormEvent) => {
@@ -325,59 +230,26 @@ export const TataUsahaPortal: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs font-semibold text-sky-700">
-            Pusat Administrasi · Operator & Tata Usaha
+            Pusat Administrasi · Operator &amp; Website Sekolah
           </p>
           <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">
-            Tata Usaha, Verifikasi PPDB & Data Induk EMIS
+            Panel Administrator Website &amp; Verifikasi SPMB
           </h1>
         </div>
-
-        <button
-          type="button"
-          onClick={handleUnduhEmis}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer"
-        >
-          <Download className="w-4 h-4" />
-          <span>Unduh Data Format EMIS (.CSV)</span>
-        </button>
       </div>
 
-      {/* Tab Navigasi Internal TU */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-[#E2E8F0] pb-3">
-        {[
-          { id: 'cms' as TuTab, label: 'Update Konten Aplikasi & Website' },
-          { id: 'ppdb' as TuTab, label: 'Verifikasi PPDB' },
-          { id: 'induk' as TuTab, label: 'Data Induk Siswa & GTK' },
-          { id: 'jadwal' as TuTab, label: 'Jadwal Pelajaran' },
-          { id: 'kas_berita' as TuTab, label: 'Kas Administrasi & Berita Website' },
-        ].map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id)}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-              tab === item.id
-                ? 'bg-[#0EA5E9] text-white'
-                : 'bg-white border border-[#E2E8F0] text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      {/* 1. KONTEN WEBSITE (CMS) */}
+      {isCmsMenu && <CmsUpdateCenter activeSection={adminMenu as any} />}
 
-      {/* TAB 0: PUSAT UPDATE SELURUH APLIKASI & WEBSITE */}
-      {tab === 'cms' && <CmsUpdateCenter />}
-
-      {/* TAB 1: VERIFIKASI PPDB */}
-      {tab === 'ppdb' && (
+      {/* 2. VERIFIKASI SPMB */}
+      {adminMenu === 'verif_ppdb' && (
         <div className="space-y-6">
-          {/* Ringkasan Banner & Status Gelombang PPDB */}
+          {/* Ringkasan Banner & Status Gelombang SPMB */}
           <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-5">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
                 <h2 className="text-base font-bold text-[#0F172A] flex items-center gap-2">
-                  <span>Banner & Poster Gelombang PPDB 2027/2028</span>
+                  <span>Banner & Poster Gelombang SPMB 2027/2028</span>
                 </h2>
                 <p className="text-xs text-slate-500">
                   Foto banner resmi, kuota kursi, dan status operasional pendaftaran per gelombang.
@@ -385,7 +257,7 @@ export const TataUsahaPortal: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => setTab('cms')}
+                onClick={() => setAdminMenu('spmb')}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-semibold cursor-pointer transition-colors"
               >
                 <span>Kelola / Ganti Foto di CMS</span>
@@ -410,7 +282,7 @@ export const TataUsahaPortal: React.FC = () => {
                     className="border border-[#E2E8F0] rounded-xl overflow-hidden bg-slate-50/50 flex flex-col justify-between hover:border-sky-300 transition-all shadow-2xs"
                   >
                     <div className="relative aspect-[16/9] w-full bg-[#0D2A47] overflow-hidden">
-                      <img
+                      <ImageWithFallback
                         src={fallbackImg}
                         alt={g.nama}
                         className="w-full h-full object-cover"
@@ -447,7 +319,11 @@ export const TataUsahaPortal: React.FC = () => {
                             g.status === 'Dibuka' ? 'bg-sky-600' : 'bg-slate-400'
                           }`}
                           style={{
-                            width: `${Math.min(100, (terpakai / g.kuota_total) * 100)}%`,
+                            width: `${
+                              g.kuota_total > 0
+                                ? Math.min(100, (terpakai / g.kuota_total) * 100)
+                                : 0
+                            }%`,
                           }}
                         />
                       </div>
@@ -461,13 +337,13 @@ export const TataUsahaPortal: React.FC = () => {
             </div>
           </div>
 
-          {/* Integrasi Khusus PPDB: Supabase & Google Spreadsheet */}
+          {/* Integrasi Khusus SPMB: Supabase & Google Spreadsheet */}
           <PpdbIntegrationsPanel />
 
           <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm overflow-hidden">
             <div className="p-5 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold text-[#0F172A]">Daftar Calon Siswa PPDB</h2>
+                <h2 className="text-lg font-bold text-[#0F172A]">Daftar Calon Siswa SPMB</h2>
                 <p className="text-sm text-slate-500">
                   Tinjau berkas pendaftar, ubah status seleksi, atau masukkan ke Kelas 1 secara otomatis.
                 </p>
@@ -521,9 +397,10 @@ export const TataUsahaPortal: React.FC = () => {
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-2.5">
                             {gel && (
-                              <img
+                              <ImageWithFallback
                                 src={gelThumb}
                                 alt={gel.nama}
+                                compact
                                 className="w-8 h-8 rounded-md object-cover border border-slate-200 shrink-0"
                               />
                             )}
@@ -592,731 +469,230 @@ export const TataUsahaPortal: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 2: DATA INDUK SISWA & GTK */}
-      {tab === 'induk' && (
-        <div className="space-y-6">
-          <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6">
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
-              <div>
-                <h2 className="text-lg font-bold text-[#0F172A]">
-                  Daftar Siswa Aktif ({siswa.length} Siswa)
-                </h2>
-                <p className="text-sm text-slate-500">
-                  Siswa yang diterima melalui PPDB otomatis masuk ke daftar ini.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowFormSiswa((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer"
-              >
-                <UserPlus className="w-4 h-4" />
-                <span>Tambah Siswa Baru</span>
-              </button>
-            </div>
 
-            {showFormSiswa && (
-              <form
-                onSubmit={handleTambahSiswa}
-                className="mb-6 p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-3 gap-3"
-              >
-                <input
-                  type="text"
-                  value={newSiswaNama}
-                  onChange={(e) => setNewSiswaNama(e.target.value)}
-                  placeholder="Nama Lengkap Siswa *"
-                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                />
-                <input
-                  type="text"
-                  value={newSiswaNis}
-                  onChange={(e) => setNewSiswaNis(e.target.value)}
-                  placeholder="NIS *"
-                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-mono-num"
-                />
-                <input
-                  type="text"
-                  value={newSiswaNisn}
-                  onChange={(e) => setNewSiswaNisn(e.target.value)}
-                  placeholder="NISN"
-                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-mono-num"
-                />
-                <select
-                  value={newSiswaKelas}
-                  onChange={(e) => setNewSiswaKelas(e.target.value)}
-                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                >
-                  {kelas.map((k) => (
-                    <option key={k.id} value={k.id}>
-                      Kelas {k.nama_kelas}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={newSiswaJk}
-                  onChange={(e) => setNewSiswaJk(e.target.value as 'L' | 'P')}
-                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                >
-                  <option value="L">Laki-laki</option>
-                  <option value="P">Perempuan</option>
-                </select>
-                <input
-                  type="text"
-                  value={newSiswaAyah}
-                  onChange={(e) => setNewSiswaAyah(e.target.value)}
-                  placeholder="Nama Orang Tua"
-                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                />
-                <input
-                  type="text"
-                  value={newSiswaHp}
-                  onChange={(e) => setNewSiswaHp(e.target.value)}
-                  placeholder="Nomor HP Orang Tua"
-                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                />
-                <div className="sm:col-span-2 flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowFormSiswa(false)}
-                    className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium cursor-pointer"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold cursor-pointer"
-                  >
-                    Simpan Siswa
-                  </button>
-                </div>
-              </form>
-            )}
 
-            <div className="flex flex-wrap items-center gap-3 mb-4">
-              <div className="relative flex-1 min-w-[220px]">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={cariSiswa}
-                  onChange={(e) => setCariSiswa(e.target.value)}
-                  placeholder="Cari nama, NIS, atau NISN..."
-                  className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                />
-              </div>
-              <select
-                value={filterKelasSiswa}
-                onChange={(e) => setFilterKelasSiswa(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium"
-              >
-                <option value="Semua">Semua Kelas (1A–6B)</option>
-                {kelas.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    Kelas {k.nama_kelas}
-                  </option>
-                ))}
-              </select>
-            </div>
+      {/* TAB 4: KAS ADMINISTRASI (PEMASUKAN & PENGELUARAN TERPISAH) */}
+      {adminMenu === 'kas' && (() => {
+        const pemasukanList = kas.filter((k) => k.kategori === 'Pemasukan');
+        const pengeluaranList = kas.filter((k) => k.kategori === 'Pengeluaran');
+        const totalPemasukan = pemasukanList.reduce((acc, item) => acc + item.nominal, 0);
+        const totalPengeluaran = pengeluaranList.reduce((acc, item) => acc + item.nominal, 0);
+        const saldoKas = totalPemasukan - totalPengeluaran;
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-[#E2E8F0] text-xs text-slate-600">
-                    <th className="py-2.5 px-3 font-semibold">NIS / NISN</th>
-                    <th className="py-2.5 px-3 font-semibold">Nama Lengkap</th>
-                    <th className="py-2.5 px-3 font-semibold">L/P</th>
-                    <th className="py-2.5 px-3 font-semibold">Kelas</th>
-                    <th className="py-2.5 px-3 font-semibold">Orang Tua</th>
-                    <th className="py-2.5 px-3 font-semibold">Status</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Tindakan</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredSiswa.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="py-8 text-center text-sm text-slate-500">
-                        Tidak ada data siswa yang sesuai dengan filter atau pencarian.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredSiswa.map((s) => (
-                      <tr key={s.id} className="hover:bg-slate-50">
-                        <td className="py-2.5 px-3 font-mono-num text-xs whitespace-nowrap">
-                          {s.nis} / {s.nisn}
-                        </td>
-                        <td className="py-2.5 px-3 font-semibold text-[#0F172A]">
-                          {s.nama_lengkap}
-                        </td>
-                        <td className="py-2.5 px-3">{s.jenis_kelamin}</td>
-                        <td className="py-2.5 px-3 font-semibold whitespace-nowrap">
-                          {kelas.find((k) => k.id === s.kelas_id)?.nama_kelas ?? '-'}
-                        </td>
-                        <td className="py-2.5 px-3 text-slate-600">
-                          {s.nama_ayah} ({s.no_hp_ortu})
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <StatusBadge
-                            label={s.status_aktif}
-                            tone={
-                              s.status_aktif === 'Aktif'
-                                ? 'sky'
-                                : s.status_aktif === 'Lulus'
-                                ? 'navy'
-                                : 'amber'
-                            }
-                          />
-                        </td>
-                        <td className="py-2.5 px-3 text-right">
-                          <div className="inline-flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setEditingSiswa({ ...s })}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition-colors"
-                              title={`Edit data ${s.nama_lengkap}`}
-                            >
-                              <Edit3 className="w-3.5 h-3.5 text-sky-600" />
-                              <span>Edit</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteSiswa(s)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-xs font-semibold text-rose-700 cursor-pointer transition-colors"
-                              title={`Hapus data ${s.nama_lengkap}`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Hapus</span>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Data GTK */}
-          <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6">
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-              <div>
-                <h2 className="text-lg font-bold text-[#0F172A]">
-                  Guru & Tenaga Kependidikan ({profiles.length} GTK)
-                </h2>
-                <p className="text-sm text-slate-500">
-                  Kelola profil guru, NIP/NUPTK, jabatan, dan status kehadiran harian.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowFormGtk((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Tambah GTK</span>
-              </button>
-            </div>
-
-            {showFormGtk && (
-              <form
-                onSubmit={handleTambahGtk}
-                className="mb-4 p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-3 gap-3"
-              >
-                <input
-                  type="text"
-                  value={newGtkNama}
-                  onChange={(e) => setNewGtkNama(e.target.value)}
-                  placeholder="Nama Lengkap & Gelar *"
-                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                />
-                <input
-                  type="text"
-                  value={newGtkNip}
-                  onChange={(e) => setNewGtkNip(e.target.value)}
-                  placeholder="NIP / NUPTK"
-                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-mono-num"
-                />
-                <select
-                  value={newGtkPeran}
-                  onChange={(e) => setNewGtkPeran(e.target.value as ProfileGtk['peran'])}
-                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                >
-                  <option value="Kepala Madrasah">Kepala Madrasah</option>
-                  <option value="Tata Usaha">Tata Usaha</option>
-                  <option value="Guru Kelas">Guru Kelas</option>
-                  <option value="Guru Mapel">Guru Mapel</option>
-                  <option value="Guru Piket">Guru Piket</option>
-                </select>
-                <input
-                  type="text"
-                  value={newGtkJabatan}
-                  onChange={(e) => setNewGtkJabatan(e.target.value)}
-                  placeholder="Jabatan (misal: Wali Kelas 3A)"
-                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                />
-                <input
-                  type="text"
-                  value={newGtkHp}
-                  onChange={(e) => setNewGtkHp(e.target.value)}
-                  placeholder="No. HP / WhatsApp"
-                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                />
-                <input
-                  type="email"
-                  value={newGtkEmail}
-                  onChange={(e) => setNewGtkEmail(e.target.value)}
-                  placeholder="Email Madrasah"
-                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                />
-                <div className="sm:col-span-3 flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowFormGtk(false)}
-                    className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium cursor-pointer"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold cursor-pointer"
-                  >
-                    Simpan GTK
-                  </button>
-                </div>
-              </form>
-            )}
-
-            <div className="mb-4">
-              <div className="relative max-w-md">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={cariGtk}
-                  onChange={(e) => setCariGtk(e.target.value)}
-                  placeholder="Cari nama GTK, NIP/NUPTK, atau jabatan..."
-                  className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                />
-              </div>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-[#E2E8F0] text-xs text-slate-600">
-                    <th className="py-2.5 px-3 font-semibold">Nama GTK</th>
-                    <th className="py-2.5 px-3 font-semibold">NIP / NUPTK</th>
-                    <th className="py-2.5 px-3 font-semibold">Peran & Jabatan</th>
-                    <th className="py-2.5 px-3 font-semibold">Kontak</th>
-                    <th className="py-2.5 px-3 font-semibold">Kehadiran Hari Ini</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Tindakan</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredGtk.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="py-8 text-center text-sm text-slate-500">
-                        Tidak ada data GTK yang sesuai dengan pencarian.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredGtk.map((g) => (
-                      <tr key={g.id} className="hover:bg-slate-50">
-                        <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{g.nama}</td>
-                        <td className="py-2.5 px-3 font-mono-num text-xs text-slate-600 whitespace-nowrap">
-                          {g.nip_nuptk}
-                        </td>
-                        <td className="py-2.5 px-3 text-slate-700">
-                          <p className="font-medium text-[#0F172A]">{g.jabatan}</p>
-                          <p className="text-xs text-slate-500">{g.peran}</p>
-                        </td>
-                        <td className="py-2.5 px-3 text-xs text-slate-600">
-                          <p className="font-mono-num">{g.no_hp}</p>
-                          <p className="text-slate-500">{g.email}</p>
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <select
-                            value={g.status_kehadiran_hari_ini}
-                            onChange={(e) =>
-                              updateKehadiranGtk(
-                                g.id,
-                                e.target.value as 'Hadir' | 'Izin' | 'Dinas Luar'
-                              )
-                            }
-                            className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold"
-                          >
-                            <option value="Hadir">Hadir</option>
-                            <option value="Izin">Izin</option>
-                            <option value="Dinas Luar">Dinas Luar</option>
-                          </select>
-                        </td>
-                        <td className="py-2.5 px-3 text-right">
-                          <div className="inline-flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setEditingGtk({ ...g })}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition-colors"
-                              title={`Edit data ${g.nama}`}
-                            >
-                              <Edit3 className="w-3.5 h-3.5 text-sky-600" />
-                              <span>Edit</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteGtk(g)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-xs font-semibold text-rose-700 cursor-pointer transition-colors"
-                              title={`Hapus data ${g.nama}`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Hapus</span>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 3: JADWAL PELAJARAN DENGAN DETEKSI BENTROK OTOMATIS */}
-      {tab === 'jadwal' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5 bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6">
-            <h2 className="text-lg font-bold text-[#0F172A] mb-1">
-              Tambah Jadwal Pelajaran
-            </h2>
-            <p className="text-sm text-slate-500 mb-4">
-              Sistem otomatis mendeteksi apabila guru sudah memiliki jam mengajar di kelas lain.
-            </p>
-
-            {liveConflict && (
-              <div className="mb-4 p-3.5 rounded-lg bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-sm text-amber-900">
-                <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+        return (
+          <div className="max-w-5xl mx-auto space-y-6">
+            {/* Header & KPI Summary Cards */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <p className="font-semibold">Peringatan Bentrok Jam Guru</p>
-                  <p className="text-xs mt-0.5">
-                    Guru terpilih sudah mengajar di Kelas{' '}
-                    <strong>
-                      {kelas.find((k) => k.id === liveConflict.kelas_id)?.nama_kelas}
-                    </strong>{' '}
-                    pada hari {liveConflict.hari} Jam ke-{liveConflict.jam_ke}.
+                  <h2 className="text-xl sm:text-2xl font-black text-[#0F172A]">Kas &amp; Keuangan Sekolah</h2>
+                  <p className="text-sm text-slate-500 mt-1">
+                    Pencatatan kas administrasi madrasah dengan pemisahan laporan pemasukan dan pengeluaran secara transparan.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowTambahKasModal(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-bold shadow-sm cursor-pointer transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Tambah Transaksi Baru</span>
+                </button>
+              </div>
+
+              {/* KPI Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="p-4 rounded-xl bg-sky-50 border border-sky-200">
+                  <p className="text-xs font-bold text-sky-800 uppercase tracking-wider">Total Pemasukan</p>
+                  <p className="text-xl sm:text-2xl font-black text-sky-950 tabular-nums mt-1">
+                    + {formatRupiah(totalPemasukan)}
+                  </p>
+                </div>
+                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200">
+                  <p className="text-xs font-bold text-rose-800 uppercase tracking-wider">Total Pengeluaran</p>
+                  <p className="text-xl sm:text-2xl font-black text-rose-950 tabular-nums mt-1">
+                    - {formatRupiah(totalPengeluaran)}
+                  </p>
+                </div>
+                <div className="p-4 rounded-xl bg-slate-900 text-white border border-slate-800">
+                  <p className="text-xs font-bold text-slate-300 uppercase tracking-wider">Saldo Akhir Kas</p>
+                  <p className="text-xl sm:text-2xl font-black text-emerald-400 tabular-nums mt-1">
+                    {formatRupiah(saldoKas)}
                   </p>
                 </div>
               </div>
-            )}
-
-            {jadwalAlert && (
-              <div className="mb-4 p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-800">
-                {jadwalAlert}
-              </div>
-            )}
-
-            <form onSubmit={handleTambahJadwal} className="space-y-4">
-              <div>
-                <label className="block text-sm font-semibold mb-1">Kelas</label>
-                <select
-                  value={jadwalKelasId}
-                  onChange={(e) => setJadwalKelasId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                >
-                  {kelas.map((k) => (
-                    <option key={k.id} value={k.id}>
-                      Kelas {k.nama_kelas}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-semibold mb-1">Hari</label>
-                  <select
-                    value={jHari}
-                    onChange={(e) => setJHari(e.target.value as HariSekolah)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                  >
-                    {HARI_LIST.map((h) => (
-                      <option key={h} value={h}>
-                        {h}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold mb-1">Jam Ke-</label>
-                  <select
-                    value={jJam}
-                    onChange={(e) => setJJam(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                  >
-                    {[1, 2, 3, 4].map((num) => (
-                      <option key={num} value={num}>
-                        Jam ke-{num} ({JAM_WAKTU_MAP[num]})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold mb-1">Mata Pelajaran</label>
-                <select
-                  value={jMapelId}
-                  onChange={(e) => setJMapelId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                >
-                  {mapel.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.nama_mapel}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold mb-1">Guru Pengampu</label>
-                <select
-                  value={jGuruId}
-                  onChange={(e) => setJGuruId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                >
-                  {profiles.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.nama}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer"
-              >
-                Simpan Jadwal Pelajaran
-              </button>
-            </form>
-          </div>
-
-          <div className="lg:col-span-7 bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6">
-            <div className="flex items-center justify-between gap-4 mb-4">
-              <h2 className="text-lg font-bold text-[#0F172A]">
-                Jadwal Kelas {kelas.find((k) => k.id === jadwalKelasId)?.nama_kelas}
-              </h2>
             </div>
 
-            <div className="space-y-3">
-              {jadwal.filter((j) => j.kelas_id === jadwalKelasId).length === 0 ? (
-                <p className="text-sm text-slate-500 py-6 text-center">
-                  Belum ada jadwal yang ditambahkan untuk kelas ini.
-                </p>
-              ) : (
-                jadwal
-                  .filter((j) => j.kelas_id === jadwalKelasId)
-                  .map((j) => {
-                    const mp = mapel.find((m) => m.id === j.mapel_id);
-                    const gr = profiles.find((g) => g.id === j.guru_id);
-                    return (
-                      <div
-                        key={j.id}
-                        className="flex items-center justify-between gap-4 p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]"
-                      >
-                        <div>
-                          <p className="text-xs font-semibold text-sky-700 tabular-nums">
-                            {j.hari} · Jam ke-{j.jam_ke} ({j.waktu})
-                          </p>
-                          <p className="text-sm font-bold text-[#0F172A]">
-                            {mp?.nama_mapel ?? '-'}
-                          </p>
-                          <p className="text-xs text-slate-600">{gr?.nama ?? '-'}</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => hapusJadwal(j.id)}
-                          className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                          title="Hapus slot jadwal"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    );
-                  })
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 4: KAS & CMS BERITA WEBSITE */}
-      {tab === 'kas_berita' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Kas Administrasi */}
-          <div className="lg:col-span-5 bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6 space-y-4">
-            <h2 className="text-lg font-bold text-[#0F172A]">Catatan Kas Administrasi</h2>
-            <form onSubmit={handleTambahKas} className="space-y-3">
-              <input
-                type="text"
-                value={kasUraian}
-                onChange={(e) => setKasUraian(e.target.value)}
-                placeholder="Uraian transaksi..."
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <select
-                  value={kasKategori}
-                  onChange={(e) =>
-                    setKasKategori(e.target.value as 'Pemasukan' | 'Pengeluaran')
-                  }
-                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                >
-                  <option value="Pemasukan">Pemasukan</option>
-                  <option value="Pengeluaran">Pengeluaran</option>
-                </select>
-                <input
-                  type="number"
-                  value={kasNominal}
-                  onChange={(e) => setKasNominal(e.target.value)}
-                  placeholder="Nominal (Rp)"
-                  className="px-3 py-2 rounded-lg border border-slate-300 text-sm tabular-nums"
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold cursor-pointer"
-              >
-                Simpan Catatan Kas
-              </button>
-            </form>
-
-            <div className="divide-y divide-slate-100 pt-2">
-              {kas.map((k) => (
-                <div key={k.id} className="py-2.5 flex items-start justify-between gap-3 text-sm">
-                  <div>
-                    <p className="font-medium text-[#0F172A]">{k.uraian}</p>
-                    <p className="text-xs text-slate-500 tabular-nums">
-                      {formatTanggalId(k.tanggal)} · {k.penanggung_jawab}
-                    </p>
-                  </div>
-                  <span
-                    className={`font-semibold tabular-nums whitespace-nowrap ${
-                      k.kategori === 'Pemasukan' ? 'text-sky-700' : 'text-rose-700'
-                    }`}
-                  >
-                    {k.kategori === 'Pemasukan' ? '+' : '-'} {formatRupiah(k.nominal)}
+            {/* Dua Kolom / Bagian Terpisah: Pemasukan & Pengeluaran */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Kolom Pemasukan */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <h3 className="text-base font-black text-sky-900 flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-sky-500" />
+                    <span>Daftar Pemasukan</span>
+                  </h3>
+                  <span className="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 text-xs font-bold tabular-nums">
+                    {formatRupiah(totalPemasukan)}
                   </span>
                 </div>
-              ))}
+
+                <div className="divide-y divide-slate-100 max-h-[400px] overflow-y-auto">
+                  {pemasukanList.length === 0 ? (
+                    <p className="text-sm text-slate-400 py-6 text-center">Belum ada catatan pemasukan.</p>
+                  ) : (
+                    pemasukanList.map((k) => (
+                      <div key={k.id} className="py-3 flex items-start justify-between gap-3 text-sm">
+                        <div>
+                          <p className="font-bold text-[#0F172A]">{k.uraian}</p>
+                          <p className="text-xs text-slate-500 tabular-nums mt-0.5">
+                            {formatTanggalId(k.tanggal)} · {k.penanggung_jawab}
+                          </p>
+                        </div>
+                        <span className="font-bold text-sky-700 tabular-nums whitespace-nowrap">
+                          + {formatRupiah(k.nominal)}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Kolom Pengeluaran */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <h3 className="text-base font-black text-rose-900 flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-rose-500" />
+                    <span>Daftar Pengeluaran</span>
+                  </h3>
+                  <span className="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 text-xs font-bold tabular-nums">
+                    {formatRupiah(totalPengeluaran)}
+                  </span>
+                </div>
+
+                <div className="divide-y divide-slate-100 max-h-[400px] overflow-y-auto">
+                  {pengeluaranList.length === 0 ? (
+                    <p className="text-sm text-slate-400 py-6 text-center">Belum ada catatan pengeluaran.</p>
+                  ) : (
+                    pengeluaranList.map((k) => (
+                      <div key={k.id} className="py-3 flex items-start justify-between gap-3 text-sm">
+                        <div>
+                          <p className="font-bold text-[#0F172A]">{k.uraian}</p>
+                          <p className="text-xs text-slate-500 tabular-nums mt-0.5">
+                            {formatTanggalId(k.tanggal)} · {k.penanggung_jawab}
+                          </p>
+                        </div>
+                        <span className="font-bold text-rose-700 tabular-nums whitespace-nowrap">
+                          - {formatRupiah(k.nominal)}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
             </div>
           </div>
+        );
+      })()}
 
-          {/* CMS Berita Website */}
-          <div className="lg:col-span-7 bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6 space-y-4">
-            <div>
-              <h2 className="text-lg font-bold text-[#0F172A]">
-                Kelola Berita & Pengumuman Website Publik
-              </h2>
-              <p className="text-sm text-slate-500">
-                Berita yang diterbitkan otomatis muncul di halaman depan Website Resmi Madrasah.
-              </p>
+      {/* Modal Tambah Transaksi Kas */}
+      {showTambahKasModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowTambahKasModal(false);
+          }}
+        >
+          <form
+            onSubmit={handleTambahKas}
+            className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+              <div>
+                <h3 className="text-lg font-bold text-[#0F172A]">Tambah Transaksi Kas Baru</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Catat pemasukan atau pengeluaran administrasi sekolah ke buku kas.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTambahKasModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                aria-label="Tutup modal transaksi kas"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            <form
-              onSubmit={handleTambahBerita}
-              className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-3"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Uraian Transaksi *
+                </label>
                 <input
                   type="text"
-                  value={beritaJudul}
-                  onChange={(e) => setBeritaJudul(e.target.value)}
-                  placeholder="Judul pengumuman atau berita..."
-                  className="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+                  required
+                  value={kasUraian}
+                  onChange={(e) => setKasUraian(e.target.value)}
+                  placeholder="Contoh: Biaya Pendaftaran SPMB, Pembelian Buku..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
-                <select
-                  value={beritaKategori}
-                  onChange={(e) =>
-                    setBeritaKategori(
-                      e.target.value as 'Pengumuman' | 'Prestasi' | 'Kegiatan' | 'PPDB'
-                    )
-                  }
-                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                >
-                  <option value="Pengumuman">Pengumuman</option>
-                  <option value="Prestasi">Prestasi</option>
-                  <option value="Kegiatan">Kegiatan</option>
-                  <option value="PPDB">PPDB</option>
-                </select>
               </div>
-              <input
-                type="text"
-                value={beritaRingkasan}
-                onChange={(e) => setBeritaRingkasan(e.target.value)}
-                placeholder="Ringkasan singkat (1-2 kalimat)..."
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-              />
-              <textarea
-                rows={2}
-                value={beritaIsi}
-                onChange={(e) => setBeritaIsi(e.target.value)}
-                placeholder="Isi berita lengkap..."
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-              />
-              <div className="flex justify-end">
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer"
-                >
-                  Terbitkan ke Website Publik
-                </button>
-              </div>
-            </form>
 
-            <div className="divide-y divide-slate-100">
-              {berita.map((b) => (
-                <div key={b.id} className="py-3 flex items-center justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
-                      <span className="font-semibold text-sky-700">{b.kategori}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">{formatTanggalId(b.tanggal)}</span>
-                    </div>
-                    <p className="font-semibold text-sm text-[#0F172A]">{b.judul}</p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => togglePublikasiBerita(b.id)}
-                      className={`px-3 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
-                        b.dipublikasikan
-                          ? 'bg-sky-50 text-sky-800 border-sky-200'
-                          : 'bg-slate-100 text-slate-700 border-slate-200'
-                      }`}
-                    >
-                      {b.dipublikasikan ? 'Tayang' : 'Arsip'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingBerita({ ...b })}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 hover:text-sky-700 hover:border-sky-300 hover:bg-sky-50 text-xs font-semibold cursor-pointer transition-colors"
-                      title="Edit berita"
-                    >
-                      <Edit3 className="w-3.5 h-3.5 text-sky-600" />
-                      <span>Edit</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => hapusBerita(b.id)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
-                      title="Hapus berita"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Kategori Transaksi
+                  </label>
+                  <select
+                    value={kasKategori}
+                    onChange={(e) =>
+                      setKasKategori(e.target.value as 'Pemasukan' | 'Pengeluaran')
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 font-semibold"
+                  >
+                    <option value="Pemasukan">Pemasukan (+)</option>
+                    <option value="Pengeluaran">Pengeluaran (-)</option>
+                  </select>
                 </div>
-              ))}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Nominal (Rp) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    value={kasNominal}
+                    onChange={(e) => setKasNominal(e.target.value)}
+                    placeholder="Contoh: 250000"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500 font-semibold"
+                  />
+                </div>
+              </div>
             </div>
-          </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowTambahKasModal(false)}
+                className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white text-sm font-bold cursor-pointer shadow-xs"
+              >
+                <Save className="w-4 h-4" />
+                <span>Simpan Catatan Transaksi</span>
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
-      {/* Modal Tinjau & Verifikasi Berkas Pendaftar PPDB */}
+      {/* Modal Tinjau & Verifikasi Berkas Pendaftar SPMB */}
       {selectedBerkas && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
           <form
@@ -1418,7 +794,7 @@ export const TataUsahaPortal: React.FC = () => {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Catatan Verifikator / Panitia PPDB
+                  Catatan Verifikator / Panitia SPMB
                 </label>
                 <textarea
                   rows={2}
@@ -1447,436 +823,6 @@ export const TataUsahaPortal: React.FC = () => {
               </button>
             </div>
           </form>
-        </div>
-      )}
-
-      {/* Modal Edit Data Induk Siswa */}
-      {editingSiswa && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
-          <form
-            onSubmit={handleSimpanEditSiswa}
-            className="bg-white rounded-xl border border-slate-200 max-w-2xl w-full p-6 shadow-lg space-y-4 my-auto"
-          >
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
-              <div>
-                <p className="text-xs font-semibold text-sky-700">Koreksi Data Induk Siswa</p>
-                <h3 className="text-lg font-bold text-[#0F172A]">Edit Data Siswa</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingSiswa(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
-                aria-label="Tutup modal edit siswa"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Nama Lengkap Siswa *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={editingSiswa.nama_lengkap}
-                  onChange={(e) =>
-                    setEditingSiswa({ ...editingSiswa, nama_lengkap: e.target.value })
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">NIS *</label>
-                <input
-                  type="text"
-                  required
-                  value={editingSiswa.nis}
-                  onChange={(e) => setEditingSiswa({ ...editingSiswa, nis: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-mono-num"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">NISN</label>
-                <input
-                  type="text"
-                  value={editingSiswa.nisn}
-                  onChange={(e) => setEditingSiswa({ ...editingSiswa, nisn: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-mono-num"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Jenis Kelamin
-                </label>
-                <select
-                  value={editingSiswa.jenis_kelamin}
-                  onChange={(e) =>
-                    setEditingSiswa({
-                      ...editingSiswa,
-                      jenis_kelamin: e.target.value as 'L' | 'P',
-                    })
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                >
-                  <option value="L">Laki-laki (L)</option>
-                  <option value="P">Perempuan (P)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Kelas</label>
-                <select
-                  value={editingSiswa.kelas_id}
-                  onChange={(e) => setEditingSiswa({ ...editingSiswa, kelas_id: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                >
-                  {kelas.map((k) => (
-                    <option key={k.id} value={k.id}>
-                      Kelas {k.nama_kelas}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Tempat Lahir
-                </label>
-                <input
-                  type="text"
-                  value={editingSiswa.tempat_lahir}
-                  onChange={(e) =>
-                    setEditingSiswa({ ...editingSiswa, tempat_lahir: e.target.value })
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Tanggal Lahir
-                </label>
-                <input
-                  type="date"
-                  value={editingSiswa.tanggal_lahir}
-                  onChange={(e) =>
-                    setEditingSiswa({ ...editingSiswa, tanggal_lahir: e.target.value })
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-mono-num"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Nama Ayah</label>
-                <input
-                  type="text"
-                  value={editingSiswa.nama_ayah}
-                  onChange={(e) => setEditingSiswa({ ...editingSiswa, nama_ayah: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Nama Ibu</label>
-                <input
-                  type="text"
-                  value={editingSiswa.nama_ibu}
-                  onChange={(e) => setEditingSiswa({ ...editingSiswa, nama_ibu: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  No. HP Orang Tua
-                </label>
-                <input
-                  type="text"
-                  value={editingSiswa.no_hp_ortu}
-                  onChange={(e) =>
-                    setEditingSiswa({ ...editingSiswa, no_hp_ortu: e.target.value })
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-mono-num"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Status Siswa
-                </label>
-                <select
-                  value={editingSiswa.status_aktif}
-                  onChange={(e) =>
-                    setEditingSiswa({
-                      ...editingSiswa,
-                      status_aktif: e.target.value as Siswa['status_aktif'],
-                    })
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                >
-                  <option value="Aktif">Aktif</option>
-                  <option value="Lulus">Lulus</option>
-                  <option value="Pindah">Pindah</option>
-                </select>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Alamat</label>
-                <input
-                  type="text"
-                  value={editingSiswa.alamat}
-                  onChange={(e) => setEditingSiswa({ ...editingSiswa, alamat: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setEditingSiswa(null)}
-                className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer"
-              >
-                <Save className="w-4 h-4" />
-                <span>Simpan Perubahan</span>
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Modal Konfirmasi Hapus Siswa */}
-      {confirmDeleteSiswa && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full p-6 shadow-lg space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-[#0F172A]">Hapus Data Induk Siswa?</h3>
-                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Anda akan menghapus data siswa{' '}
-                  <strong className="text-[#0F172A]">{confirmDeleteSiswa.nama_lengkap}</strong>{' '}
-                  (NIS <span className="font-mono-num">{confirmDeleteSiswa.nis}</span>). Catatan
-                  absensi dan nilai terkait siswa ini juga akan dihapus.
-                </p>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmDeleteSiswa(null)}
-                className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  hapusSiswa(confirmDeleteSiswa.id);
-                  setConfirmDeleteSiswa(null);
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold cursor-pointer"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span>Ya, Hapus Siswa</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Edit Data GTK */}
-      {editingGtk && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
-          <form
-            onSubmit={handleSimpanEditGtk}
-            className="bg-white rounded-xl border border-slate-200 max-w-xl w-full p-6 shadow-lg space-y-4 my-auto"
-          >
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
-              <div>
-                <p className="text-xs font-semibold text-sky-700">Koreksi Data Induk GTK</p>
-                <h3 className="text-lg font-bold text-[#0F172A]">
-                  Edit Guru & Tenaga Kependidikan
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingGtk(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
-                aria-label="Tutup modal edit GTK"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Nama Lengkap & Gelar *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={editingGtk.nama}
-                  onChange={(e) => setEditingGtk({ ...editingGtk, nama: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  NIP / NUPTK
-                </label>
-                <input
-                  type="text"
-                  value={editingGtk.nip_nuptk}
-                  onChange={(e) => setEditingGtk({ ...editingGtk, nip_nuptk: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-mono-num"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Peran</label>
-                <select
-                  value={editingGtk.peran}
-                  onChange={(e) =>
-                    setEditingGtk({
-                      ...editingGtk,
-                      peran: e.target.value as ProfileGtk['peran'],
-                    })
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                >
-                  <option value="Kepala Madrasah">Kepala Madrasah</option>
-                  <option value="Tata Usaha">Tata Usaha</option>
-                  <option value="Guru Kelas">Guru Kelas</option>
-                  <option value="Guru Mapel">Guru Mapel</option>
-                  <option value="Guru Piket">Guru Piket</option>
-                </select>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Jabatan</label>
-                <input
-                  type="text"
-                  value={editingGtk.jabatan}
-                  onChange={(e) => setEditingGtk({ ...editingGtk, jabatan: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">No. HP</label>
-                <input
-                  type="text"
-                  value={editingGtk.no_hp}
-                  onChange={(e) => setEditingGtk({ ...editingGtk, no_hp: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-mono-num"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Email</label>
-                <input
-                  type="text"
-                  value={editingGtk.email}
-                  onChange={(e) => setEditingGtk({ ...editingGtk, email: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Kehadiran Hari Ini
-                </label>
-                <select
-                  value={editingGtk.status_kehadiran_hari_ini}
-                  onChange={(e) =>
-                    setEditingGtk({
-                      ...editingGtk,
-                      status_kehadiran_hari_ini: e.target.value as ProfileGtk['status_kehadiran_hari_ini'],
-                    })
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-                >
-                  <option value="Hadir">Hadir</option>
-                  <option value="Izin">Izin</option>
-                  <option value="Dinas Luar">Dinas Luar</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setEditingGtk(null)}
-                className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0EA5E9] hover:bg-sky-600 text-white text-sm font-semibold cursor-pointer"
-              >
-                <Save className="w-4 h-4" />
-                <span>Simpan Perubahan</span>
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Modal Konfirmasi Hapus GTK */}
-      {confirmDeleteGtk && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full p-6 shadow-lg space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-[#0F172A]">Hapus Data Induk GTK?</h3>
-                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Anda akan menghapus data{' '}
-                  <strong className="text-[#0F172A]">{confirmDeleteGtk.nama}</strong> (
-                  {confirmDeleteGtk.jabatan}). Data yang sudah dihapus tidak dapat dikembalikan.
-                </p>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmDeleteGtk(null)}
-                className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  hapusGtk(confirmDeleteGtk.id);
-                  setConfirmDeleteGtk(null);
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold cursor-pointer"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span>Ya, Hapus GTK</span>
-              </button>
-            </div>
-          </div>
         </div>
       )}
 
@@ -1960,7 +906,7 @@ export const TataUsahaPortal: React.FC = () => {
                     <option value="Pengumuman">Pengumuman</option>
                     <option value="Prestasi">Prestasi</option>
                     <option value="Kegiatan">Kegiatan</option>
-                    <option value="PPDB">PPDB</option>
+                    <option value="SPMB">SPMB</option>
                   </select>
                 </div>
                 <div>
@@ -2047,9 +993,10 @@ export const TataUsahaPortal: React.FC = () => {
                   Gambar Berita (URL atau Upload Foto)
                 </label>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                  <img
+                  <ImageWithFallback
                     src={editingBerita.gambar_url}
                     alt={editingBerita.judul}
+                    compact
                     className="w-24 h-16 rounded-lg object-cover border border-slate-200 bg-white shrink-0"
                   />
                   <div className="flex-1 space-y-2">
@@ -2072,15 +1019,11 @@ export const TataUsahaPortal: React.FC = () => {
                         onChange={(e) => {
                           const file = e.target.files?.[0];
                           if (file) {
-                            const reader = new FileReader();
-                            reader.onload = () => {
-                              if (typeof reader.result === 'string') {
-                                setEditingBerita((prev) =>
-                                  prev ? { ...prev, gambar_url: reader.result as string } : null
-                                );
-                              }
-                            };
-                            reader.readAsDataURL(file);
+                            readCompressedImageDataUrl(file, (url) => {
+                              setEditingBerita((prev) =>
+                                prev ? { ...prev, gambar_url: url } : null
+                              );
+                            });
                           }
                         }}
                       />

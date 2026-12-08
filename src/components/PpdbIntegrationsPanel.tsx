@@ -184,8 +184,8 @@ export const PpdbIntegrationsPanel: React.FC = () => {
   const sheetsConfig = ppdbIntegrationStatus?.sheetsConfig;
   const spreadsheetId = sheetsConfig?.spreadsheetId || '';
   const spreadsheetTitle = sheetsConfig?.spreadsheetTitle || '';
-  const selectedSheetName = sheetsConfig?.sheetName || 'Pendaftar PPDB';
-  const selectedGelombangSheetName = sheetsConfig?.gelombangSheetName || 'Gelombang PPDB';
+  const selectedSheetName = sheetsConfig?.sheetName || 'Pendaftar SPMB';
+  const selectedGelombangSheetName = sheetsConfig?.gelombangSheetName || 'Gelombang SPMB';
   const autoSyncSavedEnabled = Boolean(sheetsConfig?.autoSyncEnabled);
   const lastSyncedAt = sheetsConfig?.lastSyncedAt || '';
 
@@ -228,17 +228,17 @@ export const PpdbIntegrationsPanel: React.FC = () => {
     const res = await syncPpdbWithSupabase(direction);
     setSupaBusy(null);
     if (!res.ok) {
-      const msg = res.error || 'Sinkronisasi Supabase PPDB gagal.';
+      const msg = res.error || 'Sinkronisasi Supabase SPMB gagal.';
       setSupaNotice({ ok: false, text: msg });
       showToast(msg);
       return;
     }
     const label =
       direction === 'push'
-        ? `${res.pushedCount ?? 0} pendaftar & ${res.gelombangPushedCount ?? 0} gelombang PPDB dikirim ke Supabase.`
+        ? `${res.pushedCount ?? 0} pendaftar & ${res.gelombangPushedCount ?? 0} gelombang SPMB dikirim ke Supabase.`
         : direction === 'pull'
-        ? `${res.pulledCount ?? 0} pendaftar & ${res.gelombangPulledCount ?? 0} gelombang PPDB ditarik dari Supabase.`
-        : `Sinkron 2 arah PPDB selesai (${res.pulledCount ?? 0} pendaftar & ${res.gelombangPulledCount ?? 0} gelombang ditarik, ${res.pushedCount ?? 0} dikirim).`;
+        ? `${res.pulledCount ?? 0} pendaftar & ${res.gelombangPulledCount ?? 0} gelombang SPMB ditarik dari Supabase.`
+        : `Sinkron 2 arah SPMB selesai (${res.pulledCount ?? 0} pendaftar & ${res.gelombangPulledCount ?? 0} gelombang ditarik, ${res.pushedCount ?? 0} dikirim).`;
     setSupaNotice({ ok: true, text: label });
     showToast(label);
   };
@@ -307,7 +307,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
         spreadsheetId: meta.spreadsheetId,
         spreadsheetTitle: meta.title,
         sheetName: chosenTab,
-        gelombangSheetName: selectedGelombangSheetName || 'Gelombang PPDB',
+        gelombangSheetName: selectedGelombangSheetName || 'Gelombang SPMB',
       });
       setSheetsNotice({
         ok: true,
@@ -342,7 +342,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
       if (result.rows.length === 0 && result.gelombangRows.length === 0) {
         setSheetsNotice({
           ok: false,
-          text: `Tidak ada baris PPDB yang valid di tab "${result.resolvedSheetName}".`,
+          text: `Tidak ada baris SPMB yang valid di tab "${result.resolvedSheetName}".`,
         });
         return;
       }
@@ -385,16 +385,16 @@ export const PpdbIntegrationsPanel: React.FC = () => {
         await savePpdbSheetsConfig({
           spreadsheetId: meta.spreadsheetId,
           spreadsheetTitle: meta.title,
-          sheetName: 'Pendaftar PPDB',
-          gelombangSheetName: 'Gelombang PPDB',
+          sheetName: 'Pendaftar SPMB',
+          gelombangSheetName: 'Gelombang SPMB',
           autoSyncEnabled: true,
         });
         const okAuto = await enableSheetsAutoSyncSession(meta.spreadsheetId);
         const msg = okAuto
-          ? `Spreadsheet baru "${meta.title}" berhasil dibuat (tab Pendaftar PPDB & Gelombang PPDB) dan Auto-Sync otomatis diaktifkan.`
+          ? `Spreadsheet baru "${meta.title}" berhasil dibuat (tab Pendaftar SPMB & Gelombang SPMB) dan Auto-Sync otomatis diaktifkan.`
           : `Spreadsheet baru "${meta.title}" berhasil dibuat.`;
         setSheetsNotice({ ok: true, text: msg });
-        showToast('Spreadsheet PPDB baru berhasil dibuat & tersinkron.');
+        showToast('Spreadsheet SPMB baru berhasil dibuat & tersinkron.');
       } else if (action.kind === 'push_sheet') {
         const writeRes = await syncAllPpdbToSheetsNow({
           spreadsheetId: action.spreadsheetId,
@@ -402,7 +402,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
           sheetName: action.sheetName,
           gelombangSheetName: action.gelombangSheetName,
         });
-        const msg = `${writeRes.updatedPendaftarRows} pendaftar & ${writeRes.updatedGelombangRows} gelombang PPDB berhasil disinkronkan ke Google Sheets (${writeRes.resolvedSheetName} & ${writeRes.resolvedGelombangSheetName}).`;
+        const msg = `${writeRes.updatedPendaftarRows} pendaftar & ${writeRes.updatedGelombangRows} gelombang SPMB berhasil disinkronkan ke Google Sheets (${writeRes.resolvedSheetName} & ${writeRes.resolvedGelombangSheetName}).`;
         setSheetsNotice({ ok: true, text: msg });
         showToast(msg);
       } else if (action.kind === 'enable_autosync') {
@@ -410,7 +410,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
         if (ok) {
           const msg = `Sinkronisasi otomatis Google Spreadsheet aktif untuk "${action.spreadsheetTitle}" (tab ${action.sheetName} & ${action.gelombangSheetName}).`;
           setSheetsNotice({ ok: true, text: msg });
-          showToast('Sinkronisasi otomatis Google Spreadsheet PPDB diaktifkan.');
+          showToast('Sinkronisasi otomatis Google Spreadsheet SPMB diaktifkan.');
         } else {
           setSheetsNotice({
             ok: false,
@@ -420,9 +420,9 @@ export const PpdbIntegrationsPanel: React.FC = () => {
       } else if (action.kind === 'import_sheet') {
         const importRes = await importPpdbFromSheets(action.rows, action.gelombangRows);
         if (!importRes.ok) {
-          setSheetsNotice({ ok: false, text: importRes.error || 'Gagal mengimpor data PPDB.' });
+          setSheetsNotice({ ok: false, text: importRes.error || 'Gagal mengimpor data SPMB.' });
         } else {
-          const msg = `${importRes.importedCount ?? 0} pendaftar & ${importRes.gelombangImportedCount ?? 0} gelombang PPDB berhasil diimpor dari Google Sheets${
+          const msg = `${importRes.importedCount ?? 0} pendaftar & ${importRes.gelombangImportedCount ?? 0} gelombang SPMB berhasil diimpor dari Google Sheets${
             importRes.supabaseSynced ? ' & otomatis tersinkron ke Supabase' : ''
           }.`;
           setSheetsNotice({ ok: true, text: msg });
@@ -465,7 +465,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
     setAppsScriptBusy(null);
 
     if (!res.ok) {
-      const msg = res.error || 'Gagal menyinkronkan data PPDB ke Google Apps Script.';
+      const msg = res.error || 'Gagal menyinkronkan data SPMB ke Google Apps Script.';
       setAppsScriptNotice({ ok: false, text: msg });
       showToast(msg);
       return;
@@ -473,11 +473,11 @@ export const PpdbIntegrationsPanel: React.FC = () => {
 
     const msg =
       action === 'connect_and_push'
-        ? `Terhubung! ${res.updatedPendaftar ?? 0} pendaftar & ${res.updatedGelombang ?? 0} gelombang PPDB terkirim ke Spreadsheet dan Auto-Sync aktif.`
+        ? `Terhubung! ${res.updatedPendaftar ?? 0} pendaftar & ${res.updatedGelombang ?? 0} gelombang SPMB terkirim ke Spreadsheet dan Auto-Sync aktif.`
         : action === 'push'
-        ? `${res.updatedPendaftar ?? 0} pendaftar & ${res.updatedGelombang ?? 0} gelombang PPDB berhasil dikirim ke Spreadsheet via Apps Script.`
+        ? `${res.updatedPendaftar ?? 0} pendaftar & ${res.updatedGelombang ?? 0} gelombang SPMB berhasil dikirim ke Spreadsheet via Apps Script.`
         : action === 'pull'
-        ? `${res.pulledPendaftar ?? 0} pendaftar & ${res.pulledGelombang ?? 0} gelombang PPDB berhasil ditarik dari Spreadsheet.`
+        ? `${res.pulledPendaftar ?? 0} pendaftar & ${res.pulledGelombang ?? 0} gelombang SPMB berhasil ditarik dari Spreadsheet.`
         : `Sinkron 2 arah Apps Script selesai (${res.pulledPendaftar ?? 0} ditarik, ${res.updatedPendaftar ?? 0} pendaftar & ${res.updatedGelombang ?? 0} gelombang dikirim).`;
     setAppsScriptNotice({ ok: true, text: msg });
     showToast(msg);
@@ -488,8 +488,8 @@ export const PpdbIntegrationsPanel: React.FC = () => {
     if (ok) {
       showToast(
         nextEnabled
-          ? 'Auto-Sync Google Apps Script PPDB diaktifkan.'
-          : 'Auto-Sync Google Apps Script PPDB dinonaktifkan.'
+          ? 'Auto-Sync Google Apps Script SPMB diaktifkan.'
+          : 'Auto-Sync Google Apps Script SPMB dinonaktifkan.'
       );
     }
   };
@@ -511,11 +511,11 @@ export const PpdbIntegrationsPanel: React.FC = () => {
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
           <h2 className="text-base font-bold text-[#0F172A]">
-            Sinkronisasi Otomatis Seluruh Bagian PPDB (Supabase &amp; Google Spreadsheet)
+            Sinkronisasi Otomatis Seluruh Bagian SPMB (Supabase &amp; Google Spreadsheet)
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Seluruh modul PPDB — pendaftaran online, berkas, status seleksi, nilai observasi, dan
-            pengaturan Gelombang/Kuota PPDB — terhubung dan tersinkron otomatis antara server,
+            Seluruh modul SPMB — pendaftaran online, berkas, status seleksi, nilai observasi, dan
+            pengaturan Gelombang/Kuota SPMB — terhubung dan tersinkron otomatis antara server,
             Supabase (<span className="font-mono">{supabaseTable}</span> &amp;{' '}
             <span className="font-mono">{supabaseGelombangTable}</span>), dan Google Spreadsheet.
           </p>
@@ -528,7 +528,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* KARTU 1: SUPABASE KHUSUS SELURUH PPDB */}
+        {/* KARTU 1: SUPABASE KHUSUS SELURUH SPMB */}
         <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between gap-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -537,7 +537,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
                   <Database className="w-4.5 h-4.5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-[#0F172A]">Supabase PPDB (Auto-Sync)</h3>
+                  <h3 className="text-sm font-bold text-[#0F172A]">Supabase SPMB (Auto-Sync)</h3>
                   <p className="text-xs text-slate-500">
                     Tabel: <span className="font-mono text-slate-700">{supabaseTable}</span> &amp;{' '}
                     <span className="font-mono text-slate-700">{supabaseGelombangTable}</span>
@@ -571,7 +571,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
 
             <p className="text-xs text-slate-600 leading-relaxed">
               {supabaseMessage ||
-                'Atur SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY pada environment server (.env) serta jalankan file supabase/schema.sql untuk mengaktifkan sinkronisasi otomatis seluruh data PPDB.'}
+                'Atur SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY pada environment server (.env) serta jalankan file supabase/schema.sql untuk mengaktifkan sinkronisasi otomatis seluruh data SPMB.'}
             </p>
 
             {lastSupabaseSyncAt && supabaseReady && (
@@ -595,7 +595,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
                       try {
                         await navigator.clipboard.writeText(PPDB_SCHEMA_SQL);
                         setCopiedSql(true);
-                        showToast('Script SQL PPDB lengkap berhasil disalin. Tempel dan jalankan di SQL Editor Supabase.');
+                        showToast('Script SQL SPMB lengkap berhasil disalin. Tempel dan jalankan di SQL Editor Supabase.');
                         setTimeout(() => setCopiedSql(false), 3000);
                       } catch {
                         showToast('Salin isi file supabase/schema.sql secara manual ke SQL Editor Supabase.');
@@ -604,7 +604,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer"
                   >
                     <Copy className="w-3.5 h-3.5" />
-                    <span>{copiedSql ? 'SQL Tersalin' : 'Salin SQL Schema PPDB'}</span>
+                    <span>{copiedSql ? 'SQL Tersalin' : 'Salin SQL Schema SPMB'}</span>
                   </button>
                   <button
                     type="button"
@@ -666,7 +666,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
                 disabled={loadingStatus}
                 onClick={() => void loadIntegrationStatus()}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold cursor-pointer transition-colors"
-                title="Periksa ulang status koneksi Supabase PPDB"
+                title="Periksa ulang status koneksi Supabase SPMB"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Cek Ulang</span>
@@ -675,7 +675,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
           </div>
         </div>
 
-        {/* KARTU 2: GOOGLE SPREADSHEET KHUSUS SELURUH PPDB (APPS SCRIPT & OAUTH) */}
+        {/* KARTU 2: GOOGLE SPREADSHEET KHUSUS SELURUH SPMB (APPS SCRIPT & OAUTH) */}
         <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between gap-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -684,7 +684,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
                   <FileSpreadsheet className="w-4.5 h-4.5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-[#0F172A]">Google Spreadsheet PPDB</h3>
+                  <h3 className="text-sm font-bold text-[#0F172A]">Google Spreadsheet SPMB</h3>
                   <p className="text-xs text-slate-500">
                     {sheetsTabMode === 'appscript'
                       ? appsScriptUrl
@@ -694,7 +694,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
                         : 'Hubungkan via Google Apps Script (otomatis dari server)'
                       : googleSheetsConnected
                       ? `Terhubung: ${googleSheetsEmail || 'Akun Google Aktif'}`
-                      : 'Masuk dengan Google untuk sinkron Pendaftar & Gelombang PPDB'}
+                      : 'Masuk dengan Google untuk sinkron Pendaftar & Gelombang SPMB'}
                   </p>
                 </div>
               </div>
@@ -785,7 +785,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
               <div className="space-y-3">
                 <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-3 space-y-2 text-xs text-sky-950">
                   <p className="font-semibold">
-                    Cara Menghubungkan Seluruh PPDB dengan Google Apps Script:
+                    Cara Menghubungkan Seluruh SPMB dengan Google Apps Script:
                   </p>
                   <ol className="list-decimal list-inside space-y-1 text-[11px] text-sky-900">
                     <li>
@@ -840,7 +840,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
                 {showAppsScriptCode && (
                   <div className="rounded-lg border border-slate-300 bg-slate-900 text-slate-100 p-3 space-y-2">
                     <div className="flex items-center justify-between text-[11px] text-slate-300">
-                      <span className="font-mono">Code.gs (Google Apps Script PPDB)</span>
+                      <span className="font-mono">Code.gs (Google Apps Script SPMB)</span>
                       <button
                         type="button"
                         onClick={() => setShowAppsScriptCode(false)}
@@ -887,7 +887,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
                           : 'Auto-Sync Apps Script Nonaktif'}
                       </p>
                       <p className="text-[11px] text-slate-500 truncate">
-                        Otomatis mengirim Pendaftar, Berkas, Status/Nilai &amp; Gelombang PPDB dari
+                        Otomatis mengirim Pendaftar, Berkas, Status/Nilai &amp; Gelombang SPMB dari
                         HP maupun PC tanpa perlu login Google ulang.
                       </p>
                     </div>
@@ -941,7 +941,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
                     type="text"
                     value={spreadsheetInput}
                     onChange={(e) => setSpreadsheetInput(e.target.value)}
-                    placeholder="Tempel URL atau ID Google Spreadsheet PPDB..."
+                    placeholder="Tempel URL atau ID Google Spreadsheet SPMB..."
                     className="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-800"
                   />
                   <button
@@ -959,7 +959,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs bg-white border border-slate-200 rounded-lg px-3 py-2">
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-slate-800 truncate">
-                        {spreadsheetTitle || 'Spreadsheet PPDB Terpilih'}
+                        {spreadsheetTitle || 'Spreadsheet SPMB Terpilih'}
                       </p>
                       <p className="text-[11px] text-slate-500 font-mono truncate">
                         Tab: {selectedSheetName} &amp; {selectedGelombangSheetName}
@@ -1018,7 +1018,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
                           : 'Sinkronisasi Otomatis Spreadsheet Nonaktif'}
                       </p>
                       <p className="text-[11px] text-slate-500">
-                        Otomatis menulis Pendaftar &amp; Gelombang PPDB selama sesi Google aktif.
+                        Otomatis menulis Pendaftar &amp; Gelombang SPMB selama sesi Google aktif.
                       </p>
                     </div>
 
@@ -1060,7 +1060,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
                 {lastSyncedAt && (
                   <p className="text-[11px] text-slate-500">
                     {sheetsAutoSyncBusy
-                      ? 'Menyinkronkan perubahan PPDB ke Google Sheets...'
+                      ? 'Menyinkronkan perubahan SPMB ke Google Sheets...'
                       : `Sinkronisasi Google Sheets terakhir: ${new Date(lastSyncedAt).toLocaleString('id-ID')}`}
                   </p>
                 )}
@@ -1121,7 +1121,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:bg-slate-100 disabled:text-slate-400 text-slate-700 text-xs font-semibold cursor-pointer transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Buat Sheet PPDB Baru</span>
+                <span>Buat Sheet SPMB Baru</span>
               </button>
               <button
                 type="button"
@@ -1167,12 +1167,12 @@ export const PpdbIntegrationsPanel: React.FC = () => {
             <div className="flex items-start justify-between gap-3">
               <h3 className="text-base font-bold text-[#0F172A]">
                 {confirmAction.kind === 'create_sheet'
-                  ? 'Konfirmasi Buat Google Spreadsheet PPDB'
+                  ? 'Konfirmasi Buat Google Spreadsheet SPMB'
                   : confirmAction.kind === 'push_sheet'
                   ? 'Konfirmasi Perbarui Google Spreadsheet'
                   : confirmAction.kind === 'enable_autosync'
                   ? 'Konfirmasi Aktifkan Auto-Sync Spreadsheet'
-                  : 'Konfirmasi Impor Data PPDB dari Spreadsheet'}
+                  : 'Konfirmasi Impor Data SPMB dari Spreadsheet'}
               </h3>
               <button
                 type="button"
@@ -1187,9 +1187,9 @@ export const PpdbIntegrationsPanel: React.FC = () => {
             {confirmAction.kind === 'create_sheet' && (
               <p className="text-sm text-slate-600 leading-relaxed">
                 Aplikasi akan membuat Google Spreadsheet baru bernama{' '}
-                <strong>PPDB {sekolahInfo.nama_madrasah} (2027/2028)</strong> di Google Drive Anda
-                dengan dua tab: <strong>Pendaftar PPDB</strong> &amp; <strong>Gelombang PPDB</strong>,
-                lalu mengaktifkan sinkronisasi otomatis PPDB. Lanjutkan?
+                <strong>SPMB {sekolahInfo.nama_madrasah} (2027/2028)</strong> di Google Drive Anda
+                dengan dua tab: <strong>Pendaftar SPMB</strong> &amp; <strong>Gelombang SPMB</strong>,
+                lalu mengaktifkan sinkronisasi otomatis SPMB. Lanjutkan?
               </p>
             )}
 
@@ -1203,7 +1203,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
                   pada Spreadsheet <strong>{confirmAction.spreadsheetTitle}</strong>.
                 </p>
                 <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
-                  Hanya data PPDB yang ditulis. Pastikan tab tersebut khusus untuk administrasi PPDB.
+                  Hanya data SPMB yang ditulis. Pastikan tab tersebut khusus untuk administrasi SPMB.
                 </p>
               </div>
             )}
@@ -1212,8 +1212,8 @@ export const PpdbIntegrationsPanel: React.FC = () => {
               <div className="space-y-2 text-sm text-slate-600 leading-relaxed">
                 <p>
                   Aktifkan sinkronisasi otomatis ke Spreadsheet{' '}
-                  <strong>{confirmAction.spreadsheetTitle}</strong>? Setiap ada pendaftar PPDB baru,
-                  verifikasi berkas/nilai, penempatan kelas 1, atau perubahan Gelombang PPDB,
+                  <strong>{confirmAction.spreadsheetTitle}</strong>? Setiap ada pendaftar SPMB baru,
+                  verifikasi berkas/nilai, penempatan kelas 1, atau perubahan Gelombang SPMB,
                   aplikasi akan otomatis memperbarui tab{' '}
                   <strong>{confirmAction.sheetName}</strong> dan{' '}
                   <strong>{confirmAction.gelombangSheetName}</strong>.
@@ -1224,12 +1224,12 @@ export const PpdbIntegrationsPanel: React.FC = () => {
             {confirmAction.kind === 'import_sheet' && (
               <div className="space-y-2 text-sm text-slate-600 leading-relaxed">
                 <p>
-                  Ditemukan <strong>{confirmAction.rows.length} calon siswa PPDB</strong> dari tab{' '}
+                  Ditemukan <strong>{confirmAction.rows.length} calon siswa SPMB</strong> dari tab{' '}
                   <strong>{confirmAction.sheetName}</strong>
                   {confirmAction.gelombangRows.length > 0 && (
                     <>
                       {' '}
-                      dan <strong>{confirmAction.gelombangRows.length} data gelombang PPDB</strong>{' '}
+                      dan <strong>{confirmAction.gelombangRows.length} data gelombang SPMB</strong>{' '}
                       dari tab <strong>{confirmAction.gelombangSheetName}</strong>
                     </>
                   )}{' '}
@@ -1242,7 +1242,7 @@ export const PpdbIntegrationsPanel: React.FC = () => {
                   </p>
                 )}
                 <p className="text-xs text-slate-500">
-                  Seluruh data yang diimpor akan digabungkan ke sistem PPDB dan otomatis tersinkron
+                  Seluruh data yang diimpor akan digabungkan ke sistem SPMB dan otomatis tersinkron
                   ke Supabase bila aktif.
                 </p>
               </div>

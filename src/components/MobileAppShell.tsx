@@ -48,7 +48,7 @@ export type PublicNavId =
   | 'prestasi'
   | 'galeri'
   | 'fasilitas'
-  | 'ppdb'
+  | 'spmb'
   | 'unduhan';
 
 const SECTION_TITLES: Record<PublicNavId, string> = {
@@ -61,8 +61,8 @@ const SECTION_TITLES: Record<PublicNavId, string> = {
   prestasi: 'Prestasi Santri',
   galeri: 'Galeri Kegiatan',
   fasilitas: 'Sarana & Fasilitas',
-  ppdb: 'Info PPDB 2027/2028',
-  unduhan: 'Pusat Unduhan',
+  spmb: 'Info SPMB 2027/2028',
+  unduhan: 'Informasi lainnya',
 };
 
 interface QuickServiceShortcut {
@@ -75,8 +75,8 @@ interface QuickServiceShortcut {
 
 const LAYANAN_CEPAT_ITEMS: QuickServiceShortcut[] = [
   {
-    id: 'ppdb',
-    label: 'Daftar PPDB',
+    id: 'spmb',
+    label: 'Daftar SPMB',
     icon: FilePenLine,
     tint: 'bg-amber-50 text-amber-800 border-amber-200/80',
     isPpdb: true,
@@ -119,7 +119,7 @@ const LAYANAN_CEPAT_ITEMS: QuickServiceShortcut[] = [
   },
   {
     id: 'unduhan',
-    label: 'Unduhan',
+    label: 'Informasi lainnya',
     icon: Download,
     tint: 'bg-slate-100 text-slate-800 border-slate-200',
   },
@@ -160,11 +160,11 @@ export const MobilePublicAppBar: React.FC<MobileAppBarProps> = ({
             className="w-11 h-11 rounded-2xl bg-white border border-slate-200/90 p-1 flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform shadow-xs"
             aria-label="Beranda Madrasah"
           >
-            <img
+            <ImageWithFallback
               src={logoSrc}
               alt={`Logo ${sekolahInfo.nama_madrasah}`}
+              compact
               className="w-full h-full object-contain"
-              referrerPolicy="no-referrer"
             />
           </button>
         )}
@@ -177,7 +177,7 @@ export const MobilePublicAppBar: React.FC<MobileAppBarProps> = ({
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
             <span className="truncate">
               {activeView === 'beranda'
-                ? `NSM ${sekolahInfo.nsm} · Terakreditasi ${sekolahInfo.akreditasi.split('·')[0].trim()}`
+                ? `NSM ${sekolahInfo.nsm} · Terakreditasi ${(sekolahInfo.akreditasi || '').split('·')[0].trim()}`
                 : sekolahInfo.nama_madrasah}
             </span>
           </div>
@@ -189,7 +189,7 @@ export const MobilePublicAppBar: React.FC<MobileAppBarProps> = ({
         type="button"
         onClick={onOpenMenuSheet}
         className="min-h-[44px] min-w-[44px] rounded-2xl border border-slate-200/90 bg-gradient-to-b from-white to-slate-50 hover:bg-slate-100 active:bg-slate-200 active:scale-90 transition-all duration-150 flex items-center justify-center text-[#0B2038] cursor-pointer shrink-0 shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#123B66]"
-        aria-label="Buka Seluruh Menu, Daftar PPDB & Login CBT"
+        aria-label="Buka Seluruh Menu, Daftar SPMB & Login CBT"
         title="Menu Garis 3"
       >
         <Menu className="w-6 h-6 text-[#0B2038]" strokeWidth={2.3} />
@@ -228,10 +228,10 @@ export const MobilePublicBottomNav: React.FC<MobilePublicBottomNavProps> = ({
       onClick: () => onNavigate('beranda'),
     },
     {
-      id: 'ppdb',
-      label: 'PPDB',
+      id: 'spmb',
+      label: 'SPMB',
       icon: FileCheck2,
-      active: activeView === 'ppdb' && !menuSheetOpen,
+      active: activeView === 'spmb' && !menuSheetOpen,
       onClick: onOpenPpdbPortal,
     },
     {
@@ -300,6 +300,7 @@ interface MobilePublicMenuSheetProps {
   isOpen: boolean;
   onClose: () => void;
   sekolahInfo: SekolahInfo;
+  ppdbGelombang?: PpdbGelombang[];
   logoSrc: string;
   activeView: PublicNavId;
   onNavigate: (id: PublicNavId) => void;
@@ -314,6 +315,7 @@ export const MobilePublicMenuSheet: React.FC<MobilePublicMenuSheetProps> = ({
   isOpen,
   onClose,
   sekolahInfo,
+  ppdbGelombang,
   logoSrc,
   activeView,
   onNavigate,
@@ -324,6 +326,8 @@ export const MobilePublicMenuSheet: React.FC<MobilePublicMenuSheetProps> = ({
   onOpenPanel,
 }) => {
   if (!isOpen) return null;
+  const activeMobileWave =
+    ppdbGelombang?.find((g) => g.status === 'Dibuka') ?? ppdbGelombang?.[0];
 
   const homeMenuItem: {
     id: PublicNavId;
@@ -356,8 +360,8 @@ export const MobilePublicMenuSheet: React.FC<MobilePublicMenuSheetProps> = ({
     { id: 'prestasi', label: 'Prestasi', icon: Award, color: 'text-orange-700', bg: 'bg-orange-50 border-orange-100' },
     { id: 'galeri', label: 'Galeri', icon: Images, color: 'text-rose-700', bg: 'bg-rose-50 border-rose-100' },
     { id: 'fasilitas', label: 'Fasilitas', icon: Building2, color: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-100' },
-    { id: 'ppdb', label: 'Info PPDB', icon: FileCheck2, color: 'text-amber-800', bg: 'bg-amber-50 border-amber-200' },
-    { id: 'unduhan', label: 'Unduhan', icon: Download, color: 'text-slate-700', bg: 'bg-slate-100 border-slate-200' },
+    { id: 'spmb', label: 'Info SPMB', icon: FileCheck2, color: 'text-amber-800', bg: 'bg-amber-50 border-amber-200' },
+    { id: 'unduhan', label: 'Informasi lainnya', icon: Download, color: 'text-slate-700', bg: 'bg-slate-100 border-slate-200' },
   ];
 
   const HomeIcon = homeMenuItem.icon;
@@ -377,11 +381,11 @@ export const MobilePublicMenuSheet: React.FC<MobilePublicMenuSheetProps> = ({
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-10 h-10 rounded-2xl bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0 shadow-xs">
-                <img
+                <ImageWithFallback
                   src={logoSrc}
                   alt={`Logo ${sekolahInfo.nama_madrasah}`}
+                  compact
                   className="w-full h-full object-contain"
-                  referrerPolicy="no-referrer"
                 />
               </div>
               <div className="min-w-0">
@@ -507,8 +511,10 @@ export const MobilePublicMenuSheet: React.FC<MobilePublicMenuSheetProps> = ({
                     <FilePenLine className="w-4.5 h-4.5 text-[#0A1E35]" />
                   </div>
                   <div className="text-left">
-                    <span className="block leading-tight font-extrabold">Daftar PPDB Online</span>
-                    <span className="text-[10.5px] font-medium text-[#0A1E35]/80">Tahun Ajaran 2027/2028 · Dibuka</span>
+                    <span className="block leading-tight font-extrabold">Daftar SPMB Online</span>
+                    <span className="text-[10.5px] font-medium text-[#0A1E35]/80">
+                      {activeMobileWave ? `${activeMobileWave.nama} · ${activeMobileWave.status}` : 'Pendaftaran Siswa Baru'}
+                    </span>
                   </div>
                 </span>
                 <ChevronRight className="w-4.5 h-4.5 text-[#0A1E35] shrink-0" />
@@ -559,8 +565,8 @@ export const MobilePublicMenuSheet: React.FC<MobilePublicMenuSheetProps> = ({
                       <LogIn className="w-4 h-4 text-[#F3C653]" />
                     </div>
                     <div className="text-left">
-                      <span className="block leading-tight font-bold">Login / CBT (Syafi&apos;iyahCBT)</span>
-                      <span className="text-[10.5px] font-medium text-sky-200">Admin · Guru · Siswa</span>
+                      <span className="block leading-tight font-bold">Login Administrator</span>
+                      <span className="text-[10.5px] font-medium text-sky-200">Akses Khusus Admin Sekolah</span>
                     </div>
                   </span>
                   <ChevronRight className="w-4 h-4 text-sky-300 shrink-0" />
@@ -668,7 +674,7 @@ export const MobilePublicHomeFeed: React.FC<MobilePublicHomeFeedProps> = ({
           </div>
           <div className="border-x border-white/15">
             <p className="text-base font-bold tabular-nums leading-none">{totalPendaftar}</p>
-            <p className="text-[10px] text-sky-200 mt-1">Pendaftar PPDB</p>
+            <p className="text-[10px] text-sky-200 mt-1">Pendaftar SPMB</p>
           </div>
           <div>
             <p className="text-base font-bold tabular-nums leading-none">Juz 30</p>
@@ -684,7 +690,7 @@ export const MobilePublicHomeFeed: React.FC<MobilePublicHomeFeedProps> = ({
             className="min-h-[46px] rounded-2xl bg-[#EBB22E] text-[#0F2C4A] font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform cursor-pointer"
           >
             <FilePenLine className="w-4 h-4" />
-            <span>Daftar PPDB</span>
+            <span>Daftar SPMB</span>
           </button>
           <button
             type="button"
@@ -692,7 +698,7 @@ export const MobilePublicHomeFeed: React.FC<MobilePublicHomeFeedProps> = ({
             className="min-h-[46px] rounded-2xl bg-white/15 border border-white/20 text-white font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform cursor-pointer"
           >
             <GraduationCap className="w-4 h-4 text-[#F3C653]" />
-            <span>Portal &amp; CBT</span>
+            <span>Login Admin</span>
           </button>
         </div>
       </section>
@@ -792,13 +798,13 @@ export const MobilePublicHomeFeed: React.FC<MobilePublicHomeFeedProps> = ({
         </button>
       </section>
 
-      {/* 4. Carousel Horizontal Snap: Gelombang PPDB */}
+      {/* 4. Carousel Horizontal Snap: Gelombang SPMB */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-sm font-bold text-[#0F2C4A]">Gelombang PPDB 2027/2028</h2>
+          <h2 className="text-sm font-bold text-[#0F2C4A]">Gelombang SPMB 2027/2028</h2>
           <button
             type="button"
-            onClick={() => onNavigate('ppdb')}
+            onClick={() => onNavigate('spmb')}
             className="min-h-[36px] text-xs font-semibold text-[#1F6FA8] inline-flex items-center gap-0.5 cursor-pointer"
           >
             <span>Detail</span>

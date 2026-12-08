@@ -13,6 +13,7 @@ import {
   INITIAL_BUKU_TAMU,
   INITIAL_CATATAN_RAPOR,
   INITIAL_DOKUMEN,
+  INITIAL_FAQ,
   INITIAL_FASILITAS,
   INITIAL_GALERI,
   INITIAL_GURU_PENGGANTI,
@@ -38,6 +39,7 @@ import type {
   AppUserAccount,
   AuthSession,
   DokumenUnduhanItem,
+  FaqItem,
   PpdbGelombang,
   PpdbPendaftar,
   PpdbStatus,
@@ -64,12 +66,14 @@ interface PersistedEnvelope {
     ppdbGelombang: PpdbGelombang[];
     ppdbPendaftar: PpdbPendaftar[];
     dokumenList: DokumenUnduhanItem[];
+    faqList: FaqItem[];
     [key: string]: unknown;
   };
 }
 
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = path.resolve(process.cwd(), '.simm-data');
+const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const STATE_FILE = path.join(DATA_DIR, 'simm-state.json');
 const AUTH_FILE = path.join(DATA_DIR, 'simm-auth.json');
 const SESSION_SECRET_FILE = path.join(DATA_DIR, '.session-secret');
@@ -84,6 +88,13 @@ const SUPABASE_PPDB_GELOMBANG_TABLE =
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+}
+
+function ensureUploadsDir() {
+  ensureDataDir();
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
   }
 }
 
@@ -224,6 +235,7 @@ function buildDefaultStateData(authAccounts: StoredAuthAccount[]) {
     fasilitasList: INITIAL_FASILITAS,
     dokumenList: INITIAL_DOKUMEN,
     pilarProgramList: INITIAL_PILAR_PROGRAM,
+    faqList: INITIAL_FAQ,
   };
 }
 
@@ -1333,6 +1345,63 @@ function buildPublicSafeState(envelope: PersistedEnvelope) {
   };
 }
 
+const URL_FIELD_KEYS = new Set([
+  'logo_url',
+  'hero_image',
+  'kepala_image',
+  'gambar_url',
+  'gambar',
+  'fileUrl',
+  'website',
+  'youtube_url',
+  'instagram_url',
+  'facebook_url',
+  'whatsapp_url',
+]);
+
+function sanitizeSafeUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return trimmed;
+  }
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.startsWith('https://') ||
+    lower.startsWith('http://') ||
+    lower.startsWith('data:image/')
+  ) {
+    if (lower.startsWith('data:image/svg+xml')) {
+      return '';
+    }
+    return trimmed;
+  }
+  return '';
+}
+
+function sanitizePatchUrls(value: unknown, keyHint?: string): unknown {
+  if (typeof value === 'string') {
+    if (keyHint && URL_FIELD_KEYS.has(keyHint)) {
+      return sanitizeSafeUrl(value);
+    }
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizePatchUrls(item));
+  }
+  if (value && typeof value === 'object') {
+    const src = value as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(src)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+      out[k] = sanitizePatchUrls(src[k], k);
+    }
+    return out;
+  }
+  return value;
+}
+
 function sanitizeIncomingStatePatch(raw: unknown): Record<string, unknown> | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const allowedKeys = new Set([
@@ -1360,7 +1429,9 @@ function sanitizeIncomingStatePatch(raw: unknown): Record<string, unknown> | nul
     'galeriList',
     'fasilitasList',
     'dokumenList',
+    'infoLainnyaConfig',
     'pilarProgramList',
+    'faqList',
   ]);
 
   const input = raw as Record<string, unknown>;
@@ -1368,7 +1439,7 @@ function sanitizeIncomingStatePatch(raw: unknown): Record<string, unknown> | nul
   for (const key of Object.keys(input)) {
     if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
     if (allowedKeys.has(key)) {
-      cleaned[key] = input[key];
+      cleaned[key] = sanitizePatchUrls(input[key]);
     }
   }
   return cleaned;
@@ -1377,7 +1448,7 @@ function sanitizeIncomingStatePatch(raw: unknown): Record<string, unknown> | nul
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '15mb' }));
+  app.use(express.json({ limit: '50mb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({
@@ -1552,6 +1623,147 @@ async function startServer() {
 
     res.json({
       ok: true,
+      version: stateStore.version,
+      accounts: sanitizeAccounts(authAccounts),
+    });
+  });
+
+  app.post('/api/auth/delete-account', (req: Request, res: Response) => {
+    const token = extractBearerToken(req);
+    const session = token ? verifySessionToken(token) : null;
+    if (!session || (session.role !== 'tata_usaha' && session.role !== 'kepala_sekolah')) {
+      res.status(403).json({ ok: false, error: 'Hanya Administrator yang memiliki wewenang menghapus akun.' });
+      return;
+    }
+
+    const body = req.body as { userId?: unknown; sourceClientId?: unknown };
+    const userId = typeof body?.userId === 'string' ? body.userId : '';
+    const sourceClientId = typeof body?.sourceClientId === 'string' ? body.sourceClientId : undefined;
+
+    if (!userId) {
+      res.status(400).json({ ok: false, error: 'ID akun target tidak valid.' });
+      return;
+    }
+
+    if (userId === session.userId) {
+      res.status(400).json({ ok: false, error: 'Anda tidak dapat menghapus akun yang sedang Anda gunakan saat ini.' });
+      return;
+    }
+
+    const idx = authAccounts.findIndex((a) => a.id === userId);
+    if (idx < 0) {
+      res.status(404).json({ ok: false, error: 'Akun tidak ditemukan dalam database.' });
+      return;
+    }
+
+    const targetAccount = authAccounts[idx];
+    const remainingAdmins = authAccounts.filter((a, i) => i !== idx && a.role === 'tata_usaha');
+    if (targetAccount.role === 'tata_usaha' && remainingAdmins.length === 0) {
+      res.status(400).json({ ok: false, error: 'Tidak dapat menghapus akun Administrator terakhir. Harus ada minimal satu Administrator.' });
+      return;
+    }
+
+    authAccounts.splice(idx, 1);
+    atomicWriteJson(AUTH_FILE, { accounts: authAccounts });
+
+    stateStore = {
+      version: stateStore.version + 1,
+      updatedAt: new Date().toISOString(),
+      data: {
+        ...stateStore.data,
+        accounts: sanitizeAccounts(authAccounts),
+      },
+    };
+    atomicWriteJson(STATE_FILE, stateStore);
+    broadcastStateUpdated(sourceClientId);
+
+    res.json({
+      ok: true,
+      message: `Akun "${targetAccount.nama}" (@${targetAccount.username}) berhasil dihapus.`,
+      version: stateStore.version,
+      accounts: sanitizeAccounts(authAccounts),
+    });
+  });
+
+  app.post('/api/auth/create-account', (req: Request, res: Response) => {
+    const token = extractBearerToken(req);
+    const session = token ? verifySessionToken(token) : null;
+    if (!session || (session.role !== 'tata_usaha' && session.role !== 'kepala_sekolah')) {
+      res.status(403).json({ ok: false, error: 'Hanya Administrator yang memiliki hak membuat akun baru.' });
+      return;
+    }
+
+    const body = req.body as {
+      username?: unknown;
+      password?: unknown;
+      nama?: unknown;
+      jabatan?: unknown;
+      role?: unknown;
+      sourceClientId?: unknown;
+    };
+    const username = typeof body?.username === 'string' ? body.username.trim().toLowerCase() : '';
+    const password = typeof body?.password === 'string' ? body.password.trim() : '';
+    const nama = typeof body?.nama === 'string' ? body.nama.trim().slice(0, 120) : '';
+    const jabatan = typeof body?.jabatan === 'string' ? body.jabatan.trim().slice(0, 120) : '';
+    const requestedRole = typeof body?.role === 'string' && body.role ? body.role.trim() : 'tata_usaha';
+    const sourceClientId = typeof body?.sourceClientId === 'string' ? body.sourceClientId : undefined;
+
+    if (!/^[a-z0-9._-]{3,50}$/.test(username)) {
+      res.status(400).json({
+        ok: false,
+        error: 'Username harus 3–50 karakter dan hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung.',
+      });
+      return;
+    }
+    if (!password || password.length < 5 || password.length > 128) {
+      res.status(400).json({ ok: false, error: 'Password harus antara 5 hingga 128 karakter.' });
+      return;
+    }
+    if (!nama) {
+      res.status(400).json({ ok: false, error: 'Nama lengkap wajib diisi.' });
+      return;
+    }
+    if (requestedRole !== 'tata_usaha') {
+      res.status(400).json({
+        ok: false,
+        error: 'Peran akun tidak valid. Sistem hanya mendukung akun Administrator (tata_usaha).',
+      });
+      return;
+    }
+    const role: RoleId = 'tata_usaha';
+
+    if (authAccounts.some((a) => a.username.trim().toLowerCase() === username)) {
+      res.status(400).json({ ok: false, error: `Username "${username}" sudah digunakan akun lain.` });
+      return;
+    }
+
+    const newAccount: StoredAuthAccount = {
+      id: `acc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      username,
+      nama,
+      jabatan: jabatan || 'Administrator Website',
+      role,
+      passwordHash: hashPassword(password),
+      aktif: true,
+    };
+
+    authAccounts.push(newAccount);
+    atomicWriteJson(AUTH_FILE, { accounts: authAccounts });
+
+    stateStore = {
+      version: stateStore.version + 1,
+      updatedAt: new Date().toISOString(),
+      data: {
+        ...stateStore.data,
+        accounts: sanitizeAccounts(authAccounts),
+      },
+    };
+    atomicWriteJson(STATE_FILE, stateStore);
+    broadcastStateUpdated(sourceClientId);
+
+    res.json({
+      ok: true,
+      message: `Akun "${nama}" (@${username}) berhasil ditambahkan.`,
       version: stateStore.version,
       accounts: sanitizeAccounts(authAccounts),
     });
@@ -2498,6 +2710,184 @@ async function startServer() {
     atomicWriteJson(STATE_FILE, stateStore);
     broadcastStateUpdated(sourceClientId);
     res.json({ ok: true, version: stateStore.version });
+  });
+
+  const ALLOWED_UPLOAD_EXT_META: Record<
+    string,
+    { mime: string; format: DokumenUnduhanItem['format'] }
+  > = {
+    '.pdf': { mime: 'application/pdf', format: 'PDF' },
+    '.docx': {
+      mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      format: 'DOCX',
+    },
+    '.doc': { mime: 'application/msword', format: 'DOCX' },
+    '.xlsx': {
+      mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      format: 'XLSX',
+    },
+    '.xls': { mime: 'application/vnd.ms-excel', format: 'XLSX' },
+    '.png': { mime: 'image/png', format: 'PNG' },
+    '.jpg': { mime: 'image/jpeg', format: 'JPG' },
+    '.jpeg': { mime: 'image/jpeg', format: 'JPG' },
+    '.webp': { mime: 'image/webp', format: 'WEBP' },
+  };
+
+  const MIME_TO_EXT: Record<string, string> = {
+    'application/pdf': '.pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+    'application/msword': '.doc',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+    'application/vnd.ms-excel': '.xls',
+    'image/png': '.png',
+    'image/jpeg': '.jpg',
+    'image/webp': '.webp',
+  };
+
+  const MAX_DOKUMEN_UPLOAD_BYTES = 15 * 1024 * 1024;
+
+  app.post('/api/dokumen/upload', (req: Request, res: Response) => {
+    const token = extractBearerToken(req);
+    const session = token ? verifySessionToken(token) : null;
+    if (!session || !STAFF_ROLES.includes(session.role)) {
+      res.status(401).json({
+        ok: false,
+        error: 'Akses ditolak. Silakan login sebagai admin untuk mengunggah berkas.',
+      });
+      return;
+    }
+
+    const body = req.body as {
+      fileName?: unknown;
+      mimeType?: unknown;
+      dataBase64?: unknown;
+    };
+
+    const rawFileName = typeof body?.fileName === 'string' ? body.fileName.trim() : '';
+    const rawMime = typeof body?.mimeType === 'string' ? body.mimeType.trim().toLowerCase() : '';
+    const rawData = typeof body?.dataBase64 === 'string' ? body.dataBase64.trim() : '';
+
+    if (!rawFileName || !rawData) {
+      res.status(400).json({ ok: false, error: 'Nama berkas dan isi file wajib dikirimkan.' });
+      return;
+    }
+
+    const baseName = path.basename(rawFileName).replace(/[^\w.\-\s()]/g, '_').slice(0, 140);
+    let ext = path.extname(baseName).toLowerCase();
+    if (!ALLOWED_UPLOAD_EXT_META[ext] && rawMime && MIME_TO_EXT[rawMime]) {
+      ext = MIME_TO_EXT[rawMime];
+    }
+
+    const meta = ALLOWED_UPLOAD_EXT_META[ext];
+    if (!meta) {
+      res.status(400).json({
+        ok: false,
+        error: 'Format file tidak didukung. Gunakan PDF, DOCX, XLSX, JPG, PNG, atau WebP.',
+      });
+      return;
+    }
+
+    const commaIdx = rawData.indexOf(',');
+    const cleanBase64 = rawData.startsWith('data:') && commaIdx !== -1 ? rawData.slice(commaIdx + 1) : rawData;
+    let buffer: Buffer;
+    try {
+      buffer = Buffer.from(cleanBase64, 'base64');
+    } catch {
+      res.status(400).json({ ok: false, error: 'Data berkas tidak valid.' });
+      return;
+    }
+
+    if (!buffer || buffer.length === 0) {
+      res.status(400).json({ ok: false, error: 'Berkas kosong dan tidak dapat disimpan.' });
+      return;
+    }
+    if (buffer.length > MAX_DOKUMEN_UPLOAD_BYTES) {
+      res.status(400).json({
+        ok: false,
+        error: 'Ukuran berkas melebihi batas maksimum 15 MB.',
+      });
+      return;
+    }
+
+    ensureUploadsDir();
+    const storedName = `dok-${Date.now()}-${crypto.randomUUID().slice(0, 8)}${ext}`;
+    const resolvedBase = path.resolve(UPLOADS_DIR);
+    const resolvedTarget = path.resolve(resolvedBase, storedName);
+    if (!resolvedTarget.startsWith(resolvedBase + path.sep)) {
+      res.status(400).json({ ok: false, error: 'Lokasi penyimpanan file tidak valid.' });
+      return;
+    }
+
+    fs.writeFileSync(resolvedTarget, buffer);
+
+    const safeDisplayName = baseName.endsWith(ext) ? baseName : `${baseName}${ext}`;
+    res.json({
+      ok: true,
+      fileUrl: `/api/public/dokumen-file/${storedName}`,
+      fileName: safeDisplayName,
+      fileSizeBytes: buffer.length,
+      format: meta.format,
+      mimeType: meta.mime,
+    });
+  });
+
+  app.get('/api/public/dokumen-file/:storedName', (req: Request, res: Response) => {
+    const rawStored = typeof req.params.storedName === 'string' ? req.params.storedName.trim() : '';
+    if (!/^[a-zA-Z0-9_-]+\.[a-zA-Z0-9]{2,5}$/.test(rawStored)) {
+      res.status(400).json({ ok: false, error: 'Nama file tidak valid.' });
+      return;
+    }
+
+    const ext = path.extname(rawStored).toLowerCase();
+    const meta = ALLOWED_UPLOAD_EXT_META[ext];
+    if (!meta) {
+      res.status(400).json({ ok: false, error: 'Ekstensi file tidak diizinkan.' });
+      return;
+    }
+
+    const resolvedBase = path.resolve(UPLOADS_DIR);
+    const resolvedTarget = path.resolve(resolvedBase, rawStored);
+    if (!resolvedTarget.startsWith(resolvedBase + path.sep) || !fs.existsSync(resolvedTarget)) {
+      res.status(404).json({ ok: false, error: 'Berkas tidak ditemukan.' });
+      return;
+    }
+
+    const expectedUrl = `/api/public/dokumen-file/${rawStored}`;
+    const matchedDoc = Array.isArray(stateStore.data.dokumenList)
+      ? stateStore.data.dokumenList.find((d) => d.fileUrl === expectedUrl)
+      : undefined;
+    const requestedName =
+      typeof req.query.name === 'string' && req.query.name.trim()
+        ? req.query.name.trim()
+        : matchedDoc?.fileName || rawStored;
+    const cleanDownloadName =
+      path
+        .basename(requestedName)
+        .replace(/[^\w.\-\s()]/g, '_')
+        .slice(0, 140) || rawStored;
+    const finalDownloadName = cleanDownloadName.toLowerCase().endsWith(ext)
+      ? cleanDownloadName
+      : `${cleanDownloadName}${ext}`;
+
+    const stat = fs.statSync(resolvedTarget);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.setHeader('Content-Type', meta.mime);
+    res.setHeader('Content-Length', String(stat.size));
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${finalDownloadName}"; filename*=UTF-8''${encodeURIComponent(finalDownloadName)}`
+    );
+
+    const stream = fs.createReadStream(resolvedTarget);
+    stream.on('error', () => {
+      if (!res.headersSent) {
+        res.status(500).json({ ok: false, error: 'Gagal membaca berkas dari penyimpanan.' });
+      } else {
+        res.destroy();
+      }
+    });
+    stream.pipe(res);
   });
 
   if (process.env.NODE_ENV !== 'production') {

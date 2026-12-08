@@ -95,7 +95,7 @@ export const KepalaSekolahPortal: React.FC = () => {
 
         <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-5">
           <div className="flex items-center justify-between text-slate-500 text-sm mb-2">
-            <span>Pendaftar PPDB Masuk</span>
+            <span>Pendaftar SPMB Masuk</span>
             <ClipboardList className="w-4 h-4 text-sky-700" />
           </div>
           <p className="text-3xl font-bold text-[#0F172A] tabular-nums">
@@ -127,7 +127,7 @@ export const KepalaSekolahPortal: React.FC = () => {
         </div>
       </div>
 
-      {/* Progres E-Rapor Kelas 1A-6B & Rekap PPDB per Gelombang */}
+      {/* Progres E-Rapor Kelas 1A-6B & Rekap SPMB per Gelombang */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6">
           <h2 className="text-lg font-bold text-[#0F172A] mb-1">
@@ -179,7 +179,7 @@ export const KepalaSekolahPortal: React.FC = () => {
         <div className="lg:col-span-5 space-y-6">
           <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6">
             <h2 className="text-lg font-bold text-[#0F172A] mb-4">
-              Rekap Pendaftar PPDB per Gelombang
+              Rekap Pendaftar SPMB per Gelombang
             </h2>
             <div className="space-y-3">
               {ppdbGelombang.map((g) => {

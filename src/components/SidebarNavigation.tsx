@@ -1,47 +1,88 @@
 import React, { useState } from 'react';
 import {
+  Award,
+  BookOpen,
+  Building2,
+  Calendar,
   CheckCircle2,
+  Clock,
+  Download,
   FileCheck2,
+  HelpCircle,
   Home,
+  Image as ImageIcon,
+  KeyRound,
+  Landmark,
   LayoutDashboard,
   LayoutGrid,
   Lock,
   LogOut,
   Menu,
+  Newspaper,
+  Palette,
   RotateCcw,
   Settings,
+  Users,
+  Wallet,
   X,
 } from 'lucide-react';
+import { ImageWithFallback } from './ui/ImageWithFallback';
 import { useSimm } from '../context/SimmContext';
-import { RoleId } from '../types/simm';
+import { AdminMenuKey, RoleId } from '../types/simm';
 
 const ALL_MENUS: { id: RoleId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'publik', label: 'Website Resmi Sekolah', icon: Home },
-  { id: 'login', label: "Portal Login Admin & Syafi'iyahCBT", icon: Lock },
-  { id: 'ppdb', label: 'Portal PPDB Online 2027/2028', icon: FileCheck2 },
-  { id: 'kepala_sekolah', label: '1. Kepala Sekolah (Dashboard)', icon: LayoutDashboard },
-  { id: 'tata_usaha', label: '2. Admin Update Aplikasi & TU', icon: Settings },
+  { id: 'spmb', label: 'Portal SPMB Online 2027/2028', icon: FileCheck2 },
+  { id: 'login', label: 'Login Admin & Update Aplikasi', icon: Lock },
+  { id: 'tata_usaha', label: 'Admin Update Konten Web & SPMB', icon: Settings },
 ];
 
-const PUBLIC_ROLES: RoleId[] = ['publik', 'ppdb', 'login'];
+const ADMIN_CMS_MENUS: {
+  id: AdminMenuKey;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badgeKey?: 'guru' | 'berita' | 'agenda' | 'prestasi' | 'galeri' | 'fasilitas' | 'karya' | 'program' | 'faq' | 'spmb' | 'unduhan' | 'akun';
+}[] = [
+  { id: 'profil', label: 'Profil & Identitas Sekolah', icon: Landmark },
+  { id: 'guru', label: 'Dewan Guru & Tendik', icon: Users, badgeKey: 'guru' },
+  { id: 'berita', label: 'Berita & Pengumuman', icon: Newspaper, badgeKey: 'berita' },
+  { id: 'agenda', label: 'Agenda Akademik', icon: Calendar, badgeKey: 'agenda' },
+  { id: 'prestasi', label: 'Prestasi Siswa & Guru', icon: Award, badgeKey: 'prestasi' },
+  { id: 'galeri', label: 'Galeri Foto Kegiatan', icon: ImageIcon, badgeKey: 'galeri' },
+  { id: 'fasilitas', label: 'Sarana & Fasilitas', icon: Building2, badgeKey: 'fasilitas' },
+  { id: 'karya', label: 'Karya Kreatif Siswa', icon: Palette, badgeKey: 'karya' },
+  { id: 'program', label: 'Program Unggulan', icon: BookOpen, badgeKey: 'program' },
+  { id: 'faq', label: 'Tanya Jawab (FAQ)', icon: HelpCircle, badgeKey: 'faq' },
+  { id: 'spmb', label: 'Gelombang & Banner SPMB', icon: FileCheck2, badgeKey: 'spmb' },
+  { id: 'unduhan', label: 'Informasi lainnya', icon: Download, badgeKey: 'unduhan' },
+  { id: 'akun', label: 'Akun Admin & Password', icon: KeyRound, badgeKey: 'akun' },
+];
 
-const ROLE_TITLES: Record<RoleId, string> = {
+const ADMIN_SERVICES_MENUS: {
+  id: AdminMenuKey;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badgeKey?: 'verif_ppdb' | 'kas';
+}[] = [
+  { id: 'verif_ppdb', label: 'Verifikasi Pendaftar SPMB', icon: FileCheck2, badgeKey: 'verif_ppdb' },
+  { id: 'kas', label: 'Kas & Keuangan Sekolah', icon: Wallet, badgeKey: 'kas' },
+];
+
+const PUBLIC_ROLES: RoleId[] = ['publik', 'spmb', 'login'];
+
+const ROLE_TITLES: Partial<Record<RoleId, string>> = {
   publik: 'Website Resmi Sekolah',
-  login: "Portal Login Admin & Syafi'iyahCBT",
-  ppdb: 'Portal PPDB Online 2027/2028',
-  kepala_sekolah: 'Kepala Sekolah (Dashboard)',
-  tata_usaha: 'Admin Update Aplikasi & TU',
-  guru_piket: 'Guru Piket Harian',
-  wali_kelas: 'Portal Wali Kelas & E-Rapor',
-  guru_mapel: 'Portal Guru Mata Pelajaran',
-  orang_tua: 'Portal Wali Santri / Orang Tua',
-  siswa: 'Portal Siswa & CBT',
+  login: 'Login Admin & Update Aplikasi',
+  spmb: 'Portal SPMB Online 2027/2028',
+  tata_usaha: 'Admin Update Konten Web & SPMB',
 };
 
 export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
     activeRole,
     setActiveRole,
+    adminMenu,
+    setAdminMenu,
     currentUser,
     logoutAccount,
     showToast,
@@ -50,6 +91,20 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
     menuDrawerOpen,
     setMenuDrawerOpen,
     isDesktop,
+    berita,
+    agenda,
+    prestasiList,
+    galeriList,
+    fasilitasList,
+    karyaList,
+    pilarProgramList,
+    faqList,
+    ppdbGelombang,
+    dokumenList,
+    profiles,
+    accounts,
+    ppdbPendaftar,
+    kas,
   } = useSimm();
 
   const [internalSidebarMobile, setInternalSidebarMobile] = useState(false);
@@ -57,6 +112,48 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
   const isPublicView = PUBLIC_ROLES.includes(activeRole) || !currentUser;
   const logoSrc =
     sekolahInfo.logo_url || '/assets/aistudio/Dokumen_dari_Gilang_langgi07__ce34cc8e';
+
+  const getBadgeCount = (badgeKey?: string) => {
+    switch (badgeKey) {
+      case 'guru':
+        return profiles.length;
+      case 'berita':
+        return berita.length;
+      case 'agenda':
+        return agenda.length;
+      case 'prestasi':
+        return prestasiList.length;
+      case 'galeri':
+        return galeriList.length;
+      case 'fasilitas':
+        return fasilitasList.length;
+      case 'karya':
+        return karyaList.length;
+      case 'program':
+        return pilarProgramList.length;
+      case 'faq':
+        return faqList.length;
+      case 'spmb':
+        return ppdbGelombang.length;
+      case 'unduhan':
+        return dokumenList.length;
+      case 'akun':
+        return accounts.length;
+      case 'verif_ppdb':
+        return ppdbPendaftar.filter((p) => p.status_seleksi === 'Menunggu Verifikasi').length;
+      case 'kas':
+        return kas.length;
+      default:
+        return undefined;
+    }
+  };
+
+  const allAdminMenus = [...ADMIN_CMS_MENUS, ...ADMIN_SERVICES_MENUS];
+  const currentAdminMenuMeta = allAdminMenus.find((m) => m.id === adminMenu);
+  const activeRoleTitle =
+    activeRole === 'tata_usaha'
+      ? (currentAdminMenuMeta ? currentAdminMenuMeta.label : 'Admin Update & SPMB')
+      : (ROLE_TITLES[activeRole] || sekolahInfo.nama_madrasah);
 
   const navigateWithAuthCheck = (targetRole: RoleId) => {
     if (!PUBLIC_ROLES.includes(targetRole) && !currentUser) {
@@ -84,9 +181,10 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
           <div className="flex items-center justify-between pb-4 border-b border-slate-200">
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0 shadow-xs">
-                <img
+                <ImageWithFallback
                   src={logoSrc}
                   alt={`Logo ${sekolahInfo.nama_madrasah}`}
+                  compact
                   className="w-full h-full object-contain"
                 />
               </div>
@@ -154,7 +252,105 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
     );
   };
 
-  // 1. Tampilan Khusus Publik & Portal PPDB (HANYA Navbar Putih Gambar 2, TANPA Header Hitam di Atasnya)
+  const renderAdminMenuButtons = (onSelect?: () => void) => (
+    <div className="space-y-4">
+      {/* Kelompok 1: Update Konten Website (CMS) */}
+      <div>
+        <div className="flex items-center justify-between px-2.5 mb-1.5">
+          <span className="text-[10px] font-bold tracking-wider text-sky-400 uppercase">
+            Update Website (CMS)
+          </span>
+          <span className="text-[9px] font-mono text-slate-400 font-semibold bg-slate-800/80 px-1.5 py-0.5 rounded">
+            {ADMIN_CMS_MENUS.length} Menu
+          </span>
+        </div>
+        <div className="space-y-1">
+          {ADMIN_CMS_MENUS.map((item) => {
+            const IconComp = item.icon;
+            const isActive = activeRole === 'tata_usaha' && adminMenu === item.id;
+            const count = getBadgeCount(item.badgeKey);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  if (activeRole !== 'tata_usaha') setActiveRole('tata_usaha');
+                  setAdminMenu(item.id);
+                  if (onSelect) onSelect();
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all cursor-pointer text-left ${
+                  isActive
+                    ? 'bg-sky-600 text-white font-bold shadow-xs border-l-4 border-sky-300 pl-2'
+                    : 'text-slate-300 hover:bg-slate-800/80 hover:text-white font-medium'
+                }`}
+              >
+                <IconComp className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-sky-400'}`} />
+                <span className="flex-1 truncate">{item.label}</span>
+                {typeof count === 'number' && count > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums font-mono font-bold ${
+                      isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-400'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Kelompok 2: Layanan & Administrasi */}
+      <div>
+        <div className="flex items-center justify-between px-2.5 mb-1.5">
+          <span className="text-[10px] font-bold tracking-wider text-amber-400 uppercase">
+            Layanan &amp; Administrasi
+          </span>
+          <span className="text-[10px] font-mono text-slate-400 font-semibold bg-slate-800/80 px-1.5 py-0.5 rounded">
+            3 Menu
+          </span>
+        </div>
+        <div className="space-y-1">
+          {ADMIN_SERVICES_MENUS.map((item) => {
+            const IconComp = item.icon;
+            const isActive = activeRole === 'tata_usaha' && adminMenu === item.id;
+            const count = getBadgeCount(item.badgeKey);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  if (activeRole !== 'tata_usaha') setActiveRole('tata_usaha');
+                  setAdminMenu(item.id);
+                  if (onSelect) onSelect();
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all cursor-pointer text-left ${
+                  isActive
+                    ? 'bg-amber-500 text-slate-950 font-bold shadow-xs border-l-4 border-amber-200 pl-2'
+                    : 'text-slate-300 hover:bg-slate-800/80 hover:text-white font-medium'
+                }`}
+              >
+                <IconComp className={`w-4 h-4 shrink-0 ${isActive ? 'text-slate-950' : 'text-amber-400'}`} />
+                <span className="flex-1 truncate">{item.label}</span>
+                {typeof count === 'number' && count > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums font-mono font-bold ${
+                      isActive ? 'bg-black/20 text-slate-950' : 'bg-slate-800 text-amber-300'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+
+  // 1. Tampilan Khusus Publik & Portal SPMB (HANYA Navbar Putih Gambar 2, TANPA Header Hitam di Atasnya)
   if (isPublicView) {
     return (
       <div className="min-h-screen w-full overflow-x-clip bg-[#F8FAFC] text-[#0F172A] flex flex-col relative">
@@ -163,12 +359,6 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
       </div>
     );
   }
-
-  const activeRoleMeta = ALL_MENUS.find((m) => m.id === activeRole);
-  const activeRoleTitle =
-    activeRoleMeta?.label.replace(/^\d+\.\s*/, '') ||
-    ROLE_TITLES[activeRole] ||
-    sekolahInfo.nama_madrasah;
 
   // 2. Tampilan Ruang Kerja Internal (Sidebar Kiri di Laptop lg:, Bottom Tab Bar App di Android/iOS < lg)
   return (
@@ -221,9 +411,10 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
         <div className="p-6 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow">
-              <img
+              <ImageWithFallback
                 src={logoSrc}
                 alt={`Logo ${sekolahInfo.nama_madrasah}`}
+                compact
                 className="w-full h-full object-contain"
               />
             </div>
@@ -266,41 +457,16 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
           </button>
           <button
             type="button"
-            onClick={() => setActiveRole('ppdb')}
+            onClick={() => setActiveRole('spmb')}
             className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white transition-colors cursor-pointer border border-slate-700"
           >
             <FileCheck2 className="w-4 h-4 shrink-0 text-sky-400" />
-            <span>Ke Portal PPDB Online</span>
+            <span>Ke Portal SPMB Online</span>
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-1.5">
-          <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider px-3 mb-2">
-            Peran &amp; Ruang Kerja Internal:
-          </p>
-
-          {ALL_MENUS.slice(3).map((role) => {
-            const IconComp = role.icon;
-            const isActive = activeRole === role.id;
-            return (
-              <button
-                key={role.id}
-                type="button"
-                onClick={() => {
-                  navigateWithAuthCheck(role.id);
-                  setInternalSidebarMobile(false);
-                }}
-                className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-medium transition-colors cursor-pointer text-left ${
-                  isActive
-                    ? 'bg-slate-800 text-white shadow-sm font-semibold border-l-4 border-sky-500'
-                    : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
-                }`}
-              >
-                <IconComp className={`w-4 h-4 shrink-0 ${isActive ? 'text-sky-400' : 'text-slate-400'}`} />
-                <span className="truncate">{role.label}</span>
-              </button>
-            );
-          })}
+        <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-4">
+          {renderAdminMenuButtons(() => setInternalSidebarMobile(false))}
         </div>
 
         <div className="p-4 border-t border-slate-800 bg-slate-900/50 space-y-2.5">
@@ -337,7 +503,13 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
         {isDesktop && (
           <header className="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between gap-4 sticky top-0 z-20 shadow-2xs">
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-slate-400">Portal SIMM</span>
+              <span className="text-slate-400">Portal Admin</span>
+              <span className="text-slate-300">/</span>
+              <span className="text-slate-500 font-medium">
+                {ADMIN_CMS_MENUS.some((m) => m.id === adminMenu)
+                  ? 'Update Website'
+                  : 'Layanan & Data'}
+              </span>
               <span className="text-slate-300">/</span>
               <span className="font-bold text-[#0F2C4A]">
                 {activeRoleTitle}
@@ -396,32 +568,8 @@ export const SidebarNavigation: React.FC<{ children: React.ReactNode }> = ({ chi
               </div>
             </div>
 
-            <div className="overflow-y-auto px-5 py-4 space-y-2">
-              {ALL_MENUS.slice(3).map((role) => {
-                const IconComp = role.icon;
-                const isActive = activeRole === role.id;
-                return (
-                  <button
-                    key={role.id}
-                    type="button"
-                    onClick={() => {
-                      navigateWithAuthCheck(role.id);
-                      setRoleSheetOpen(false);
-                    }}
-                    className={`w-full min-h-[52px] flex items-center gap-3 px-4 rounded-2xl border text-left text-xs font-semibold cursor-pointer active:scale-[0.98] transition-transform ${
-                      isActive
-                        ? 'bg-[#123B66] border-[#123B66] text-white'
-                        : 'bg-slate-50 border-slate-200 text-slate-800'
-                    }`}
-                  >
-                    <IconComp
-                      className={`w-5 h-5 shrink-0 ${isActive ? 'text-[#F3C653]' : 'text-[#123B66]'}`}
-                    />
-                    <span className="flex-1 truncate">{role.label}</span>
-                    {isActive && <CheckCircle2 className="w-4 h-4 text-[#F3C653] shrink-0" />}
-                  </button>
-                );
-              })}
+            <div className="overflow-y-auto px-5 py-4 space-y-4">
+              {renderAdminMenuButtons(() => setRoleSheetOpen(false))}
             </div>
           </div>
         </div>

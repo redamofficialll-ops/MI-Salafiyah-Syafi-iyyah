@@ -31,9 +31,7 @@ const DEMO_SHORTCUTS: {
   user: string;
   pass: string;
 }[] = [
-  { role: 'tata_usaha', label: 'Admin Update / TU', user: 'admin', pass: 'admin123' },
-  { role: 'kepala_sekolah', label: 'Kepala Madrasah', user: 'kepala', pass: 'kepala123' },
-  { role: 'wali_kelas', label: 'Wali Kelas', user: 'walikelas', pass: 'guru123' },
+  { role: 'tata_usaha', label: 'Administrator Website & SPMB', user: 'admin', pass: 'admin123' },
 ];
 
 export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = false }) => {
@@ -106,15 +104,16 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
 
             <div className="mt-5 flex items-center gap-3.5">
               <div className="w-13 h-13 rounded-2xl bg-white p-1.5 shadow-sm flex items-center justify-center shrink-0">
-                <img
+                <ImageWithFallback
                   src={logoSrc}
                   alt={`Logo ${sekolahInfo.nama_madrasah}`}
+                  compact
                   className="w-full h-full object-contain"
                 />
               </div>
               <div className="min-w-0">
                 <h1 className="text-lg font-extrabold text-white tracking-tight leading-snug">
-                  Login Admin &amp; Syafi&apos;iyahCBT
+                  Login Administrator Website &amp; SPMB
                 </h1>
                 <p className="text-xs font-medium text-sky-200 truncate">
                   {sekolahInfo.nama_madrasah}
@@ -172,7 +171,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
                 Selamat Datang
               </h2>
               <p className="text-xs text-slate-500 leading-relaxed mt-1">
-                Masukkan kredensial akun resmi madrasah untuk mengelola konten aplikasi dan portal akademik.
+                Masukkan kredensial akun Administrator resmi madrasah untuk mengelola konten website dan data SPMB online.
               </p>
             </div>
 
@@ -189,7 +188,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Username / NISN / NIP
+                  Username Administrator
                 </label>
                 <div className="min-h-[48px] rounded-2xl border border-slate-200 bg-slate-50 flex items-center focus-within:bg-white focus-within:border-[#0B2038] focus-within:ring-2 focus-within:ring-[#0B2038]/15 transition-all">
                   <div className="pl-3.5 pr-1 text-slate-400">
@@ -288,7 +287,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
 
           <div className="mt-5 space-y-3 text-center">
             <p className="text-[11px] text-slate-500 leading-relaxed px-2">
-              Akses terbatas untuk Admin, Kepala Madrasah, dan Wali Kelas. Sesi tersimpan aman di perangkat.
+              Akses terbatas untuk akun Administrator Website &amp; SPMB resmi madrasah. Sesi tersimpan aman di perangkat.
             </p>
             <button
               type="button"
@@ -325,18 +324,18 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
         <div className="lg:col-span-7 flex flex-col justify-center order-2 lg:order-1">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#0F2A4A] border border-sky-500/30 text-sky-300 text-xs font-semibold w-fit mb-5 shadow-xs">
             <ShieldCheck className="w-4 h-4 text-sky-400" />
-            <span>PUSAT LOGIN ADMIN UPDATE APLIKASI &amp; PORTAL AKADEMIK</span>
+            <span>PUSAT LOGIN ADMINISTRATOR WEBSITE &amp; SPMB ONLINE</span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-black tracking-tight leading-[1.12] mb-4 text-white">
-            Kelola Konten Website &amp; Portal{' '}
+            Kelola Profil Sekolah &amp; SPMB{' '}
             <span className="block text-[#E5A93C] font-black uppercase tracking-tight">
               {sekolahInfo.nama_madrasah}.
             </span>
           </h1>
 
           <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-xl mb-7">
-            Masuk sebagai Administrator untuk memperbarui profil madrasah, berita, agenda, prestasi, galeri, fasilitas, karya siswa, program MI, PPDB, dan dokumen unduhan secara langsung—atau masuk sebagai GTK, Wali Santri, dan Siswa CBT.
+            Masuk sebagai Administrator untuk memperbarui profil sekolah, berita, agenda, prestasi, galeri, fasilitas, karya siswa, program unggulan, dan data pendaftaran SPMB online secara real-time.
           </p>
 
           <div className="bg-[#0C2340]/55 border border-sky-500/25 rounded-2xl p-5 sm:p-6 shadow-xl backdrop-blur-sm grid grid-cols-1 sm:grid-cols-12 gap-5 items-center max-w-xl mb-7">
@@ -346,7 +345,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
                   <Zap className="w-4 h-4 fill-amber-400" />
                 </div>
                 <span className="text-xs sm:text-[13px] font-semibold text-slate-100">
-                  Update Real-Time Seluruh Konten Aplikasi
+                  Update Real-Time Seluruh Halaman Website
                 </span>
               </div>
 
@@ -355,7 +354,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <span className="text-xs sm:text-[13px] font-semibold text-slate-100">
-                  Akses Terverifikasi Username &amp; Password
+                  Akses Aman Khusus Administrator Sekolah
                 </span>
               </div>
 
@@ -364,7 +363,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
                   <TrendingUp className="w-4 h-4" />
                 </div>
                 <span className="text-xs sm:text-[13px] font-semibold text-slate-100">
-                  Terhubung ke PPDB, E-Rapor &amp; Syafi&apos;iyahCBT
+                  Manajemen Data Pendaftar SPMB Online Terpadu
                 </span>
               </div>
             </div>
@@ -402,15 +401,16 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
           <div className="rounded-3xl bg-[#0D2138]/55 border border-sky-500/40 p-6 sm:p-8 shadow-2xl backdrop-blur-md relative overflow-hidden">
             <div className="flex items-center gap-3.5 mb-5 pb-4 border-b border-sky-500/20">
               <div className="w-12 h-12 rounded-2xl bg-white p-1 flex items-center justify-center shadow-md border border-sky-400/30 shrink-0">
-                <img
+                <ImageWithFallback
                   src={logoSrc}
                   alt={`Logo ${sekolahInfo.nama_madrasah}`}
+                  compact
                   className="w-full h-full object-contain"
                 />
               </div>
               <div>
                 <h2 className="text-xl font-black text-white tracking-tight leading-tight">
-                  Login Admin &amp; Syafi&apos;iyahCBT
+                  Login Administrator Website &amp; SPMB
                 </h2>
                 <p className="text-[11px] font-bold text-[#E5A93C] uppercase tracking-wider">
                   {sekolahInfo.nama_madrasah}
@@ -462,7 +462,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
 
             <h3 className="text-2xl font-bold text-white mb-1">Selamat Datang</h3>
             <p className="text-xs sm:text-[13px] text-slate-300 leading-relaxed mb-5">
-              Masukkan username dan kata sandi akun Anda untuk mengakses Panel Update Aplikasi atau portal akademik.
+              Masukkan username dan kata sandi akun Administrator untuk mengakses Panel Update Aplikasi &amp; SPMB Online.
             </p>
 
             {errorMsg && (
@@ -479,7 +479,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-semibold text-amber-300 mb-1.5">
                   <User className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Username / NISN / NIP</span>
+                  <span>Username Administrator</span>
                 </label>
                 <div className="relative rounded-xl border border-sky-500/40 bg-[#060F1E]/50 flex items-center focus-within:ring-2 focus-within:ring-sky-400 transition-all">
                   <div className="pl-3.5 pr-1 text-slate-400">
@@ -533,8 +533,8 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
               <div className="rounded-xl border border-sky-500/30 bg-[#060F1E]/40 p-3 flex items-start gap-3">
                 <Lock className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
                 <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Akses aplikasi ini terbatas untuk 3 akun resmi madrasah saja. Silakan hubungi
-                  Tata Usaha apabila Anda memerlukan akses.
+                  Akses aplikasi ini terbatas untuk akun Administrator resmi madrasah saja. Silakan hubungi
+                  Administrator apabila Anda memerlukan akses.
                 </p>
               </div>
 
@@ -570,7 +570,7 @@ export const LoginPortal: React.FC<LoginPortalProps> = ({ onClose, isModal = fal
                 ))}
               </div>
               <p className="text-[11px] text-sky-300/90 mt-2.5">
-                Hanya 3 akun resmi yang terdaftar: Admin, Kepala Madrasah, dan Wali Kelas.
+                Portal login resmi khusus Administrator Website &amp; SPMB {sekolahInfo.nama_madrasah}.
               </p>
             </div>
 

@@ -244,7 +244,7 @@ export async function fetchSpreadsheetMetadata(
 
   return {
     spreadsheetId: cleanId,
-    title: data.properties?.title || 'Spreadsheet PPDB',
+    title: data.properties?.title || 'Spreadsheet SPMB',
     sheets,
   };
 }
@@ -253,9 +253,9 @@ export async function createPpdbSpreadsheet(
   accessToken: string,
   madrasahName: string
 ): Promise<SpreadsheetMetadata> {
-  const title = `PPDB ${madrasahName || 'Madrasah'} (2027/2028)`;
-  const defaultSheet = 'Pendaftar PPDB';
-  const gelombangSheet = 'Gelombang PPDB';
+  const title = `SPMB ${madrasahName || 'Madrasah'} (2027/2028)`;
+  const defaultSheet = 'Pendaftar SPMB';
+  const gelombangSheet = 'Gelombang SPMB';
 
   const createRes = await fetch('https://sheets.googleapis.com/v4/spreadsheets', {
     method: 'POST',
@@ -343,7 +343,7 @@ export async function ensureSheetTabExists(
   knownSheets?: string[]
 ): Promise<string[]> {
   const cleanId = extractSpreadsheetId(spreadsheetId);
-  const target = tabName.trim() || 'Gelombang PPDB';
+  const target = tabName.trim() || 'Gelombang SPMB';
   const currentSheets =
     knownSheets ?? (await fetchSpreadsheetMetadata(accessToken, cleanId)).sheets;
   if (currentSheets.includes(target)) {
@@ -468,7 +468,7 @@ export async function writeGelombangToSheet(
   knownSheets?: string[]
 ): Promise<{ updatedRows: number; resolvedGelombangSheetName: string }> {
   const cleanId = extractSpreadsheetId(spreadsheetId);
-  const targetSheet = gelombangSheetName.trim() || 'Gelombang PPDB';
+  const targetSheet = gelombangSheetName.trim() || 'Gelombang SPMB';
   await ensureSheetTabExists(accessToken, cleanId, targetSheet, knownSheets);
 
   const quotedSheet = escapeSheetTitle(targetSheet);
@@ -559,13 +559,13 @@ export async function writeAllPpdbToSpreadsheet(
   const updatedTabs = await ensureSheetTabExists(
     accessToken,
     cleanId,
-    gelombangSheetName || 'Gelombang PPDB',
+    gelombangSheetName || 'Gelombang SPMB',
     meta.sheets
   );
   const gelombangRes = await writeGelombangToSheet(
     accessToken,
     cleanId,
-    gelombangSheetName || 'Gelombang PPDB',
+    gelombangSheetName || 'Gelombang SPMB',
     gelombangList,
     pendaftarList,
     updatedTabs
@@ -601,7 +601,7 @@ export async function readPpdbFromSheet(
   accessToken: string,
   spreadsheetId: string,
   sheetName: string,
-  gelombangSheetName = 'Gelombang PPDB'
+  gelombangSheetName = 'Gelombang SPMB'
 ): Promise<{
   rows: Array<Partial<PpdbPendaftar>>;
   gelombangRows: Array<Partial<PpdbGelombang>>;
@@ -736,7 +736,7 @@ export async function readPpdbFromSheet(
     }
   }
 
-  // Baca pula tab Gelombang PPDB jika tersedia di Spreadsheet
+  // Baca pula tab Gelombang SPMB jika tersedia di Spreadsheet
   const gelombangRows: Array<Partial<PpdbGelombang>> = [];
   const targetGelSheet = meta.sheets.find(
     (s) => s.toLowerCase() === gelombangSheetName.trim().toLowerCase()
@@ -799,7 +799,7 @@ export async function readPpdbFromSheet(
         }
       }
     } catch {
-      // Abaikan kegagalan opsional baca tab Gelombang PPDB
+      // Abaikan kegagalan opsional baca tab Gelombang SPMB
     }
   }
 
