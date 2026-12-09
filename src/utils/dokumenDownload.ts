@@ -46,7 +46,7 @@ export async function downloadUploadedDokumenFile(
 
   const finalName = resolveDownloadFilename(params);
   const sep = fileUrl.includes('?') ? '&' : '?';
-  const fetchUrl = `${fileUrl}${sep}name=${encodeURIComponent(finalName)}&_ts=${Date.now()}`;
+  const fetchUrl = `${fileUrl}${sep}name=${encodeURIComponent(finalName)}&download=1&_ts=${Date.now()}`;
 
   try {
     const res = await fetch(fetchUrl, {

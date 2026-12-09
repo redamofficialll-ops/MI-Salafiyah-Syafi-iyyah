@@ -44,6 +44,7 @@ import {
   Star,
   Users,
   X,
+  Eye,
 } from 'lucide-react';
 import {
   MobilePublicAppBar,
@@ -266,6 +267,7 @@ export const PublicWebsitePortal: React.FC = () => {
     type: 'success' | 'warning';
     text: string;
   } | null>(null);
+  const [previewDokumenItem, setPreviewDokumenItem] = useState<DokumenUnduhanItem | null>(null);
 
   const handleDownloadDokumen = async (dok: DokumenUnduhanItem) => {
     if (!dok.fileUrl) {
@@ -325,7 +327,6 @@ export const PublicWebsitePortal: React.FC = () => {
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showWaModal, setShowWaModal] = useState(false);
   const [showSambutanModal, setShowSambutanModal] = useState(false);
-  const [ppdbPosterIdx, setPpdbPosterIdx] = useState(0);
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
   const [heroSlideDirection, setHeroSlideDirection] = useState<1 | -1>(1);
   const [isHeroHovered, setIsHeroHovered] = useState(false);
@@ -634,33 +635,17 @@ export const PublicWebsitePortal: React.FC = () => {
         ? `${activeWave.nama} (${activeWave.status})`
         : 'Informasi Gelombang SPMB Terbaru';
 
-  const ppdbPosterSlides = useMemo(() => {
-    const active = ppdbGelombang.filter((g) => g.status === 'Dibuka');
-    const source = active.length > 0 ? active : ppdbGelombang;
-    return source.map((gel) => ({
-      id: gel.id,
-      image:
-        gel.gambar ||
-        (gel.kode === 'G1'
-          ? '/src/assets/images/mi_ppdb_poster_1796119500473.jpg'
-          : gel.kode === 'G2'
-            ? '/src/assets/images/hero_madrasah_campus_1796029076128.jpg'
-            : '/src/assets/images/news_tahfidz_ceremony_1796029076247.jpg'),
-      kicker: `${gel.kode} · ${gel.jalur}`,
-      title: `${gel.nama} (${gel.status})`,
-      dateRange: `${formatTanggalId(gel.tanggal_buka)} s.d. ${formatTanggalId(gel.tanggal_tutup)}`,
-      keterangan: gel.keterangan,
-    }));
-  }, [ppdbGelombang]);
-
-  const safePosterIdx =
-    ppdbPosterSlides.length > 0 ? ppdbPosterIdx % ppdbPosterSlides.length : 0;
-
   const publishedBerita = berita.filter((b) => b.dipublikasikan);
   const filteredBerita =
     kategoriBerita === 'Semua'
       ? publishedBerita
-      : publishedBerita.filter((b) => b.kategori === kategoriBerita);
+      : publishedBerita.filter((b) => {
+          if (kategoriBerita === 'SPMB') {
+            const katStr = String(b.kategori).toUpperCase();
+            return katStr === 'SPMB' || katStr === 'PPDB';
+          }
+          return b.kategori === kategoriBerita;
+        });
 
   const filteredDokumen = DOKUMEN_UNDUHAN.filter((d) => {
     const matchKat =
@@ -4148,10 +4133,21 @@ export const PublicWebsitePortal: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3 shrink-0 self-start md:self-center">
+                      <div className="flex items-center gap-2.5 shrink-0 self-start md:self-center">
                         <span className="text-xs text-slate-400 hidden sm:inline tabular-nums">
                           {dok.downloads}x diunduh
                         </span>
+                        {dok.fileUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewDokumenItem(dok)}
+                            className="inline-flex items-center gap-1 px-3 py-2.5 rounded-xl text-xs font-bold bg-sky-50 hover:bg-sky-100 text-[#123B66] border border-sky-200 transition-colors cursor-pointer"
+                            title="Lihat / Preview Berkas"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-sky-600" />
+                            <span>Lihat</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           disabled={downloadingDocId === dok.id}
@@ -4222,9 +4218,9 @@ export const PublicWebsitePortal: React.FC = () => {
           {/* SECTION 1: HERO EDITORIAL + QUICK LINKS + STATS BAR */}
           <section id="beranda-publik" className="bg-white border-b border-[#DFE7E2]">
             <div className="max-w-[1240px] mx-auto px-4 sm:px-6 pt-6 pb-8 lg:pt-8 lg:pb-9">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
                 {/* Kolom Kiri Hero */}
-                <div className="lg:col-span-6 flex flex-col justify-center lg:pt-2">
+                <div className="lg:col-span-6 flex flex-col justify-center">
                   <div className="flex items-center gap-2.5 mb-3">
                     <span className="w-7 h-[2px] bg-[#D99B26] rounded-full shrink-0" aria-hidden="true" />
                     <p className="text-xs font-semibold tracking-wider text-[#1F6FA8]">
@@ -4427,12 +4423,12 @@ export const PublicWebsitePortal: React.FC = () => {
                 </div>
               </div>
 
-              {/* Strip 5 Akses Cepat di Bawah Hero (Penuh di semua ukuran layar tanpa celah kosong) */}
-              <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {/* Strip 6 Akses Cepat di Bawah Hero (Penuh di semua ukuran layar tanpa celah kosong) */}
+              <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                 <button
                   type="button"
                   onClick={() => setActiveRole('spmb')}
-                  className="group flex items-center justify-between gap-2 p-3.5 rounded-xl bg-[#F8FBFA] hover:bg-[#EDF6F2] border border-[#DFE7E2] text-left transition-all duration-150 active:scale-95 cursor-pointer"
+                  className="group flex items-center justify-between gap-2 p-3.5 rounded-xl bg-[#F8FBFA] hover:bg-[#EDF6F2] border border-[#DFE7E2] text-left transition-all duration-150 active:scale-95 cursor-pointer h-full"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-9 h-9 rounded-lg bg-sky-100 text-[#123B66] flex items-center justify-center shrink-0">
@@ -4450,16 +4446,16 @@ export const PublicWebsitePortal: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => setShowLoginModal(true)}
-                  className="group flex items-center justify-between gap-2 p-3.5 rounded-xl bg-[#F8FBFA] hover:bg-[#EDF6F2] border border-[#DFE7E2] text-left transition-all duration-150 active:scale-95 cursor-pointer"
+                  onClick={() => handleNavClick('prestasi')}
+                  className="group flex items-center justify-between gap-2 p-3.5 rounded-xl bg-[#F8FBFA] hover:bg-[#EDF6F2] border border-[#DFE7E2] text-left transition-all duration-150 active:scale-95 cursor-pointer h-full"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
-                      <Lock className="w-4 h-4" />
+                      <Award className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#0F2C4A] truncate">Portal Admin</p>
-                      <p className="text-[11px] text-slate-500 truncate">Kelola Website &amp; SPMB</p>
+                      <p className="text-xs font-bold text-[#0F2C4A] truncate">Prestasi Santri</p>
+                      <p className="text-[11px] text-slate-500 truncate">Juara &amp; Capaian</p>
                     </div>
                   </div>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#123B66] shrink-0" />
@@ -4468,7 +4464,7 @@ export const PublicWebsitePortal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleNavClick('program_mi')}
-                  className="group flex items-center justify-between gap-2 p-3.5 rounded-xl bg-[#F8FBFA] hover:bg-[#EDF6F2] border border-[#DFE7E2] text-left transition-all duration-150 active:scale-95 cursor-pointer"
+                  className="group flex items-center justify-between gap-2 p-3.5 rounded-xl bg-[#F8FBFA] hover:bg-[#EDF6F2] border border-[#DFE7E2] text-left transition-all duration-150 active:scale-95 cursor-pointer h-full"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-9 h-9 rounded-lg bg-sky-100 text-[#123B66] flex items-center justify-center shrink-0">
@@ -4476,7 +4472,7 @@ export const PublicWebsitePortal: React.FC = () => {
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-[#0F2C4A] truncate">Tahfidz Juz 30</p>
-                      <p className="text-[11px] text-slate-500 truncate">Murojaah Terbimbing</p>
+                      <p className="text-[11px] text-slate-500 truncate">Target Hafalan</p>
                     </div>
                   </div>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#123B66] shrink-0" />
@@ -4485,7 +4481,7 @@ export const PublicWebsitePortal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleNavClick('galeri')}
-                  className="group flex items-center justify-between gap-2 p-3.5 rounded-xl bg-[#F8FBFA] hover:bg-[#EDF6F2] border border-[#DFE7E2] text-left transition-all duration-150 active:scale-95 cursor-pointer"
+                  className="group flex items-center justify-between gap-2 p-3.5 rounded-xl bg-[#F8FBFA] hover:bg-[#EDF6F2] border border-[#DFE7E2] text-left transition-all duration-150 active:scale-95 cursor-pointer h-full"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-9 h-9 rounded-lg bg-sky-100 text-[#123B66] flex items-center justify-center shrink-0">
@@ -4493,7 +4489,7 @@ export const PublicWebsitePortal: React.FC = () => {
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-[#0F2C4A] truncate">Kegiatan Santri</p>
-                      <p className="text-[11px] text-slate-500 truncate">Galeri &amp; Pramuka</p>
+                      <p className="text-[11px] text-slate-500 truncate">Galeri &amp; Momen</p>
                     </div>
                   </div>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#123B66] shrink-0" />
@@ -4502,7 +4498,7 @@ export const PublicWebsitePortal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleNavClick('fasilitas')}
-                  className="col-span-2 sm:col-span-2 lg:col-span-1 group flex items-center justify-between gap-2 p-3.5 rounded-xl bg-[#F8FBFA] hover:bg-[#EDF6F2] border border-[#DFE7E2] text-left transition-all duration-150 active:scale-95 cursor-pointer"
+                  className="group flex items-center justify-between gap-2 p-3.5 rounded-xl bg-[#F8FBFA] hover:bg-[#EDF6F2] border border-[#DFE7E2] text-left transition-all duration-150 active:scale-95 cursor-pointer h-full"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-9 h-9 rounded-lg bg-sky-100 text-[#123B66] flex items-center justify-center shrink-0">
@@ -4510,7 +4506,24 @@ export const PublicWebsitePortal: React.FC = () => {
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-[#0F2C4A] truncate">Fasilitas MI</p>
-                      <p className="text-[11px] text-slate-500 truncate">Kelas, Perpus &amp; Masjid</p>
+                      <p className="text-[11px] text-slate-500 truncate">Kelas &amp; Masjid</p>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#123B66] shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleNavClick('unduhan')}
+                  className="group flex items-center justify-between gap-2 p-3.5 rounded-xl bg-[#F8FBFA] hover:bg-[#EDF6F2] border border-[#DFE7E2] text-left transition-all duration-150 active:scale-95 cursor-pointer h-full"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-sky-100 text-[#123B66] flex items-center justify-center shrink-0">
+                      <FileText className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#0F2C4A] truncate">Brosur &amp; Berkas</p>
+                      <p className="text-[11px] text-slate-500 truncate">Unduhan Resmi</p>
                     </div>
                   </div>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#123B66] shrink-0" />
@@ -4650,7 +4663,7 @@ export const PublicWebsitePortal: React.FC = () => {
                     {(() => {
                       const utama = filteredBerita[0];
                       return (
-                        <article className="relative rounded-2xl overflow-hidden border border-[#DFE7E2] bg-[#0D2A47] min-h-[300px] sm:min-h-[340px] flex flex-col justify-end shadow-xs group">
+                        <article className="relative rounded-2xl overflow-hidden border border-[#DFE7E2] bg-[#0D2A47] min-h-[310px] sm:min-h-[350px] flex flex-col justify-end shadow-xs group">
                           <ImageWithFallback
                             src={utama.gambar_url}
                             alt={utama.judul}
@@ -4684,86 +4697,52 @@ export const PublicWebsitePortal: React.FC = () => {
                       );
                     })()}
 
-                    {/* Grid Kartu Berita Sekunder (Layout adaptif 1/2/3/4 agar tidak pernah ada kolom bolong) */}
+                    {/* Grid Kartu Berita Sekunder (4 kartu rapi seimbang tanpa slot kosong / bolong) */}
                     {(() => {
-                      const secondary = filteredBerita.slice(1, 5);
+                      const utama = filteredBerita[0] || publishedBerita[0];
+                      if (!utama) return null;
+
+                      const categorySecondary = filteredBerita.filter((b) => b.id !== utama.id);
+                      const otherNews = publishedBerita.filter(
+                        (b) => b.id !== utama.id && !categorySecondary.some((c) => c.id === b.id)
+                      );
+                      const secondary = [...categorySecondary, ...otherNews].slice(0, 4);
                       if (secondary.length === 0) return null;
 
-                      if (secondary.length === 1) {
-                        const item = secondary[0];
-                        return (
-                          <article className="bg-white rounded-2xl border border-[#DFE7E2] overflow-hidden grid grid-cols-1 sm:grid-cols-12 hover:border-sky-300 transition-colors">
-                            <div className="sm:col-span-5 h-48 sm:h-auto min-h-[180px] overflow-hidden bg-slate-100">
-                              <ImageWithFallback
-                                src={item.gambar_url}
-                                alt={item.judul}
-                                className="w-full h-full object-cover"
-                              />
-                            </div>
-                            <div className="sm:col-span-7 p-5 flex flex-col justify-between">
-                              <div>
-                                <div className="flex items-center gap-2 text-xs text-slate-500 mb-2">
-                                  <span className="font-semibold text-[#1F6FA8]">{item.kategori}</span>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="tabular-nums">{formatTanggalId(item.tanggal)}</span>
-                                </div>
-                                <h3 className="text-base font-bold text-[#0E2440] leading-snug mb-2">
-                                  {item.judul}
-                                </h3>
-                                <p className="text-xs sm:text-[13px] text-slate-600 line-clamp-3 leading-relaxed">
-                                  {item.ringkasan}
-                                </p>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => setSelectedBerita(item)}
-                                className="mt-4 text-xs font-bold text-[#123B66] hover:text-[#1D6CA4] inline-flex items-center gap-1 cursor-pointer self-start"
-                              >
-                                <span>Baca Selengkapnya</span>
-                                <ArrowRight className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </article>
-                        );
-                      }
-
-                      const gridCols =
-                        secondary.length === 3
-                          ? 'grid-cols-1 sm:grid-cols-3'
-                          : 'grid-cols-1 sm:grid-cols-2';
-
                       return (
-                        <div className={`grid gap-5 ${gridCols}`}>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                           {secondary.map((item) => (
                             <article
                               key={item.id}
-                              className="bg-white rounded-2xl border border-[#DFE7E2] overflow-hidden flex flex-col hover:border-sky-300 transition-colors"
+                              className="bg-white rounded-2xl border border-[#DFE7E2] overflow-hidden flex flex-col justify-between hover:border-sky-300 transition-colors h-full"
                             >
-                              <div className="h-40 overflow-hidden bg-slate-100">
+                              <div className="h-44 overflow-hidden bg-slate-100 shrink-0">
                                 <ImageWithFallback
                                   src={item.gambar_url}
                                   alt={item.judul}
                                   className="w-full h-full object-cover"
                                 />
                               </div>
-                              <div className="p-4 sm:p-5 flex-1 flex flex-col">
-                                <div className="flex items-center gap-2 text-xs text-slate-500 mb-2">
-                                  <span className="font-semibold text-[#1F6FA8]">{item.kategori}</span>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="tabular-nums">{formatTanggalId(item.tanggal)}</span>
+                              <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+                                <div>
+                                  <div className="flex items-center gap-2 text-xs text-slate-500 mb-2">
+                                    <span className="font-semibold text-[#1F6FA8]">{item.kategori}</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="tabular-nums">{formatTanggalId(item.tanggal)}</span>
+                                  </div>
+                                  <h3 className="text-[15px] font-bold text-[#0E2440] leading-snug mb-2 line-clamp-2">
+                                    {item.judul}
+                                  </h3>
+                                  <p className="text-xs sm:text-[13px] text-slate-600 line-clamp-2 mb-4 leading-relaxed">
+                                    {item.ringkasan}
+                                  </p>
                                 </div>
-                                <h3 className="text-[15px] font-bold text-[#0E2440] leading-snug mb-2 line-clamp-2">
-                                  {item.judul}
-                                </h3>
-                                <p className="text-xs sm:text-[13px] text-slate-600 line-clamp-2 mb-4 flex-1 leading-relaxed">
-                                  {item.ringkasan}
-                                </p>
                                 <button
                                   type="button"
                                   onClick={() => setSelectedBerita(item)}
                                   className="text-xs font-bold text-[#123B66] hover:text-[#1D6CA4] inline-flex items-center gap-1 cursor-pointer self-start"
                                 >
-                                  <span>Baca</span>
+                                  <span>Baca Selengkapnya</span>
                                   <ArrowRight className="w-3.5 h-3.5" />
                                 </button>
                               </div>
@@ -4776,8 +4755,8 @@ export const PublicWebsitePortal: React.FC = () => {
                 )}
 
                 {/* Panel Prestasi Terbaru Santri (Mengisi kolom kiri dengan bukti capaian nyata) */}
-                <div className="bg-white rounded-2xl border border-[#DFE7E2] p-5 sm:p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100">
+                <div className="bg-white rounded-2xl border border-[#DFE7E2] p-5 sm:p-6 flex-1 flex flex-col">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100 shrink-0">
                     <div className="flex items-center gap-2.5">
                       <div className="w-8 h-8 rounded-lg bg-[#FDF8EC] border border-[#F3DFB0] text-[#9A6B11] flex items-center justify-center shrink-0">
                         <Award className="w-4 h-4" />
@@ -4803,11 +4782,11 @@ export const PublicWebsitePortal: React.FC = () => {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1">
                     {PRESTASI_MI.slice(0, 3).map((pres) => (
                       <div
                         key={pres.id}
-                        className="rounded-xl bg-[#F8FBFA] border border-[#DFE7E2] p-4 flex flex-col justify-between"
+                        className="rounded-xl bg-[#F8FBFA] border border-[#DFE7E2] p-4 flex flex-col justify-between h-full"
                       >
                         <div>
                           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#9A6B11] mb-1.5">
@@ -4826,99 +4805,12 @@ export const PublicWebsitePortal: React.FC = () => {
                     ))}
                   </div>
                 </div>
-
-                {/* Banner Portal Pembelajaran & Rapor Digital */}
-                <div className="lg:mt-auto rounded-2xl bg-[#0D2A47] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-[#164C7A]">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-                      <GraduationCap className="w-5 h-5 text-[#F3C653]" />
-                    </div>
-                    <div>
-                      <p className="text-[11px] font-semibold text-sky-300">
-                        Akses Khusus Administrator Madrasah
-                      </p>
-                      <h3 className="text-sm sm:text-base font-bold text-white">
-                        Panel Administrasi &amp; Update Konten Website
-                      </h3>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowLoginModal(true)}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#EBB22E] hover:bg-[#d99f26] text-[#0E2440] text-xs font-extrabold whitespace-nowrap transition-all active:scale-95 cursor-pointer shrink-0"
-                  >
-                    <span>Masuk Portal</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
               </div>
 
-              {/* Kolom Kanan (4 cols): Poster SPMB + Sambutan Kepala Madrasah + Agenda Terdekat */}
+              {/* Kolom Kanan (4 cols): Sambutan Kepala Madrasah + Agenda Terdekat + Brosur SPMB & Panduan Resmi */}
               <div className="lg:col-span-4 flex flex-col gap-6">
-                {/* 1. Poster Penerimaan Siswa Baru Interaktif */}
-                <div className="bg-white rounded-2xl border border-[#DFE7E2] p-4 shadow-2xs">
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <div>
-                      <p className="text-[11px] font-semibold text-[#1F6FA8]">Informasi Resmi SPMB</p>
-                      <h3 className="text-sm font-bold text-[#0E2440]">
-                        {activeWave ? activeWave.nama : 'Penerimaan Santri Baru'}
-                      </h3>
-                    </div>
-                    {ppdbPosterSlides.length > 1 && (
-                      <div className="flex items-center gap-1">
-                        {ppdbPosterSlides.map((slide, idx) => (
-                          <button
-                            key={slide.id}
-                            type="button"
-                            onClick={() => setPpdbPosterIdx(idx)}
-                            aria-label={`Slide Info SPMB ${idx + 1}`}
-                            className={`h-2 rounded-full transition-all cursor-pointer ${
-                              safePosterIdx === idx ? 'w-5 bg-[#123B66]' : 'w-2 bg-slate-300'
-                            }`}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {(() => {
-                    const currentPoster = ppdbPosterSlides[safePosterIdx];
-                    return (
-                      <div className="relative rounded-xl overflow-hidden aspect-[4/4] bg-[#0D2A47] border border-slate-200">
-                        <ImageWithFallback
-                          src={currentPoster?.image || sekolahInfo.hero_image}
-                          alt={currentPoster?.title || `Poster SPMB ${sekolahInfo.nama_madrasah}`}
-                          className="w-full h-full object-cover"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#081527]/95 via-[#081527]/30 to-transparent" />
-                        <div className="absolute bottom-0 inset-x-0 p-4 text-white">
-                          <p className="text-[11px] font-bold text-[#F3C653] mb-1">
-                            {currentPoster ? currentPoster.kicker : 'Penerimaan Santri Baru'}
-                          </p>
-                          <p className="text-sm font-bold leading-snug mb-1">
-                            {currentPoster ? currentPoster.title : `SPMB ${sekolahInfo.nama_madrasah}`}
-                          </p>
-                          {currentPoster && (
-                            <p className="text-[11px] text-sky-100/90 leading-relaxed mb-3 line-clamp-2">
-                              {currentPoster.dateRange} · {currentPoster.keterangan}
-                            </p>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setActiveRole('spmb')}
-                            className="w-full py-2.5 px-3 rounded-lg bg-[#EBB22E] hover:bg-[#d99f26] text-[#0E2440] text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
-                          >
-                            <span>Daftar Sekarang</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })()}
-                </div>
-
-                {/* 2. Sambutan Kepala Madrasah */}
-                <div id="profil-madrasah" className="bg-white rounded-2xl border border-[#DFE7E2] p-5">
+                {/* 1. Sambutan Kepala Madrasah */}
+                <div id="profil-madrasah" className="bg-white rounded-2xl border border-[#DFE7E2] p-5 shadow-2xs">
                   <div className="flex items-center gap-3.5 mb-3.5">
                     <div className="w-13 h-13 rounded-xl overflow-hidden border border-[#DFE7E2] shrink-0">
                       <ImageWithFallback
@@ -4949,8 +4841,8 @@ export const PublicWebsitePortal: React.FC = () => {
                   </button>
                 </div>
 
-                {/* 3. Agenda Terdekat & Rutin (Menyesuaikan tinggi sisa agar sejajar dengan kolom kiri) */}
-                <div id="agenda-akademik" className="lg:flex-1 bg-white rounded-2xl border border-[#DFE7E2] p-5 flex flex-col justify-between">
+                {/* 2. Agenda Terdekat & Rutin */}
+                <div id="agenda-akademik" className="bg-white rounded-2xl border border-[#DFE7E2] p-5 flex flex-col justify-between shadow-2xs">
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
                       <div className="flex items-center gap-2">
@@ -4963,27 +4855,24 @@ export const PublicWebsitePortal: React.FC = () => {
                         className="text-xs font-semibold text-[#1F6FA8] hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         <span>Semua Agenda</span>
-                        <ArrowRight className="w-3 h-3" />
+                        <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
-                    <div className="space-y-4">
-                      {agenda.map((item) => {
+                    <div className="space-y-3">
+                      {agenda.slice(0, 3).map((item) => {
                         const badge = formatAgendaBadge(item.tanggal);
                         return (
-                          <div key={item.id} className="flex items-start gap-3">
-                            <div className="w-11 h-11 rounded-xl bg-[#0D2A47] text-white flex flex-col items-center justify-center shrink-0 tabular-nums">
-                              <span className="text-sm font-extrabold leading-none">{badge.day}</span>
-                              <span className="text-[9px] font-semibold text-[#F3C653] mt-0.5">{badge.month}</span>
+                          <div key={item.id} className="flex items-start gap-2.5">
+                            <div className="w-9 h-9 rounded-lg bg-[#0D2A47] text-white flex flex-col items-center justify-center shrink-0 tabular-nums">
+                              <span className="text-xs font-extrabold leading-none">{badge.day}</span>
+                              <span className="text-[8px] font-semibold text-[#F3C653] mt-0.5">{badge.month}</span>
                             </div>
                             <div className="min-w-0">
-                              <h4 className="text-xs sm:text-[13px] font-bold text-[#0E2440] leading-snug">
+                              <h4 className="text-xs font-bold text-[#0E2440] leading-snug truncate">
                                 {item.judul}
                               </h4>
-                              <p className="text-[11px] text-[#1F6FA8] font-medium mt-0.5">{item.lokasi}</p>
-                              <p className="text-[11px] text-slate-600 line-clamp-2 mt-0.5 leading-relaxed">
-                                {item.keterangan}
-                              </p>
+                              <p className="text-[10px] text-[#1F6FA8] font-medium">{item.lokasi}</p>
                             </div>
                           </div>
                         );
@@ -4991,8 +4880,8 @@ export const PublicWebsitePortal: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="mt-5 pt-4 border-t border-slate-100">
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 mb-3">
+                  <div className="mt-4 pt-3 border-t border-slate-100">
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 mb-2.5">
                       <span>Pembiasaan Harian</span>
                       <span className="font-semibold text-[#0E2440] tabular-nums">07.00 – 13.30 WIB</span>
                     </div>
@@ -5006,234 +4895,103 @@ export const PublicWebsitePortal: React.FC = () => {
                     </button>
                   </div>
                 </div>
-              </div>
-            </div>
-          </section>
 
-          {/* SECTION 2B: TAMPILAN BROSUR RESMI MADRASAH & SPMB DI BERANDA */}
-          {brosurDokumen.length > 0 && (
-            <section id="brosur-madrasah" className="max-w-[1240px] mx-auto px-4 sm:px-6 pb-8 sm:pb-12">
-              <div className="bg-white rounded-2xl border border-[#DFE7E2] p-5 sm:p-7 shadow-2xs space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-slate-100">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <span className="w-6 h-[2px] bg-[#D99B26] rounded-full" aria-hidden="true" />
-                      <p className="text-xs font-semibold text-[#1F6FA8]">
-                        {infoLainnyaConfig.kategoriLabels.Brosur || 'Brosur'} &amp; Panduan Resmi
-                      </p>
-                    </div>
-                    <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#0E2440] tracking-tight">
-                      Brosur Informasi &amp; Penerimaan Santri Baru
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                      Unduh brosur resmi madrasah beserta informasi jadwal seleksi, syarat pendaftaran, dan program unggulan.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setKategoriUnduhan('Brosur');
-                      handleNavClick('unduhan');
-                    }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#DFE7E2] bg-[#F8FBFA] hover:bg-[#EDF6F2] text-[#123B66] text-xs font-bold transition-colors cursor-pointer self-start sm:self-auto shrink-0"
-                  >
-                    <span>Lihat Semua di Informasi lainnya</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {downloadedDocNotice && (
+                {/* 3. Brosur SPMB & Panduan Resmi (Kartu Terpisah Tepat di Bawah Agenda) */}
+                {brosurDokumen.length > 0 && (
                   <div
-                    className={`rounded-xl px-4 py-3 flex items-center justify-between gap-3 text-xs border ${
-                      downloadedDocNotice.type === 'warning'
-                        ? 'bg-amber-50 border-amber-200 text-amber-900'
-                        : 'bg-sky-50 border-sky-200 text-sky-900'
-                    }`}
+                    id="brosur-spmb-beranda"
+                    className="bg-white rounded-2xl border border-[#DFE7E2] p-5 shadow-2xs flex-1 flex flex-col justify-between gap-3.5"
                   >
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2
-                        className={`w-4 h-4 shrink-0 ${
-                          downloadedDocNotice.type === 'warning' ? 'text-amber-600' : 'text-sky-600'
-                        }`}
-                      />
-                      <span>{downloadedDocNotice.text}</span>
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-100 shrink-0">
+                      <div>
+                        <div className="flex items-center gap-1.5 mb-0.5">
+                          <span className="w-3.5 h-[2px] bg-[#D99B26] rounded-full" aria-hidden="true" />
+                          <p className="text-[11px] font-semibold text-[#1F6FA8]">
+                            {infoLainnyaConfig.kategoriLabels.Brosur || 'Brosur'} Resmi
+                          </p>
+                        </div>
+                        <h3 className="text-sm font-bold text-[#0E2440]">
+                          Brosur SPMB &amp; Panduan
+                        </h3>
+                      </div>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        {activeWave ? activeWave.nama : 'Penerimaan Santri Baru'}
+                      </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setDownloadedDocNotice(null)}
-                      className="font-bold cursor-pointer hover:underline"
-                    >
-                      Tutup
-                    </button>
-                  </div>
-                )}
 
-                {brosurDokumen.length === 1 ? (
-                  (() => {
-                    const brosur = brosurDokumen[0];
-                    const isImageBrosur =
-                      Boolean(brosur.fileUrl) &&
-                      (brosur.format === 'JPG' ||
-                        brosur.format === 'PNG' ||
-                        brosur.format === 'WEBP');
-                    return (
-                      <article className="rounded-2xl border border-[#DFE7E2] bg-[#F8FBFA] p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0 flex-1">
-                          {isImageBrosur && brosur.fileUrl ? (
-                            <div className="w-full sm:w-36 h-44 sm:h-28 rounded-xl overflow-hidden border border-[#DFE7E2] bg-white shrink-0">
-                              <ImageWithFallback
-                                src={brosur.fileUrl}
-                                alt={brosur.nama}
-                                className="w-full h-full object-cover"
-                              />
-                            </div>
-                          ) : (
-                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-[#0D2A47] to-[#164C7A] text-white flex flex-col items-center justify-center shrink-0 shadow-xs border border-sky-800/30">
-                              <FileText className="w-6 h-6 text-[#F3C653] mb-1" />
-                              <span className="text-[10px] font-extrabold tracking-wider uppercase">
-                                {brosur.format}
-                              </span>
-                            </div>
-                          )}
-
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-[#EDF6F2] text-[#123B66] border border-[#D4E6DD]">
-                                {infoLainnyaConfig.kategoriLabels[brosur.kategori] || brosur.kategori}
-                              </span>
-                              <span className="text-xs text-slate-500 font-mono">
-                                {brosur.format} · {brosur.ukuran} · {brosur.tanggal}
-                              </span>
-                              {brosur.fileUrl && (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                  <FileCheck2 className="w-3 h-3" />
-                                  <span>Siap Unduh</span>
-                                </span>
-                              )}
-                            </div>
-
-                            <h3 className="text-base sm:text-lg font-bold text-[#0E2440] leading-snug">
-                              {brosur.nama}
-                            </h3>
-                            <p className="text-xs sm:text-[13px] text-slate-600 mt-1 leading-relaxed max-w-2xl">
-                              {brosur.deskripsi}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2.5 shrink-0">
-                          <button
-                            type="button"
-                            disabled={downloadingDocId === brosur.id}
-                            onClick={() => void handleDownloadDokumen(brosur)}
-                            className={`inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer shadow-xs disabled:opacity-70 ${
-                              brosur.fileUrl
-                                ? 'bg-[#123B66] hover:bg-[#195A8C] text-white'
-                                : 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-300'
-                            }`}
-                          >
-                            <FileDown
-                              className={`w-4 h-4 ${
-                                brosur.fileUrl ? 'text-[#F3C653]' : 'text-slate-500'
-                              }`}
-                            />
-                            <span>
-                              {downloadingDocId === brosur.id
-                                ? 'Mengunduh...'
-                                : brosur.fileUrl
-                                  ? 'Unduh Brosur'
-                                  : 'Belum Ada File'}
-                            </span>
-                          </button>
-                          <span className="text-[11px] text-slate-500 tabular-nums text-center lg:text-right">
-                            Telah diunduh {brosur.downloads}x
-                          </span>
-                        </div>
-                      </article>
-                    );
-                  })()
-                ) : (
-                  <div
-                    className={`grid grid-cols-1 gap-5 ${
-                      brosurDokumen.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-3'
-                    }`}
-                  >
-                    {brosurDokumen.map((brosur) => {
+                    {brosurDokumen.slice(0, 1).map((brosur) => {
                       const isImageBrosur =
                         Boolean(brosur.fileUrl) &&
-                        (brosur.format === 'JPG' ||
-                          brosur.format === 'PNG' ||
-                          brosur.format === 'WEBP');
+                        ['JPG', 'PNG', 'WEBP'].includes(brosur.format.toUpperCase());
                       return (
-                        <article
-                          key={brosur.id}
-                          className="rounded-2xl border border-[#DFE7E2] bg-[#F8FBFA] overflow-hidden flex flex-col justify-between p-5 gap-4"
-                        >
-                          <div className="space-y-3">
-                            {isImageBrosur && brosur.fileUrl && (
-                              <div className="aspect-[16/9] rounded-xl overflow-hidden border border-[#DFE7E2] bg-white">
-                                <ImageWithFallback
+                        <div key={brosur.id} className="flex-1 flex flex-col justify-between gap-3">
+                          {/* Bingkai foto adaptif mengikuti ukuran upload asli */}
+                          <div className="rounded-xl border border-[#DFE7E2] bg-white overflow-hidden shadow-2xs">
+                            {isImageBrosur && brosur.fileUrl ? (
+                              <div
+                                onClick={() => setPreviewDokumenItem(brosur)}
+                                className="cursor-pointer group relative w-full overflow-hidden"
+                                title="Klik untuk memperbesar brosur SPMB"
+                              >
+                                <img
                                   src={brosur.fileUrl}
                                   alt={brosur.nama}
-                                  className="w-full h-full object-cover"
+                                  className="w-full h-auto block rounded-xl transition-transform duration-300 group-hover:scale-[1.01]"
                                 />
+                                <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[1px]">
+                                  <span className="px-3 py-1.5 rounded-lg bg-[#0D2A47]/90 text-white text-[11px] font-bold inline-flex items-center gap-1.5 shadow-md border border-white/20">
+                                    <Eye className="w-3.5 h-3.5 text-[#F3C653]" />
+                                    <span>Klik untuk Memperbesar</span>
+                                  </span>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="p-5 bg-sky-50 rounded-xl text-center space-y-1 w-full">
+                                <FileText className="w-8 h-8 text-[#123B66] mx-auto mb-1" />
+                                <p className="text-xs font-bold text-[#0E2440]">{brosur.nama}</p>
+                                <p className="text-[11px] text-slate-500">{brosur.format} · {brosur.ukuran}</p>
                               </div>
                             )}
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#EDF6F2] text-[#123B66]">
-                                {brosur.format} · {brosur.ukuran}
-                              </span>
-                              {brosur.fileUrl && (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                  <FileCheck2 className="w-3 h-3" />
-                                  <span>Siap Unduh</span>
-                                </span>
-                              )}
-                            </div>
-                            <h3 className="text-sm sm:text-base font-bold text-[#0E2440] leading-snug">
-                              {brosur.nama}
-                            </h3>
-                            <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
-                              {brosur.deskripsi}
-                            </p>
                           </div>
 
-                          <div className="pt-3 border-t border-[#DFE7E2] flex items-center justify-between gap-3">
-                            <span className="text-[11px] text-slate-500 tabular-nums">
-                              {brosur.downloads}x diunduh
-                            </span>
-                            <button
-                              type="button"
-                              disabled={downloadingDocId === brosur.id}
-                              onClick={() => void handleDownloadDokumen(brosur)}
-                              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-70 ${
-                                brosur.fileUrl
-                                  ? 'bg-[#123B66] hover:bg-[#195A8C] text-white'
-                                  : 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-300'
-                              }`}
-                            >
-                              <FileDown
-                                className={`w-3.5 h-3.5 ${
-                                  brosur.fileUrl ? 'text-[#F3C653]' : 'text-slate-500'
-                                }`}
-                              />
-                              <span>
-                                {downloadingDocId === brosur.id
-                                  ? 'Mengunduh...'
-                                  : brosur.fileUrl
-                                    ? 'Unduh Brosur'
-                                    : 'Belum Ada File'}
-                              </span>
-                            </button>
+                          <div className="space-y-3 shrink-0">
+                            <div className="space-y-1">
+                              <h4 className="text-xs font-bold text-[#0E2440] leading-snug line-clamp-1">
+                                {brosur.nama}
+                              </h4>
+                              <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
+                                {brosur.deskripsi}
+                              </p>
+                            </div>
+
+                            <div className="pt-2.5 border-t border-slate-100 flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setActiveRole('spmb')}
+                                className="flex-1 py-2.5 px-3 rounded-xl bg-[#EBB22E] hover:bg-[#d99f26] text-[#0E2440] text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer shadow-xs"
+                              >
+                                <span>Daftar SPMB Online</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPreviewDokumenItem(brosur)}
+                                className="py-2.5 px-3 rounded-xl border border-[#DFE7E2] bg-[#F8FBFA] hover:bg-[#EDF6F2] text-[#0E2440] text-xs font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                                title="Buka brosur penuh"
+                              >
+                                <Eye className="w-3.5 h-3.5 text-[#123B66]" />
+                                <span className="hidden sm:inline">Perbesar</span>
+                              </button>
+                            </div>
                           </div>
-                        </article>
+                        </div>
                       );
                     })}
                   </div>
                 )}
               </div>
-            </section>
-          )}
+            </div>
+          </section>
 
           {/* SECTION 3: 4 PILAR PENDIDIKAN MADRASAH IBTIDAIYAH */}
           <section id="program-unggulan" className="bg-white border-y border-[#DFE7E2] py-8 sm:py-12 lg:py-14">
@@ -5267,7 +5025,7 @@ export const PublicWebsitePortal: React.FC = () => {
                   return (
                     <div
                       key={pilar.nomor}
-                      className="rounded-2xl border border-[#DFE7E2] bg-[#F8FBFA] hover:bg-white p-5 flex flex-col justify-between transition-colors"
+                      className="rounded-2xl border border-[#DFE7E2] bg-[#F8FBFA] hover:bg-white p-5 flex flex-col justify-between transition-colors h-full"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-4">
@@ -5387,7 +5145,7 @@ export const PublicWebsitePortal: React.FC = () => {
                 {FASILITAS_MI.map((fas) => (
                   <article
                     key={fas.id}
-                    className="rounded-2xl border border-[#DFE7E2] bg-[#F8FBFA] overflow-hidden flex flex-col hover:border-sky-300 transition-colors"
+                    className="rounded-2xl border border-[#DFE7E2] bg-[#F8FBFA] overflow-hidden flex flex-col hover:border-sky-300 transition-colors h-full"
                   >
                     <div className="aspect-[4/3] overflow-hidden bg-slate-100">
                       <ImageWithFallback
@@ -5484,7 +5242,7 @@ export const PublicWebsitePortal: React.FC = () => {
                   return (
                     <article
                       key={karya.id}
-                      className="rounded-2xl border border-[#DFE7E2] bg-white p-5 flex flex-col justify-between hover:border-sky-300 transition-colors"
+                      className="rounded-2xl border border-[#DFE7E2] bg-white p-5 flex flex-col justify-between hover:border-sky-300 transition-colors h-full"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-3">
@@ -5559,7 +5317,7 @@ export const PublicWebsitePortal: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                  <div className="rounded-xl bg-[#F8FBFA] border border-[#DFE7E2] p-5 flex flex-col justify-between">
+                  <div className="rounded-xl bg-[#F8FBFA] border border-[#DFE7E2] p-5 flex flex-col justify-between h-full">
                     <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed italic mb-4">
                       &ldquo;Sebelum masuk kelas 4, putra kami masih terbata membaca surat pendek. Setelah dibimbing halaqah pagi setiap hari, alhamdulillah sudah lancar menyetorkan 22 surat Juz 30 dan lebih tertib sholat di rumah.&rdquo;
                     </p>
@@ -5569,7 +5327,7 @@ export const PublicWebsitePortal: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="rounded-xl bg-[#F8FBFA] border border-[#DFE7E2] p-5 flex flex-col justify-between">
+                  <div className="rounded-xl bg-[#F8FBFA] border border-[#DFE7E2] p-5 flex flex-col justify-between h-full">
                     <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed italic mb-4">
                       &ldquo;Sebagai orang tua yang bekerja, fitur pantauan absensi dan laporan wali kelas di portal sangat membantu. Setiap ada catatan kegiatan atau jadwal PAS, informasinya selalu rapi dan cepat kami terima.&rdquo;
                     </p>
@@ -5579,7 +5337,7 @@ export const PublicWebsitePortal: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="rounded-xl bg-[#F8FBFA] border border-[#DFE7E2] p-5 flex flex-col justify-between">
+                  <div className="rounded-xl bg-[#F8FBFA] border border-[#DFE7E2] p-5 flex flex-col justify-between h-full">
                     <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed italic mb-4">
                       &ldquo;Lingkungan belajarnya hangat dan tidak menekan anak usia SD. Putri kami senang mengikuti klub KSM IPA dan Pramuka Siaga karena guru-gurunya sabar mendampingi dari dasar.&rdquo;
                     </p>
@@ -5711,7 +5469,7 @@ export const PublicWebsitePortal: React.FC = () => {
                   return (
                       <div
                         key={gel.id}
-                        className={`rounded-2xl border overflow-hidden transition-all flex flex-col justify-between shadow-xs ${
+                        className={`rounded-2xl border overflow-hidden transition-all flex flex-col justify-between shadow-xs h-full ${
                           isOpen
                             ? 'bg-white border-sky-400 shadow-sm ring-1 ring-sky-200'
                             : 'bg-white/95 border-[#DFE7E2]'
@@ -5745,18 +5503,18 @@ export const PublicWebsitePortal: React.FC = () => {
                             </div>
                           </div>
 
-                          <div className="p-4 sm:p-5">
+                          <div className="px-4 sm:px-5 pt-4 sm:pt-5">
                             <p className="text-xs text-slate-500 tabular-nums mb-2 font-medium flex items-center gap-1.5">
                               <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                               <span>{formatTanggalId(gel.tanggal_buka)} s.d. {formatTanggalId(gel.tanggal_tutup)}</span>
                             </p>
-                            <p className="text-xs sm:text-[13px] text-slate-600 mb-2 leading-relaxed line-clamp-2">
+                            <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed line-clamp-2">
                               {gel.keterangan}
                             </p>
                           </div>
                         </div>
 
-                      <div>
+                      <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-3">
                         <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm mb-3">
                           <span className="text-slate-600">Sisa Kuota Kursi</span>
                           <span className="font-bold text-[#0E2440] tabular-nums">
@@ -6595,6 +6353,86 @@ export const PublicWebsitePortal: React.FC = () => {
             </div>
           </div>
         ))}
+
+      {/* MODAL PREVIEW DOKUMEN / BROSUR */}
+      {previewDokumenItem && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewDokumenItem(null);
+          }}
+        >
+          <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200">
+            <div className="px-5 py-3.5 bg-[#0E2440] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/30 text-[#F3C653] shrink-0">
+                  {previewDokumenItem.format}
+                </span>
+                <h3 className="text-sm sm:text-base font-bold truncate">{previewDokumenItem.nama}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewDokumenItem(null)}
+                className="text-white/70 hover:text-white p-1.5 rounded-lg cursor-pointer bg-white/10 hover:bg-white/20 transition-colors shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 bg-slate-900 p-2 sm:p-4 overflow-auto flex items-center justify-center min-h-[420px]">
+              {['JPG', 'PNG', 'WEBP'].includes(previewDokumenItem.format.toUpperCase()) ? (
+                <img
+                  src={previewDokumenItem.fileUrl}
+                  alt={previewDokumenItem.nama}
+                  className="max-h-[72vh] max-w-full object-contain rounded-lg shadow-lg"
+                />
+              ) : (
+                <iframe
+                  src={previewDokumenItem.fileUrl}
+                  title={previewDokumenItem.nama}
+                  className="w-full h-[72vh] rounded-lg bg-white border border-slate-700"
+                />
+              )}
+            </div>
+
+            <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <p className="text-xs text-slate-600 line-clamp-1">{previewDokumenItem.deskripsi}</p>
+              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                {previewDokumenItem.kategori !== 'Brosur' ? (
+                  <button
+                    type="button"
+                    disabled={downloadingDocId === previewDokumenItem.id}
+                    onClick={() => void handleDownloadDokumen(previewDokumenItem)}
+                    className="px-4 py-2 rounded-xl bg-[#123B66] hover:bg-[#195A8C] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-70 shadow-xs"
+                  >
+                    <FileDown className="w-4 h-4 text-[#F3C653]" />
+                    <span>Unduh Berkas</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPreviewDokumenItem(null);
+                      setActiveRole('spmb');
+                    }}
+                    className="px-4 py-2 rounded-xl bg-[#EBB22E] hover:bg-[#d99f26] text-[#0E2440] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  >
+                    <FilePenLine className="w-4 h-4 text-[#0E2440]" />
+                    <span>Daftar SPMB Online</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPreviewDokumenItem(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <MobilePublicMenuSheet
         isOpen={mobileMenuSheetOpen}

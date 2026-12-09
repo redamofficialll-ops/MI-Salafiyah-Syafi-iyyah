@@ -1407,11 +1407,12 @@ export const INITIAL_DOKUMEN: DokumenUnduhanItem[] = [
     nama: "Brosur Resmi SPMB MI Salafiyah Syafi'iyyah Tahun 2027/2028",
     kategori: 'Brosur',
     ukuran: '6,5 MB',
-    format: 'PDF',
+    format: 'JPG',
     tanggal: '15 Jan 2027',
     deskripsi:
       'Panduan lengkap persyaratan, jadwal 3 gelombang seleksi, rincian biaya, dan program unggulan tahfidz.',
     downloads: 342,
+    fileUrl: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1200&q=80',
   },
   {
     id: 'dok-2',

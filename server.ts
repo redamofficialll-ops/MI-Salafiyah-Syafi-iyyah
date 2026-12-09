@@ -2874,9 +2874,11 @@ async function startServer() {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.setHeader('Content-Type', meta.mime);
     res.setHeader('Content-Length', String(stat.size));
+    const isDownloadAction = req.query.download === '1';
+    const dispType = isDownloadAction ? 'attachment' : 'inline';
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="${finalDownloadName}"; filename*=UTF-8''${encodeURIComponent(finalDownloadName)}`
+      `${dispType}; filename="${finalDownloadName}"; filename*=UTF-8''${encodeURIComponent(finalDownloadName)}`
     );
 
     const stream = fs.createReadStream(resolvedTarget);

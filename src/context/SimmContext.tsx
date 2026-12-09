@@ -190,10 +190,16 @@ const ALLOWED_DOK_KATEGORI: DokumenKategoriKey[] = [
 const mergeServerPersistedState = (raw: Partial<PersistedState>): PersistedState => {
   const defaults = buildDefaultPersistedState();
   const rawDocs = raw.dokumenList ?? defaults.dokumenList;
-  const sanitizedDocs: DokumenUnduhanItem[] = rawDocs.map((d) => ({
-    ...d,
-    kategori: ALLOWED_DOK_KATEGORI.includes(d.kategori) ? d.kategori : 'Brosur',
-  }));
+  const sanitizedDocs: DokumenUnduhanItem[] = rawDocs.map((d) => {
+    const isBrosur = d.id === 'dok-1' || d.kategori === 'Brosur';
+    const hasNoFile = !d.fileUrl;
+    return {
+      ...d,
+      kategori: ALLOWED_DOK_KATEGORI.includes(d.kategori) ? d.kategori : 'Brosur',
+      fileUrl: isBrosur && hasNoFile ? 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1200&q=80' : d.fileUrl,
+      format: isBrosur && hasNoFile ? 'JPG' : (d.format || 'PDF'),
+    };
+  });
   const rawKatLabels: Partial<InfoLainnyaConfig['kategoriLabels']> =
     raw.infoLainnyaConfig?.kategoriLabels ?? {};
   return {
